@@ -16,3 +16,6 @@ Thumbs.db
 
 # Exported results
 /exports/
+
+# Local H2 database
+/data/
