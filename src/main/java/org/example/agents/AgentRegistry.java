@@ -1,6 +1,8 @@
 package org.example.agents;
 
+import org.example.prompts.desarrollo.CodeReviewerPrompt;
 import org.example.prompts.desarrollo.GeneratorCodePrompt;
+import org.example.prompts.desarrollo.TestGeneratorPrompt;
 import org.example.prompts.texto.TranslatorTextPrompt;
 
 import java.util.HashSet;
@@ -57,6 +59,18 @@ public final class AgentRegistry {
                         "Traductor de textos al español",
                         "Ingrese el texto a traducir:",
                         TranslatorTextPrompt.SYSTEM_PROMPT,
+                        0.3),
+                AgentDefinition.fromSystemPrompt(
+                        "test-generator",
+                        "Generador de tests JUnit",
+                        "Ingrese el código para generar tests:",
+                        TestGeneratorPrompt.SYSTEM_PROMPT,
+                        0.2),
+                AgentDefinition.fromSystemPrompt(
+                        "code-reviewer",
+                        "Revisor de código",
+                        "Ingrese el código a revisar:",
+                        CodeReviewerPrompt.SYSTEM_PROMPT,
                         0.3)
         ));
     }
