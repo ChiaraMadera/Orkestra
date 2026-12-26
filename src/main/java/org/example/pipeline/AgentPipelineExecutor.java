@@ -100,6 +100,18 @@ public class AgentPipelineExecutor {
                 });
 
                 long stepDurationMs = elapsedMs(stepStartNs);
+                if (isCancelled(cancelCheck)) {
+                    StepResult cancelledStep = new StepResult(
+                            step.stepId(), step.agentId(), step.displayName(),
+                            effectiveModel, output, stepDurationMs, ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                    stepResults.add(cancelledStep);
+                    PipelineResult cancelledResult = buildResult(
+                            pipeline, input, effectiveModel, stepResults,
+                            elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                    listener.accept(new PipelineEvent.PipelineCancelled(cancelledResult));
+                    return cancelledResult;
+                }
+
                 StepResult completedStep = new StepResult(
                         step.stepId(), step.agentId(), step.displayName(),
                         effectiveModel, output, stepDurationMs, ExecutionStatus.COMPLETED, null);

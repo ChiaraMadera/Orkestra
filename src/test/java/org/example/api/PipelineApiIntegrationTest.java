@@ -139,6 +139,27 @@ class PipelineApiIntegrationTest {
     }
 
     @Test
+    void ejecutaAgenteIndividualPorSse() throws Exception {
+        MvcResult asyncResult = mockMvc.perform(post("/api/agents/text-translator/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"input": "Hello world"}
+                                """))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        asyncResult.getAsyncResult(5_000);
+        MvcResult completed = mockMvc.perform(asyncDispatch(asyncResult))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String sseBody = completed.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(sseBody.contains("event:step_started"));
+        assertTrue(sseBody.contains("event:pipeline_completed"));
+        assertTrue(sseBody.contains("event:run_saved"));
+    }
+
+    @Test
     void devuelve404ParaPipelineORunInexistenteY400ParaEntradaVacia() throws Exception {
         mockMvc.perform(post("/api/pipelines/no-existe/stream")
                         .contentType(MediaType.APPLICATION_JSON)

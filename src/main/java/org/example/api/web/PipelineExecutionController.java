@@ -26,7 +26,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Ejecuta pipelines multi-agente y agentes individuales transmitiendo eventos en vivo vía SSE.
@@ -84,15 +86,27 @@ public class PipelineExecutionController {
     private SseEmitter startStream(PipelineDefinition pipeline, String input, String model) {
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
         AtomicBoolean cancelled = new AtomicBoolean(false);
+        AtomicBoolean finished = new AtomicBoolean(false);
+        AtomicReference<Future<?>> taskRef = new AtomicReference<>();
 
-        emitter.onCompletion(() -> cancelled.set(true));
+        Runnable cancelTask = () -> {
+            if (!finished.get()) {
+                cancelled.set(true);
+                Future<?> task = taskRef.get();
+                if (task != null) {
+                    task.cancel(true);
+                }
+            }
+        };
+
+        emitter.onCompletion(cancelTask);
         emitter.onTimeout(() -> {
-            cancelled.set(true);
+            cancelTask.run();
             emitter.complete();
         });
-        emitter.onError(ex -> cancelled.set(true));
+        emitter.onError(ex -> cancelTask.run());
 
-        streamingExecutor.submit(() -> {
+        Future<?> future = streamingExecutor.submit(() -> {
             try {
                 PipelineResult result = pipelineExecutor.execute(
                         pipeline,
@@ -102,18 +116,26 @@ public class PipelineExecutionController {
                         cancelled::get
                 );
 
+                // Limpia la bandera de interrupción antes de persistir el resultado final en JPA/H2.
+                Thread.interrupted();
                 String runId = runHistoryService.save(result);
+                finished.set(true);
                 if (!cancelled.get()) {
                     sendRaw(emitter, "run_saved", new RunSavedEvent(runId), cancelled);
                     emitter.complete();
                 }
             } catch (Exception ex) {
+                finished.set(true);
                 log.error("Error inesperado ejecutando pipeline {}", pipeline.id(), ex);
                 if (!cancelled.get()) {
                     emitter.completeWithError(ex);
                 }
             }
         });
+        taskRef.set(future);
+        if (cancelled.get()) {
+            future.cancel(true);
+        }
 
         return emitter;
     }
@@ -130,6 +152,7 @@ public class PipelineExecutionController {
             emitter.send(SseEmitter.event().name(eventName).data(payload, MediaType.APPLICATION_JSON));
         } catch (IOException | IllegalStateException ex) {
             cancelled.set(true);
+            Thread.currentThread().interrupt();
         }
     }
 

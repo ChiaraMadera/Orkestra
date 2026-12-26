@@ -43,7 +43,7 @@ public class CoreConfig {
         return new AgentPipelineExecutor(llmClient, agentRegistry);
     }
 
-    @Bean(destroyMethod = "shutdown")
+    @Bean(destroyMethod = "shutdownNow")
     public ExecutorService streamingExecutor() {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
