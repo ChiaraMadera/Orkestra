@@ -1,0 +1,257 @@
+<a href="#workbench-heading" class="skip-link visually-hidden">Saltar al área de trabajo</a>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="7" fill="currentColor" fill-opacity="0.08" />
+      <circle cx="9.5" cy="16" r="2.75" fill="var(--accent)" />
+      <circle cx="16.5" cy="16" r="2.75" fill="var(--status-ok)" />
+      <circle cx="23.5" cy="16" r="2.75" fill="currentColor" />
+    </svg>
+    <span class="brand-name">AgentesIA</span>
+  </div>
+
+  <div class="topbar-controls">
+    <div class="mode-switch" role="group" aria-label="Modo de ejecución">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'pipeline'"
+        [attr.aria-pressed]="mode() === 'pipeline'"
+        [disabled]="isRunning()"
+        (click)="setMode('pipeline')"
+      >
+        Pipeline
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'agent'"
+        [attr.aria-pressed]="mode() === 'agent'"
+        [disabled]="isRunning()"
+        (click)="setMode('agent')"
+      >
+        Agente
+      </button>
+    </div>
+
+    <div class="model-picker">
+      <label for="model-select" class="compact-label">Modelo</label>
+      <select
+        id="model-select"
+        [ngModel]="selectedModel()"
+        (ngModelChange)="selectedModel.set($event)"
+        [disabled]="isRunning() || models().length === 0"
+      >
+        @if (models().length === 0) {
+          <option value="">Sin modelos detectados</option>
+        }
+        @for (m of models(); track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+    </div>
+
+    <button
+      type="button"
+      class="theme-btn"
+      (click)="theme.toggle()"
+      [attr.aria-label]="theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+    >
+      {{ theme.scheme() === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
+    </button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="history-panel" aria-label="Historial de ejecuciones">
+    <div class="panel-header">
+      <h2>Historial</h2>
+      <button
+        type="button"
+        class="ghost-btn"
+        (click)="refreshHistory()"
+        [disabled]="loadingHistory()"
+        aria-label="Actualizar historial de ejecuciones"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (runs().length === 0) {
+      <p class="empty-note">
+        Todavía no hay corridas guardadas. Ejecutá un pipeline para registrar sus pasos y métricas.
+      </p>
+    } @else {
+      <ul class="history-list">
+        @for (run of runs(); track run.id) {
+          <li>
+            <button
+              type="button"
+              class="history-item"
+              [class.selected]="activeRunId() === run.id"
+              [disabled]="isRunning()"
+              (click)="openHistoryRun(run.id)"
+            >
+              <span class="history-title">{{ run.pipelineName }}</span>
+              <span class="history-meta">
+                <span class="status-pill" [attr.data-status]="run.status">
+                  {{ statusLabel(run.status) }}
+                </span>
+                <span>{{ formatDuration(run.totalDurationMs) }}</span>
+                <span>{{ run.model }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <main class="main-panel">
+    <div class="main-header">
+      <h1 id="workbench-heading" tabindex="-1">
+        {{ mode() === 'pipeline' ? 'Pipeline Multi-Agente' : 'Ejecución de Agente' }}
+      </h1>
+      @if (viewingHistoryRun(); as saved) {
+        <p class="history-banner">
+          Viendo corrida guardada ({{ saved.model }} — {{ formatDuration(saved.totalDurationMs) }}).
+        </p>
+      }
+    </div>
+
+    @if (errorMessage(); as error) {
+      <div class="error-banner" role="alert">
+        <strong>Error:</strong> {{ error }}
+      </div>
+    }
+
+    <form class="prompt-form" (ngSubmit)="execute()">
+      <div class="target-row">
+        <label for="target-select" class="field-label">
+          {{ mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
+        </label>
+        <select
+          id="target-select"
+          name="target"
+          [ngModel]="mode() === 'pipeline' ? selectedPipelineId() : selectedAgentId()"
+          (ngModelChange)="onTargetChange($event)"
+          [disabled]="isRunning()"
+        >
+          @if (mode() === 'pipeline') {
+            @for (p of pipelines(); track p.id) {
+              <option [value]="p.id">{{ p.displayName }}</option>
+            }
+          } @else {
+            @for (a of agents(); track a.id) {
+              <option [value]="a.id">{{ a.displayName }}</option>
+            }
+          }
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label for="prompt-input" class="field-label">{{ inputLabel() }}</label>
+        <p id="prompt-hint" class="field-hint">
+          Describí el objetivo con claridad. Atajo: Ctrl+Enter para ejecutar.
+        </p>
+        <textarea
+          id="prompt-input"
+          name="prompt"
+          rows="4"
+          required
+          aria-describedby="prompt-hint"
+          placeholder="Ej.: Crea una clase Java Money inmutable con suma, resta y validación de moneda"
+          [ngModel]="promptInput()"
+          (ngModelChange)="promptInput.set($event)"
+          (keydown)="onTextareaKeydown($event)"
+          [disabled]="isRunning()"
+        ></textarea>
+      </div>
+
+      <div class="form-actions">
+        @if (!isRunning()) {
+          <button type="submit" class="primary-btn" [disabled]="!canSubmit()">
+            {{ mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente' }}
+          </button>
+        } @else {
+          <button type="button" class="danger-btn" (click)="cancel()">Cancelar ejecución</button>
+          <div class="progress-wrap">
+            <label for="run-progress" class="visually-hidden">Progreso de ejecución</label>
+            <progress
+              id="run-progress"
+              [value]="completedStepsCount()"
+              [max]="steps().length || 1"
+            ></progress>
+            <span class="progress-text">
+              {{ completedStepsCount() }} / {{ steps().length }} pasos completados
+            </span>
+          </div>
+        }
+
+        @if (!isRunning() && runStatus(); as status) {
+          <span class="run-summary">
+            <span class="status-pill" [attr.data-status]="status">{{ statusLabel(status) }}</span>
+            @if (totalDurationMs() !== null) {
+              <span class="duration-text">Total: {{ formatDuration(totalDurationMs()) }}</span>
+            }
+          </span>
+        }
+      </div>
+    </form>
+
+    <section class="steps-section" aria-labelledby="steps-heading">
+      <h2 id="steps-heading">Etapas de ejecución</h2>
+
+      <ol class="steps-list">
+        @for (step of steps(); track step.stepId; let idx = $index) {
+          <li class="step-card" [attr.data-status]="step.status">
+            <div class="step-header">
+              <h3>{{ idx + 1 }}. {{ step.displayName }}</h3>
+              <div class="step-meta">
+                @if (step.durationMs !== null) {
+                  <span class="duration-text">{{ formatDuration(step.durationMs) }}</span>
+                }
+                <span class="status-pill" [attr.data-status]="step.status">
+                  {{ statusLabel(step.status) }}
+                </span>
+                @if (step.output) {
+                  <button
+                    type="button"
+                    class="ghost-btn"
+                    (click)="copyOutput(step)"
+                    [attr.aria-label]="'Copiar salida de ' + step.displayName"
+                  >
+                    {{ copiedStepId() === step.stepId ? 'Copiado' : 'Copiar' }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (step.errorMessage) {
+              <p class="step-error" role="alert">{{ step.errorMessage }}</p>
+            }
+
+            @if (step.output) {
+              <figure class="code-figure">
+                <figcaption [id]="'caption-' + step.stepId" class="visually-hidden">
+                  Salida generada por {{ step.displayName }}
+                </figcaption>
+                <pre
+                  class="code-output"
+                  role="region"
+                  [attr.aria-labelledby]="'caption-' + step.stepId"
+                  tabindex="0"
+                ><code>{{ step.output }}</code></pre>
+              </figure>
+            } @else if (step.status === 'RUNNING') {
+              <p class="step-placeholder">Recibiendo respuesta del modelo...</p>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  </main>
+</div>
+
+<p class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>

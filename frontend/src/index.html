@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgentesIA — Workbench de Pipelines Multi-Agente</title>
+    <meta
+      name="description"
+      content="Orquesta pipelines multi-agente locales con Ollama y Spring Boot: genera código, tests JUnit 5 y code review con streaming SSE en tiempo real e historial persistente."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content="AgentesIA — Workbench de Pipelines Multi-Agente" />
+    <meta
+      property="og:description"
+      content="Plataforma local de orquestación multi-agente en Java 21, Spring Boot y Angular con streaming SSE en vivo."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('color-scheme');
+        document
+          .querySelector('meta[name="color-scheme"]')
+          .setAttribute('content', savedScheme === 'light' ? 'light' : 'dark');
+      } catch (_) {
+        // Sin acceso a almacenamiento local: se mantiene el modo oscuro por defecto.
+      }
+    </script>
+    <meta name="theme-color" content="#0D1117" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <base href="/" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

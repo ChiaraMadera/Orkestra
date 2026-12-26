@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { parseSseBuffer } from './sse-stream.service';
+
+describe('parseSseBuffer', () => {
+  it('parsea eventos SSE nombrados con JSON y conserva el remanente incompleto', () => {
+    const chunk1 =
+      'event:step_started\n' +
+      'data:{"stepIndex":0,"stepId":"generate-code","displayName":"Generar código"}\n\n' +
+      'event:step_chunk\n' +
+      'data:{"stepIndex":0,"chunk":"class Foo';
+
+    const first = parseSseBuffer(chunk1);
+    expect(first.messages).toHaveLength(1);
+    expect(first.messages[0].event).toBe('step_started');
+    expect(first.messages[0].data).toEqual({
+      stepIndex: 0,
+      stepId: 'generate-code',
+      displayName: 'Generar código',
+    });
+    expect(first.remainder).toContain('event:step_chunk');
+
+    const second = parseSseBuffer(first.remainder + ' {}"}\n\n');
+    expect(second.messages).toHaveLength(1);
+    expect(second.messages[0].event).toBe('step_chunk');
+    expect(second.messages[0].data).toEqual({ stepIndex: 0, chunk: 'class Foo {}' });
+    expect(second.remainder).toBe('');
+  });
+
+  it('soporta saltos CRLF e ignora comentarios keep-alive', () => {
+    const raw = ': keep-alive\r\n\r\nevent:run_saved\r\ndata:{"runId":"abc-123"}\r\n\r\n';
+    const result = parseSseBuffer(raw);
+
+    expect(result.messages).toHaveLength(1);
+    expect(result.messages[0]).toEqual({ event: 'run_saved', data: { runId: 'abc-123' } });
+  });
+});

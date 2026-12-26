@@ -1,0 +1,210 @@
+/* Sistema de tokens y base accesible (modo oscuro por defecto, adaptable a claro sin FOUC) */
+:root {
+  /* Paleta oscura (por defecto) */
+  --bg-canvas-dark: #0d1117;
+  --bg-surface-dark: #161b22;
+  --bg-elevated-dark: #1c222b;
+  --bg-code-dark: #0a0e14;
+  --border-subtle-dark: #2b323b;
+  --border-strong-dark: #444d56;
+  --text-primary-dark: #f0f6fc;
+  --text-secondary-dark: #9ba6b2;
+  --accent-dark: #58a6ff;
+  --accent-strong-dark: #1f6feb;
+  --accent-text-dark: #0d1117;
+  --status-ok-dark: #3fb950;
+  --status-err-dark: #f85149;
+  --status-warn-dark: #d29922;
+  --scroll-track-dark: #161b22;
+  --scroll-thumb-dark: #485361;
+
+  /* Paleta clara (override opcional) */
+  --bg-canvas-light: #f8fafc;
+  --bg-surface-light: #ffffff;
+  --bg-elevated-light: #f1f5f9;
+  --bg-code-light: #f1f5f9;
+  --border-subtle-light: #e2e8f0;
+  --border-strong-light: #cbd5e1;
+  --text-primary-light: #0f172a;
+  --text-secondary-light: #475569;
+  --accent-light: #1d4ed8;
+  --accent-strong-light: #1e40af;
+  --accent-text-light: #ffffff;
+  --status-ok-light: #15803d;
+  --status-err-light: #b91c1c;
+  --status-warn-light: #b45309;
+  --scroll-track-light: #e2e8f0;
+  --scroll-thumb-light: #64748b;
+
+  /* Modo oscuro por defecto (fallback para navegadores sin light-dark()) */
+  color-scheme: dark;
+  --bg-canvas: var(--bg-canvas-dark);
+  --bg-surface: var(--bg-surface-dark);
+  --bg-elevated: var(--bg-elevated-dark);
+  --bg-code: var(--bg-code-dark);
+  --border-subtle: var(--border-subtle-dark);
+  --border-strong: var(--border-strong-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --accent: var(--accent-dark);
+  --accent-strong: var(--accent-strong-dark);
+  --accent-text: var(--accent-text-dark);
+  --status-ok: var(--status-ok-dark);
+  --status-err: var(--status-err-dark);
+  --status-warn: var(--status-warn-dark);
+  --scroll-track: var(--scroll-track-dark);
+  --scroll-thumb: var(--scroll-thumb-dark);
+
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-elevated: var(--bg-elevated-light);
+  --bg-code: var(--bg-code-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --accent: var(--accent-light);
+  --accent-strong: var(--accent-strong-light);
+  --accent-text: var(--accent-text-light);
+  --status-ok: var(--status-ok-light);
+  --status-err: var(--status-err-light);
+  --status-warn: var(--status-warn-light);
+  --scroll-track: var(--scroll-track-light);
+  --scroll-thumb: var(--scroll-thumb-light);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+    --bg-code: light-dark(var(--bg-code-light), var(--bg-code-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-strong: light-dark(var(--accent-strong-light), var(--accent-strong-dark));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --status-ok: light-dark(var(--status-ok-light), var(--status-ok-dark));
+    --status-err: light-dark(var(--status-err-light), var(--status-err-dark));
+    --status-warn: light-dark(var(--status-warn-light), var(--status-warn-dark));
+    --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+    --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 5px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(a, button, input, select, textarea, pre[tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button,
+select,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-block-size: 36px;
+  min-inline-size: 36px;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  button,
+  select {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+/* Utilidad accesible para lectores de pantalla y skip links */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  padding: 0.5rem 0.9rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
