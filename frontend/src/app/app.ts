@@ -242,7 +242,7 @@ export class App implements OnInit {
           errorMessage: s.errorMessage,
         })),
       );
-      this.titleService.setTitle(`${detail.pipelineName} — Historial | AgentesIA`);
+      this.titleService.setTitle(`${detail.pipelineName} — Historial | Orkestra`);
       this.announce(`Corrida cargada: ${detail.pipelineName}.`);
     } catch {
       this.errorMessage.set('No se pudo cargar el detalle de la ejecución seleccionada.');
@@ -410,7 +410,7 @@ export class App implements OnInit {
 
   private updateDocumentTitle(): void {
     const view = this.mode() === 'pipeline' ? 'Pipelines Multi-Agente' : 'Agente Individual';
-    this.titleService.setTitle(`${view} | AgentesIA`);
+    this.titleService.setTitle(`${view} | Orkestra`);
   }
 
   private announce(message: string): void {
