@@ -14,9 +14,11 @@ class AgentRegistryTest {
     void registroPorDefectoIncluyeAgentesBase() {
         AgentRegistry registry = AgentRegistry.defaultRegistry();
 
-        assertEquals(2, registry.all().size());
+        assertEquals(4, registry.all().size());
         assertTrue(registry.findById("code-generator").isPresent());
         assertTrue(registry.findById("text-translator").isPresent());
+        assertTrue(registry.findById("test-generator").isPresent());
+        assertTrue(registry.findById("code-reviewer").isPresent());
         assertTrue(registry.findById("inexistente").isEmpty());
     }
 
