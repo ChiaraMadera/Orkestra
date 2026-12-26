@@ -1,5 +1,6 @@
 # Build output
 /target/
+/backend/target/
 
 # IDE
 /.idea/
@@ -16,6 +17,8 @@ Thumbs.db
 
 # Exported results
 /exports/
+/backend/exports/
 
 # Local H2 database
 /data/
+/backend/data/
