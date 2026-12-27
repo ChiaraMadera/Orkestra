@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -123,5 +124,24 @@ class ConfigTest {
 
         ConfigException ex = assertThrows(ConfigException.class, () -> Config.load(stream(props)));
         assertTrue(ex.getMessage().contains("ollama.timeout.seconds"));
+    }
+
+    @Test
+    void variablesDeEntornoSobreescribenPropiedades() {
+        String props = """
+                ollama.url=http://localhost:11434/api/generate
+                ollama.model=llama3.2:3b
+                ollama.timeout.seconds=120
+                """;
+
+        Config config = Config.load(stream(props), Map.of(
+                "OLLAMA_URL", "http://host.docker.internal:11434/api/generate",
+                "OLLAMA_MODEL", "qwen2.5-coder:7b",
+                "OLLAMA_TIMEOUT_SECONDS", "90"
+        ));
+
+        assertEquals("http://host.docker.internal:11434/api/generate", config.getUrl());
+        assertEquals("qwen2.5-coder:7b", config.getModel());
+        assertEquals(90, config.getRequestTimeout().toSeconds());
     }
 }

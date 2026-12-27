@@ -1,191 +1,162 @@
-# AgentesIA
+# Orkestra
 
-![Java 21](https://img.shields.io/badge/Java-21-orange)
-![Maven](https://img.shields.io/badge/Maven-3.9+-C71A36)
-![Ollama](https://img.shields.io/badge/LLM-Ollama%20local-black)
-![JUnit 5](https://img.shields.io/badge/Tests-JUnit%205-25A162)
+Plataforma local de orquestación de **pipelines multi-agente** sobre modelos de [Ollama](https://ollama.com/), construida con **Java 21 + Spring Boot 3.3.5 + Angular 22**. Permite encadenar agentes especializados (*Generar código → Generar tests JUnit 5 → Code review*), observar cada etapa en streaming en tiempo real mediante **Server-Sent Events (SSE)**, cancelar ejecuciones en curso y consultar el historial persistido con métricas de latencia por paso.
 
-Aplicación de escritorio y consola en **Java 21** para ejecutar agentes de IA locales contra [Ollama](https://ollama.com/), sin depender de APIs externas ni enviar datos fuera del equipo.
-
-> Desarrollado a partir del **Taller de Agentes de IA** dictado por **Emilio Mayer** en la **Universidad Provincial de Córdoba (UPC)**, como evolución del [proyecto base del taller](https://github.com/EmilioM1983/taller-aplicaciones-con-ia).
-
-## Características principales
-
-- **Streaming en tiempo real** tanto en la interfaz gráfica (Swing + FlatLaf) como en modo `--console`.
-- **Cancelación real** de generaciones en curso, cerrando el stream HTTP y restaurando la UI sin fragmentos tardíos.
-- **Selector dinámico de modelos** en la ventana consultando `GET /api/tags` de Ollama en segundo plano (con fallback al modelo configurado).
-- **Prompts de sistema separados y temperatura por agente**: las instrucciones viajan en el campo `system` de Ollama con temperatura dedicada (`0.2` código, `0.3` traducción).
-- **Copiar y exportar resultados**: copia directa al portapapeles o exportación en `UTF-8` con nombre sugerido por timestamp en `exports/`.
-- **Resiliencia y validación fail-fast**: validación de `application.properties` al arrancar, timeouts explícitos, detección de streams truncados (`done: true`) y reintentos acotados ante fallas transitorias de red.
+> **Origen del proyecto:** nació en el **Taller de Agentes de IA** dictado por **Emilio Mayer** en la **Universidad Provincial de Córdoba (UPC)** a partir del [repositorio base del taller](https://github.com/EmilioM1983/taller-aplicaciones-con-ia), y evolucionó hacia una plataforma fullstack con arquitectura hexagonal, orquestación multi-agente, API REST/SSE, persistencia H2/JPA, frontend en Angular 22 y empaquetado Docker.
 
 ---
 
-## Inicio rápido
+## Puesta en marcha rápida
 
-### Requisitos
+### Requisitos previos
+- **Ollama** en ejecución local con al menos un modelo descargado (por ejemplo `ollama pull llama3.2:3b`).
 
-- **JDK 21**
-- **Maven 3.9+** (o el embebido de IntelliJ IDEA)
-- **Ollama** instalado y en ejecución
-- Al menos un modelo descargado, por defecto:
+### Opción A — Con Docker Compose (un solo comando)
 
 ```bash
-ollama pull llama3.2:3b
+docker compose up --build
 ```
 
-### Instalación y ejecución
+- Frontend Angular (Nginx + proxy SSE): `http://localhost:4200`
+- Backend Spring Boot API: `http://localhost:8080`
 
-1. Clonar el repositorio:
+> Si Ollama corre en otro host/puerto o querés usar otro modelo por defecto, podés pasar `OLLAMA_URL` y `OLLAMA_MODEL` como variables de entorno.
 
+### Opción B — En local (desarrollo)
+
+Requiere **JDK 21**, **Maven 3.9+**, **Node 22+** y **pnpm**.
+
+1. **Levantar el backend Spring Boot (`:8080`):**
    ```bash
-   git clone https://github.com/ChiaraMadera/agentes-ia.git
-   cd agentes-ia
+   mvn -f backend/pom.xml spring-boot:run
    ```
-
-2. Ejecutar en modo **interfaz gráfica** (por defecto):
-
+2. **Levantar el frontend Angular (`:4200` con proxy a `:8080`):**
    ```bash
-   mvn compile exec:java -Dexec.mainClass="org.example.Main"
+   pnpm --dir frontend install
+   pnpm --dir frontend start
    ```
+3. **Verificación:** abrí `http://localhost:4200`, elegí uno de los ejemplos rápidos (por ejemplo *Clase Money inmutable*) y ejecutá el pipeline para ver avanzar las 3 etapas en vivo y quedar registradas en el historial.
 
-3. O ejecutar en modo **consola interactiva**:
-
-   ```bash
-   mvn compile exec:java -Dexec.mainClass="org.example.Main" -Dexec.args="--console"
-   ```
-
-### Verificación rápida
-
-Al abrir la ventana (*Agentes IA - Agentes Inteligentes*), seleccione un agente y un modelo, ingrese una consulta y presione **Ejecutar** (o `Ctrl+Enter`). El resultado aparecerá en vivo en el panel inferior; se puede detener con **Cancelar**, copiar con **Copiar** o guardar con **Exportar**.
-
----
-
-## Agentes disponibles
-
-| ID | Agente | Temperatura | Entrada | Salida |
-|---|---|---:|---|---|
-| `code-generator` | Generador de código | `0.2` | Especificación en lenguaje natural | Código sin explicaciones adicionales |
-| `text-translator` | Traductor de textos al español | `0.3` | Texto en cualquier idioma | Traducción al castellano |
-
-### Cómo agregar un agente nuevo
-
-Los agentes se registran de forma declarativa en `AgentRegistry.defaultRegistry()` mediante `AgentDefinition.fromSystemPrompt(...)`, sin crear nuevas clases de agente ni tocar la UI ni la consola:
-
-```java
-AgentDefinition.fromSystemPrompt(
-        "summarizer",
-        "Resumidor de textos",
-        "Ingrese el texto a resumir:",
-        "Resume el siguiente texto en tres puntos clave en español.",
-        0.3
-)
-```
-
----
-
-## Configuración
-
-El archivo [src/main/resources/application.properties](src/main/resources/application.properties) define los parámetros de conexión y se valida al iniciar (en `UTF-8`):
-
-| Propiedad | Valor por defecto | Descripción |
-|---|---|---|
-| `ollama.url` | `http://localhost:11434/api/generate` | Endpoint de generación de Ollama (`http`/`https` con host) |
-| `ollama.model` | `llama3.2:3b` | Modelo por defecto al iniciar la aplicación |
-| `ollama.timeout.seconds` | `120` | Tiempo máximo de espera por respuesta (entero positivo) |
-
-Los logs se configuran en [src/main/resources/logback.xml](src/main/resources/logback.xml) hacia `System.err` (`root=WARN`, `org.example=INFO`) para mantener limpia la salida estándar en modo `--console`.
+> **Modos alternativos del núcleo Java:** la aplicación de escritorio Swing y el modo consola siguen funcionando sobre el mismo dominio puro:
+> ```bash
+> mvn -f backend/pom.xml exec:java
+> mvn -f backend/pom.xml exec:java -Dexec.args="--console"
+> ```
 
 ---
 
 ## Arquitectura
 
+Orkestra aplica **Arquitectura Hexagonal (Puertos y Adaptadores)**: todo el núcleo de agentes, prompts, pipelines y cliente LLM vive en Java 21 puro, sin dependencias de Spring ni de Swing.
+
 ```text
-Main (raíz de composición)
- ├── Config.load() ◄── application.properties (UTF-8)
- ├── OllamaClient (LlmClient, AutoCloseable)
- ├── AgentRegistry (AgentDefinition...)
- ├── ResultExporter (UTF-8, Clock inyectable)
- │
- ├──► AgentUI (Swing + FlatLaf + SwingWorker)
- └──► Console (--console, streaming en stdout)
-        │
-        ▼
-  AgentDefinition.create(LlmClient)
-        │
-        ▼
-   PromptAgent (IAgent) ──► LlmRequest (prompt, system, model, temperature)
-        │
-        ▼
-   OllamaClient ──HTTP POST /api/generate (NDJSON stream)──► Ollama
-                ──HTTP GET  /api/tags (modelos locales) ──► Ollama
+           ┌───────────────────────┐   ┌──────────────┐   ┌──────────────┐
+           │ Frontend Angular 22   │   │  AgentUI     │   │   Console    │
+           │ (Standalone+Signals)  │   │  (Swing)     │   │  (--console) │
+           └──────────┬────────────┘   └──────┬───────┘   └──────┬───────┘
+                      │ HTTP REST + SSE       │                  │
+                      ▼                       │                  │
+           ┌───────────────────────┐          │                  │
+           │ Spring Boot 3.3.5 API │          │                  │
+           │ Controllers + H2/JPA  │          │                  │
+           └──────────┬────────────┘          │                  │
+                      └───────────────────────┴──────────────────┘
+                                              │
+                                              ▼
+                     ┌────────────────────────────────────────┐
+                     │          Núcleo puro (Java 21)         │
+                     │  PipelineRegistry · AgentPipelineExec  │
+                     │  AgentRegistry    · PromptAgent        │
+                     └────────────────────┬───────────────────┘
+                                          │ LlmClient (puerto)
+                                          ▼
+                                    OllamaClient ──► Ollama (/api/generate · /api/tags)
 ```
 
-| Capa | Clases | Responsabilidad |
+### Estructura del monorepo
+
+```text
+.
+├── backend/
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/org/example/
+│       │   ├── agents/       # IAgent, AgentDefinition, AgentRegistry, PromptAgent
+│       │   ├── pipeline/     # AgentPipelineExecutor, PipelineEvent (sealed), PipelineRegistry
+│       │   ├── prompts/      # Prompts aislados (code-generator, test-generator, code-reviewer, translator)
+│       │   ├── client/       # LlmClient (puerto), OllamaClient (streaming, retries, /api/tags)
+│       │   ├── config/       # Config con validación estricta + overrides por env vars
+│       │   ├── api/          # Adaptador Spring Boot: REST, SSE, CORS, JPA/H2
+│       │   └── ui/           # Adaptadores heredados: AgentUI (Swing) y Console (CLI)
+│       └── test/             # Tests unitarios (JUnit 5) e integración Spring Boot (MockMvc + H2)
+├── frontend/
+│   ├── Dockerfile
+│   ├── nginx.conf            # Proxy /api/ con buffering desactivado para SSE en vivo
+│   └── src/app/
+│       ├── core/models/      # Contratos TypeScript espejando ApiDtos
+│       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController), ThemeService
+│       └── app.*             # Workbench oscuro por defecto, rail de pipeline, historial y a11y
+└── docker-compose.yml
+```
+
+---
+
+## API REST y Streaming SSE
+
+| Método | Endpoint | Descripción |
 |---|---|---|
-| Composición | `Main` | Carga configuración, arma dependencias e inicializa GUI (en EDT) o consola |
-| Interfaz | `AgentUI`, `Console` | Selección de agente/modelo, streaming, cancelación, copiado y exportación |
-| Registro | `AgentRegistry`, `AgentDefinition` | Registro inmutable y extensible de agentes desacoplado de Swing |
-| Agentes | `IAgent`, `PromptAgent` | Validación de entrada y ejecución bloqueante o en streaming |
-| Prompts | `PromptTemplate`, `GeneratorCodePrompt`, `TranslatorTextPrompt` | Instrucciones de sistema aisladas del flujo de ejecución |
-| Cliente LLM | `LlmClient`, `LlmRequest`, `OllamaClient`, `LlmClientException` | Puerto y adaptador HTTP (streaming NDJSON, `/api/tags`, timeouts y reintentos) |
-| Exportación | `ResultExporter` | Sugerencia de nombre por timestamp y escritura en disco en `UTF-8` |
-| Configuración | `Config`, `ConfigException` | Carga y validación fail-fast de `application.properties` |
-| DTOs | `RequestDTO`, `ResponseDTO`, `TagsResponseDTO` | Contratos JSON de Ollama con `record` de Java 21 |
+| `GET` | `/api/agents` | Lista los agentes registrados (`code-generator`, `text-translator`, `test-generator`, `code-reviewer`) |
+| `GET` | `/api/pipelines` | Lista los pipelines disponibles y sus pasos (`code-dev-pipeline`) |
+| `GET` | `/api/models` | Consulta el modelo por defecto y los modelos instalados localmente en Ollama (`/api/tags`) |
+| `POST` | `/api/pipelines/{id}/stream` | Ejecuta un pipeline encadenado emitiendo eventos SSE (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
+| `POST` | `/api/agents/{id}/stream` | Ejecuta un agente individual vía SSE reutilizando el mismo motor y persistencia |
+| `GET` | `/api/runs` | Devuelve el historial de ejecuciones ordenado por fecha descendente |
+| `GET` | `/api/runs/{id}` | Devuelve el detalle completo de una ejecución con la salida y latencia de cada paso |
+
+---
+
+## Decisiones técnicas destacadas
+
+| Área | Decisión |
+|---|---|
+| **Arquitectura Hexagonal** | El dominio (`agents`, `pipeline`, `client`) no importa anotaciones de Spring; el mismo core corre desde REST/SSE, Swing o CLI y se testea con dobles en memoria sin levantar Ollama. |
+| **Java 21 moderno** | `sealed interface` + `record`s para `PipelineEvent`, y **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`) para atender conexiones SSE sin bloquear hilos de plataforma. |
+| **Cancelación real de streams** | Al cancelar en Angular, `AbortController` cierra el `fetch`; Spring Boot invoca `Future.cancel(true)` sobre el virtual thread para cortar inmediatamente la lectura HTTP hacia Ollama y registrar el estado `CANCELLED` en H2. |
+| **Persistencia y métricas** | Spring Data JPA + H2 persisten cada corrida y sus pasos (`model`, `durationMs`, `status`, `output`, `errorMessage`) para inspección posterior. |
+| **Frontend Angular 22** | Standalone Components + Signals + Zoneless, tema oscuro por defecto sin FOUC (`<meta name="color-scheme">` + `light-dark()`), accesibilidad WCAG AA (skip-link, landmarks, `<progress>`, `aria-live="polite"` acotado a hitos, regiones de código accesibles) y SEO básico. |
+| **Configuración 12-Factor** | `Config` valida `application.properties` al inicio y permite sobreescritura por `OLLAMA_URL`, `OLLAMA_MODEL` y `OLLAMA_TIMEOUT_SECONDS` para contenedores y entornos CI. |
 
 ---
 
 ## Tests
 
-Ejecutar la suite automatizada (sin requerir Ollama corriendo):
-
+### Backend (JUnit 5 + Spring Boot Test + H2 en memoria)
 ```bash
-mvn test
+mvn -f backend/pom.xml test
 ```
+Cubre configuración (incluyendo overrides por variables de entorno), cliente HTTP/streaming de Ollama, registro y ejecución de agentes, orquestador de pipelines (encadenamiento, fallos y cancelación), y tests de integración end-to-end de la API REST/SSE/H2.
 
-| Suite | Qué verifica |
-|---|---|
-| `OllamaClientTest` | Respuestas 2xx/4xx, JSON inválido, streaming NDJSON, detección de corte sin `done`, interrupción limpia, no-reintento en timeout, recuperación en falla transitoria de IO, serialización de `system`/`model`/`temperature` y `/api/tags` |
-| `AgentTest` | `PromptAgent` (bloqueante y streaming), separación de `systemPrompt`/modelo/temperatura y validación de entradas |
-| `AgentRegistryTest` | Registro por defecto, extensibilidad con agentes personalizados y rechazo de IDs duplicados o inválidos |
-| `ConfigTest` | Carga desde classpath y stream, UTF-8, valores por defecto y validación de URLs/timeouts inválidos |
-| `ResultExporterTest` | Generación determinística de nombres con `Clock`, creación de directorios y escritura en `UTF-8` |
-| `ConsoleTest` | Flujo de menú, manejo de errores, registro inyectado y salida por streaming |
+### Frontend (Vitest + Angular Testing)
+```bash
+pnpm --dir frontend test --watch=false
+pnpm --dir frontend build
+```
+Cubre el parser de eventos SSE fragmentados y la inicialización/interacción del workbench.
 
 ---
 
-## Estructura del proyecto
+## Evolución desde el taller base
 
-```text
-src/
-├── main/
-│   ├── java/org/example/
-│   │   ├── Main.java
-│   │   ├── agents/       # IAgent, PromptAgent, AgentDefinition, AgentRegistry
-│   │   ├── client/       # LlmClient, LlmRequest, OllamaClient, LlmClientException
-│   │   ├── config/       # Config, ConfigException
-│   │   ├── dtos/         # RequestDTO, ResponseDTO, TagsResponseDTO
-│   │   ├── export/       # ResultExporter
-│   │   ├── prompts/      # PromptTemplate y prompts por dominio
-│   │   └── ui/           # AgentUI (Swing) y Console (--console)
-│   └── resources/
-│       ├── application.properties
-│       └── logback.xml
-└── test/java/org/example/
-    ├── agents/           # AgentTest, AgentRegistryTest
-    ├── client/           # OllamaClientTest
-    ├── config/           # ConfigTest
-    ├── export/           # ResultExporterTest
-    └── ui/               # ConsoleTest
-```
+A partir del proyecto inicial del **Taller de Agentes de IA (UPC — Emilio Mayer)**, se construyó de manera independiente:
+1. Refactorización hacia arquitectura desacoplada (`AgentRegistry`, `PromptAgent`, `LlmClient`, streaming real, cancelación, reintentos y suite de tests).
+2. Motor puro de pipelines multi-agente (`org.example.pipeline`) con nuevos agentes de generación de tests JUnit 5 y code review.
+3. Migración a plataforma Fullstack: API REST + SSE en Spring Boot 3.3.5 con Virtual Threads y persistencia H2/JPA.
+4. Frontend moderno en Angular 22 con diseño *Studio Obsidian* en modo oscuro por defecto, accesibilidad WCAG AA, rail interactivo de pipeline e historial navegable.
+5. Reorganización en monorepo (`backend/` + `frontend/`) y empaquetado listo para ejecutar con `docker compose`.
 
 ---
 
-## Próximos pasos
+## Autor
 
-- Soporte de historial conversacional multi-turno migrando a `/api/chat`.
-- Resaltado de sintaxis / renderizado Markdown en el panel de resultado de Swing.
-- Empaquetado ejecutable independiente (`maven-shade-plugin` o `jpackage`).
-
-## Autoría
-
-**Chiara Madera** — proyecto evolutivo del Taller de Agentes de IA (UPC).
+**Chiara Madera**
