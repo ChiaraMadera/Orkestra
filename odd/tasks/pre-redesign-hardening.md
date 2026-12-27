@@ -12,11 +12,15 @@ Branch: `feat/pre-redesign-hardening` (from `feat/angular-frontend` @ `edc3c7a`)
 
 ## Tasks
 
-- [ ] **T1** (`S1`) — route: `gentle-ai-worker` — GitHub Actions CI workflow + README badges. Risk: item 5 (CI) | Commit: —
-- [ ] **T2** (`S2`) — route: `gentle-ai-worker` — Frontend behavior tests for streaming, mid-run cancel, history persistence, error states. Risk: none | Commit: —
+- [x] **T1** (`S1`) — route: `gentle-ai-worker` — GitHub Actions CI workflow + README badges. Risk: item 5 (CI) | Commit: `894eb06` + follow-up (see L6)
+- [x] **T2** (`S2`) — route: `gentle-ai-worker` — Frontend behavior tests for streaming, mid-run cancel, history persistence, error states. Risk: none | Commit: `d3b3922`
 - [ ] **T3** (`S3`) — route: `gentle-ai-worker` — Extract components from `app.ts`/`app.html`/`app.css` with no visual change; S2 tests stay green. Risk: item 6 (visual regressions not fully covered by tests) | Commit: —
 
 ## Log
 
 - **L1:** User request verbatim: "primero esto, luego cuando terminemos y lleguemos al rediseño te digo cual de los 3 implementamos" (it approves the proposed order: CI → frontend tests → split `app.ts` without visual change → choose design → redesign).
 - **L2:** Design directions are in `design/` (untracked, not part of this feature's commits unless the user asks).
+- **L3:** T1 committed `894eb06`. The native review was approved and closed (lineage review-afcf757f1649e0bd), with advisory R4-001 asking for `timeout-minutes`. The independent verifier met S1 and flagged R1 (Node 22 patch must be >=22.22.3, fix with `check-latest: true`). Both go in a follow-up commit.
+- **L4:** T2 committed `d3b3922`: 9 behavior tests, 12/12 green and the build passes. Constraint for T3: the tests query by role/label plus the `.run-summary` class, which must be preserved. Product gap for the redesign: a catalog load failure has no retry.
+- **L5:** Slice note: the branch sits on unpublished `feat/angular-frontend` commits, so the diff against origin/main is far above 400 lines. Choose the delivery shape (stack on the angular-frontend PR) at publish time.
+- **L6:** T1 follow-up added `timeout-minutes: 20` to both jobs (R4-001) and `check-latest: true` to setup-node (R1). Remaining proof: the first GitHub Actions run, once the user pushes.
