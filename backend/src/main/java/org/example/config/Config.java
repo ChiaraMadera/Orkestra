@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -21,6 +22,9 @@ public final class Config {
     private static final String URL_KEY = "ollama.url";
     private static final String MODEL_KEY = "ollama.model";
     private static final String TIMEOUT_KEY = "ollama.timeout.seconds";
+    private static final String ENV_URL = "OLLAMA_URL";
+    private static final String ENV_MODEL = "OLLAMA_MODEL";
+    private static final String ENV_TIMEOUT = "OLLAMA_TIMEOUT_SECONDS";
 
     /** Tiempo máximo para establecer la conexión TCP con Ollama. */
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
@@ -50,7 +54,7 @@ public final class Config {
                     "No se encontró " + RESOURCE + " en el classpath; revisá src/main/resources");
         }
         try (input) {
-            return load(input);
+            return load(input, System.getenv());
         } catch (IOException e) {
             throw new ConfigException("No se pudo leer " + RESOURCE, e);
         }
@@ -63,6 +67,14 @@ public final class Config {
      * sin depender del classpath.
      */
     public static Config load(InputStream input) {
+        return load(input, Map.of());
+    }
+
+    /**
+     * Carga y valida la configuración desde un stream permitiendo sobreescritura por
+     * variables de entorno ({@code OLLAMA_URL}, {@code OLLAMA_MODEL}, {@code OLLAMA_TIMEOUT_SECONDS}).
+     */
+    public static Config load(InputStream input, Map<String, String> env) {
         if (input == null) {
             throw new ConfigException("No se recibió contenido de configuración");
         }
@@ -74,11 +86,25 @@ public final class Config {
             throw new ConfigException("No se pudo leer la configuración", e);
         }
 
+        applyEnvOverride(properties, env, ENV_URL, URL_KEY);
+        applyEnvOverride(properties, env, ENV_MODEL, MODEL_KEY);
+        applyEnvOverride(properties, env, ENV_TIMEOUT, TIMEOUT_KEY);
+
         String url = requireText(properties, URL_KEY);
         validateUrl(url);
         String model = requireText(properties, MODEL_KEY);
 
         return new Config(url, model, parseTimeout(properties));
+    }
+
+    private static void applyEnvOverride(Properties properties, Map<String, String> env, String envKey, String propKey) {
+        if (env == null) {
+            return;
+        }
+        String value = env.get(envKey);
+        if (value != null && !value.isBlank()) {
+            properties.setProperty(propKey, value.trim());
+        }
     }
 
     /** URL del endpoint de generación de Ollama. */
