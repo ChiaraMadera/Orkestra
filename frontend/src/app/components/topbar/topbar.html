@@ -40,7 +40,7 @@
       id="model-select"
       class="control-select"
       [ngModel]="store.selectedModel()"
-      (ngModelChange)="store.selectedModel.set($event)"
+      (ngModelChange)="store.setModel($event)"
       [disabled]="store.isRunning() || store.models().length === 0"
     >
       @if (store.models().length === 0) {

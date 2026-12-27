@@ -9,12 +9,24 @@
     <div app-workbench-header></div>
 
     @if (store.errorMessage(); as error) {
-      <div class="error-banner" role="alert">
+      <div class="error-banner">
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
           <circle cx="10" cy="10" r="7.5" />
           <path d="M10 6.5v4.2M10 13.4v.2" stroke-linecap="round" />
         </svg>
-        <div><strong>Error:</strong> {{ error }}</div>
+        <div class="error-text" role="alert"><strong>Error:</strong> {{ error }}</div>
+        @if (store.catalogFailed()) {
+          <button
+            type="button"
+            class="ghost-btn error-retry"
+            aria-label="Reintentar carga del catálogo"
+            [disabled]="store.loadingCatalog()"
+            [attr.aria-busy]="store.loadingCatalog()"
+            (click)="store.reloadCatalog()"
+          >
+            Reintentar
+          </button>
+        }
       </div>
     }
 

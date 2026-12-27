@@ -51,7 +51,7 @@
     aria-describedby="prompt-hint"
     placeholder="Describí la clase, función o requerimiento a generar..."
     [ngModel]="store.promptInput()"
-    (ngModelChange)="store.promptInput.set($event)"
+    (ngModelChange)="store.setPrompt($event)"
     (keydown)="onTextareaKeydown($event)"
     [disabled]="store.isRunning()"
   ></textarea>
