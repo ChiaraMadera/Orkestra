@@ -15,7 +15,7 @@ describe('App', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  it('crea el workbench con modo oscuro por defecto y carga catálogo e historial', async () => {
+  it('crea Orkestra en modo oscuro con rail de pipeline y presets rápidos', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
@@ -26,6 +26,8 @@ describe('App', () => {
         description: 'Código -> Tests -> Review',
         steps: [
           { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+          { stepId: 'generate-tests', agentId: 'test-generator', displayName: 'Generar tests JUnit' },
+          { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
         ],
       },
     ]);
@@ -44,9 +46,14 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(fixture.componentInstance.theme.scheme()).toBe('dark');
-    expect(compiled.querySelector('h1')?.textContent).toContain('Pipeline Multi-Agente');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
-    expect(compiled.querySelectorAll('.step-card').length).toBe(1);
+    expect(compiled.querySelectorAll('.rail-node').length).toBe(3);
+    expect(compiled.querySelectorAll('.output-panel').length).toBe(1);
+
+    // Aplicar un ejemplo rápido carga el prompt automáticamente
+    fixture.componentInstance.applyPreset(fixture.componentInstance.presets[0]);
+    expect(fixture.componentInstance.promptInput()).toContain('Money');
     httpMock.verify();
   });
 });

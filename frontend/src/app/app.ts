@@ -19,6 +19,11 @@ import { ApiService } from './core/services/api.service';
 import { SseStreamService } from './core/services/sse-stream.service';
 import { ThemeService } from './core/services/theme.service';
 
+export interface PromptPreset {
+  label: string;
+  prompt: string;
+}
+
 @Component({
   selector: 'app-root',
   imports: [CommonModule, FormsModule],
@@ -30,6 +35,24 @@ export class App implements OnInit {
   private readonly sse = inject(SseStreamService);
   private readonly titleService = inject(Title);
   readonly theme = inject(ThemeService);
+
+  readonly presets: readonly PromptPreset[] = [
+    {
+      label: 'Clase Money inmutable',
+      prompt:
+        'Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.',
+    },
+    {
+      label: 'Validador de CUIT',
+      prompt:
+        'Implementa una clase Java CuitValidator que valide formato y dígito verificador de un CUIT argentino.',
+    },
+    {
+      label: 'RateLimiter en memoria',
+      prompt:
+        'Implementa un RateLimiter thread-safe en Java usando ventana fija por clave con límite configurable por minuto.',
+    },
+  ];
 
   readonly mode = signal<WorkbenchMode>('pipeline');
   readonly agents = signal<AgentDto[]>([]);
@@ -43,6 +66,8 @@ export class App implements OnInit {
   readonly promptInput = signal<string>('');
   readonly isRunning = signal<boolean>(false);
   readonly steps = signal<StepViewState[]>([]);
+  readonly activeStepIndex = signal<number>(0);
+  readonly showAllSteps = signal<boolean>(false);
   readonly activeRunId = signal<string | null>(null);
   readonly totalDurationMs = signal<number | null>(null);
   readonly runStatus = signal<ExecutionStatus | null>(null);
@@ -56,17 +81,26 @@ export class App implements OnInit {
 
   private abortController: AbortController | null = null;
 
-  readonly selectedPipeline = computed(() =>
-    this.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
+  readonly selectedPipeline = computed(
+    () => this.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
   );
 
-  readonly selectedAgent = computed(() =>
-    this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
+  readonly selectedAgent = computed(
+    () => this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
   );
 
   readonly completedStepsCount = computed(
     () => this.steps().filter((s) => s.status === 'COMPLETED').length,
   );
+
+  readonly visibleSteps = computed(() => {
+    const all = this.steps();
+    if (this.showAllSteps() || all.length <= 1) {
+      return all.map((step, index) => ({ step, index }));
+    }
+    const idx = Math.min(this.activeStepIndex(), Math.max(0, all.length - 1));
+    return all[idx] ? [{ step: all[idx], index: idx }] : [];
+  });
 
   readonly inputLabel = computed(() => {
     if (this.mode() === 'pipeline') {
@@ -143,6 +177,7 @@ export class App implements OnInit {
     }
     this.mode.set(nextMode);
     this.viewingHistoryRun.set(null);
+    this.activeRunId.set(null);
     this.resetStepsFromSelection();
     this.updateDocumentTitle();
   }
@@ -154,7 +189,39 @@ export class App implements OnInit {
       this.selectedAgentId.set(id);
     }
     this.viewingHistoryRun.set(null);
+    this.activeRunId.set(null);
     this.resetStepsFromSelection();
+  }
+
+  applyPreset(preset: PromptPreset): void {
+    if (this.isRunning()) {
+      return;
+    }
+    this.viewingHistoryRun.set(null);
+    this.activeRunId.set(null);
+    this.promptInput.set(preset.prompt);
+    this.announce(`Ejemplo cargado: ${preset.label}.`);
+  }
+
+  startNewRun(): void {
+    if (this.isRunning()) {
+      return;
+    }
+    this.viewingHistoryRun.set(null);
+    this.activeRunId.set(null);
+    this.promptInput.set('');
+    this.errorMessage.set(null);
+    this.resetStepsFromSelection();
+    this.updateDocumentTitle();
+  }
+
+  selectStep(index: number): void {
+    this.activeStepIndex.set(index);
+    this.showAllSteps.set(false);
+  }
+
+  toggleAllSteps(): void {
+    this.showAllSteps.update((current) => !current);
   }
 
   onTextareaKeydown(event: KeyboardEvent): void {
@@ -182,6 +249,7 @@ export class App implements OnInit {
     this.totalDurationMs.set(null);
     this.runStatus.set(null);
     this.resetStepsFromSelection();
+    this.activeStepIndex.set(0);
     this.isRunning.set(true);
     this.announce('Ejecución iniciada.');
 
@@ -230,6 +298,7 @@ export class App implements OnInit {
       this.promptInput.set(detail.originalInput);
       this.totalDurationMs.set(detail.totalDurationMs);
       this.runStatus.set(detail.status);
+      this.activeStepIndex.set(0);
       this.steps.set(
         detail.steps.map((s) => ({
           stepId: s.stepId,
@@ -269,7 +338,7 @@ export class App implements OnInit {
 
   formatDuration(ms: number | null): string {
     if (ms === null || ms === undefined) {
-      return '';
+      return '—';
     }
     if (ms < 1000) {
       return `${ms} ms`;
@@ -277,12 +346,32 @@ export class App implements OnInit {
     return `${(ms / 1000).toFixed(2)} s`;
   }
 
+  formatTimestamp(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat('es-AR', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(iso));
+    } catch {
+      return '';
+    }
+  }
+
+  lineCount(text: string): number {
+    if (!text) {
+      return 0;
+    }
+    return text.split('\n').length;
+  }
+
   statusLabel(status: StepViewState['status'] | ExecutionStatus): string {
     switch (status) {
       case 'PENDING':
         return 'Pendiente';
       case 'RUNNING':
-        return 'Ejecutando';
+        return 'En curso';
       case 'COMPLETED':
         return 'Completado';
       case 'FAILED':
@@ -299,9 +388,12 @@ export class App implements OnInit {
         const index = Number(data['stepIndex']);
         const model = String(data['model'] ?? '');
         const displayName = String(data['displayName'] ?? '');
+        this.activeStepIndex.set(index);
         this.steps.update((list) =>
           list.map((step, i) =>
-            i === index ? { ...step, status: 'RUNNING', model, output: '', errorMessage: null } : step,
+            i === index
+              ? { ...step, status: 'RUNNING', model, output: '', errorMessage: null }
+              : step,
           ),
         );
         this.announce(`Iniciando paso ${index + 1}: ${displayName}.`);
@@ -365,6 +457,7 @@ export class App implements OnInit {
   private resetStepsFromSelection(): void {
     this.totalDurationMs.set(null);
     this.runStatus.set(null);
+    this.activeStepIndex.set(0);
     if (this.mode() === 'pipeline') {
       const pipeline = this.selectedPipeline();
       this.steps.set(
