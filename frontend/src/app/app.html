@@ -1,0 +1,417 @@
+<a href="#workbench-heading" class="skip-link visually-hidden">Saltar al área de trabajo</a>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="8" fill="var(--bg-elevated)" />
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="var(--border-strong)" stroke-width="1.5" />
+      <path d="M9.5 16H22.5" stroke="var(--border-strong)" stroke-width="1.75" stroke-linecap="round" />
+      <circle cx="9.5" cy="16" r="3" fill="var(--accent)" />
+      <circle cx="16" cy="16" r="3" fill="var(--status-ok)" />
+      <circle cx="22.5" cy="16" r="3" fill="var(--text-primary)" />
+    </svg>
+    <span class="brand-name">Orkestra</span>
+  </div>
+
+  <div class="topbar-controls">
+    <div class="mode-switch" role="group" aria-label="Modo de ejecución">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'pipeline'"
+        [attr.aria-pressed]="mode() === 'pipeline'"
+        [disabled]="isRunning()"
+        (click)="setMode('pipeline')"
+      >
+        Pipeline
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'agent'"
+        [attr.aria-pressed]="mode() === 'agent'"
+        [disabled]="isRunning()"
+        (click)="setMode('agent')"
+      >
+        Agente
+      </button>
+    </div>
+
+    <div class="model-picker">
+      <label for="model-select" class="compact-label">Modelo</label>
+      <select
+        id="model-select"
+        class="control-select"
+        [ngModel]="selectedModel()"
+        (ngModelChange)="selectedModel.set($event)"
+        [disabled]="isRunning() || models().length === 0"
+      >
+        @if (models().length === 0) {
+          <option value="">Sin modelos detectados</option>
+        }
+        @for (m of models(); track m) {
+          <option [value]="m">{{ m }}</option>
+        }
+      </select>
+    </div>
+
+    <button
+      type="button"
+      class="icon-btn"
+      (click)="theme.toggle()"
+      [attr.aria-label]="theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+    >
+      @if (theme.scheme() === 'dark') {
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="10" cy="10" r="3.5" />
+          <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke-linecap="round" />
+        </svg>
+        <span>Claro</span>
+      } @else {
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M15.8 11.9A6.2 6.2 0 0 1 8.1 4.2a6.4 6.4 0 1 0 7.7 7.7Z" stroke-linejoin="round" />
+        </svg>
+        <span>Oscuro</span>
+      }
+    </button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="history-panel" aria-label="Historial de ejecuciones">
+    <div class="panel-header">
+      <div class="panel-title-group">
+        <h2>Historial</h2>
+        <span class="count-badge tabular">{{ runs().length }}</span>
+      </div>
+      <button
+        type="button"
+        class="ghost-btn"
+        (click)="refreshHistory()"
+        [disabled]="loadingHistory()"
+        aria-label="Actualizar historial de ejecuciones"
+      >
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M16 10a6 6 0 1 1-1.5-4M16 4v3h-3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Actualizar</span>
+      </button>
+    </div>
+
+    @if (viewingHistoryRun()) {
+      <button type="button" class="new-run-btn" (click)="startNewRun()">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M10 4.5v11M4.5 10h11" stroke-linecap="round" />
+        </svg>
+        <span>Nueva ejecución</span>
+      </button>
+    }
+
+    @if (runs().length === 0) {
+      <div class="empty-history">
+        <p class="empty-title">Sin corridas guardadas</p>
+        <p class="empty-note">
+          Elegí un ejemplo en el editor y ejecutá el pipeline para registrar cada etapa con su duración y modelo.
+        </p>
+      </div>
+    } @else {
+      <ul class="history-list">
+        @for (run of runs(); track run.id) {
+          <li>
+            <button
+              type="button"
+              class="history-item"
+              [class.selected]="activeRunId() === run.id"
+              [disabled]="isRunning()"
+              (click)="openHistoryRun(run.id)"
+            >
+              <span class="history-row-top">
+                <span class="status-dot" [attr.data-status]="run.status" aria-hidden="true"></span>
+                <span class="history-title">{{ run.pipelineName }}</span>
+              </span>
+              <span class="history-meta">
+                <span class="meta-chip">{{ statusLabel(run.status) }}</span>
+                <span class="tabular">{{ formatDuration(run.totalDurationMs) }}</span>
+                <span class="meta-model">{{ run.model }}</span>
+              </span>
+              @if (run.createdAt) {
+                <span class="history-time tabular">{{ formatTimestamp(run.createdAt) }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <main class="main-panel">
+    <div class="main-header">
+      <div>
+        <h1 id="workbench-heading" tabindex="-1">
+          {{ mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
+        </h1>
+        @if (viewingHistoryRun(); as saved) {
+          <p class="history-banner">
+            Inspeccionando corrida guardada en H2 — {{ saved.model }} ·
+            <span class="tabular">{{ formatDuration(saved.totalDurationMs) }}</span>
+          </p>
+        } @else if (mode() === 'pipeline' && selectedPipeline(); as pipe) {
+          <p class="subtitle">{{ pipe.description }}</p>
+        }
+      </div>
+
+      @if (!isRunning() && runStatus(); as status) {
+        <div class="run-summary">
+          <span class="status-pill" [attr.data-status]="status">
+            <span class="status-dot" [attr.data-status]="status" aria-hidden="true"></span>
+            {{ statusLabel(status) }}
+          </span>
+          @if (totalDurationMs() !== null) {
+            <span class="duration-readout tabular">{{ formatDuration(totalDurationMs()) }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (errorMessage(); as error) {
+      <div class="error-banner" role="alert">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="10" cy="10" r="7.5" />
+          <path d="M10 6.5v4.2M10 13.4v.2" stroke-linecap="round" />
+        </svg>
+        <div><strong>Error:</strong> {{ error }}</div>
+      </div>
+    }
+
+    <form class="composer-dock" (ngSubmit)="execute()">
+      <div class="composer-bar">
+        <div class="target-field">
+          <label for="target-select" class="compact-label">
+            {{ mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
+          </label>
+          <select
+            id="target-select"
+            name="target"
+            class="control-select"
+            [ngModel]="mode() === 'pipeline' ? selectedPipelineId() : selectedAgentId()"
+            (ngModelChange)="onTargetChange($event)"
+            [disabled]="isRunning()"
+          >
+            @if (mode() === 'pipeline') {
+              @for (p of pipelines(); track p.id) {
+                <option [value]="p.id">{{ p.displayName }}</option>
+              }
+            } @else {
+              @for (a of agents(); track a.id) {
+                <option [value]="a.id">{{ a.displayName }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        @if (!isRunning() && mode() === 'pipeline') {
+          <div class="presets-bar" role="group" aria-label="Ejemplos rápidos">
+            @for (preset of presets; track preset.label) {
+              <button
+                type="button"
+                class="preset-chip"
+                (click)="applyPreset(preset)"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="composer-body">
+        <label for="prompt-input" class="visually-hidden">{{ inputLabel() }}</label>
+        <p id="prompt-hint" class="field-hint">
+          {{ inputLabel() }}. Atajo de teclado: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
+        </p>
+        <textarea
+          id="prompt-input"
+          name="prompt"
+          rows="3"
+          required
+          aria-describedby="prompt-hint"
+          placeholder="Describí la clase, función o requerimiento a generar..."
+          [ngModel]="promptInput()"
+          (ngModelChange)="promptInput.set($event)"
+          (keydown)="onTextareaKeydown($event)"
+          [disabled]="isRunning()"
+        ></textarea>
+      </div>
+
+      <div class="composer-footer">
+        @if (!isRunning()) {
+          <button type="submit" class="primary-btn" [disabled]="!canSubmit()">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M6.3 4.3a.75.75 0 0 1 1.1-.65l9 5.7a.75.75 0 0 1 0 1.3l-9 5.7a.75.75 0 0 1-1.1-.65V4.3Z" />
+            </svg>
+            <span>{{ mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente' }}</span>
+          </button>
+        } @else {
+          <button type="button" class="danger-btn" (click)="cancel()">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+              <rect x="5" y="5" width="10" height="10" rx="1.5" />
+            </svg>
+            <span>Cancelar</span>
+          </button>
+          <div class="progress-wrap">
+            <label for="run-progress" class="visually-hidden">Progreso de ejecución</label>
+            <progress
+              id="run-progress"
+              [value]="completedStepsCount()"
+              [max]="steps().length || 1"
+            ></progress>
+            <span class="progress-text tabular">
+              {{ completedStepsCount() }} / {{ steps().length }} etapas
+            </span>
+          </div>
+        }
+      </div>
+    </form>
+
+    <section class="pipeline-stage" aria-labelledby="steps-heading">
+      <div class="stage-toolbar">
+        <h2 id="steps-heading">Flujo de ejecución</h2>
+        @if (steps().length > 1) {
+          <button
+            type="button"
+            class="ghost-btn"
+            [attr.aria-pressed]="showAllSteps()"
+            (click)="toggleAllSteps()"
+          >
+            {{ showAllSteps() ? 'Ver etapa activa' : 'Ver las ' + steps().length + ' etapas' }}
+          </button>
+        }
+      </div>
+
+      @if (steps().length > 1) {
+        <ol class="pipeline-rail" aria-label="Etapas del pipeline">
+          @for (step of steps(); track step.stepId; let idx = $index; let last = $last) {
+            <li class="rail-item" [class.has-connector]="!last">
+              <button
+                type="button"
+                class="rail-node"
+                [class.selected]="!showAllSteps() && activeStepIndex() === idx"
+                [attr.data-status]="step.status"
+                [attr.aria-current]="!showAllSteps() && activeStepIndex() === idx ? 'step' : null"
+                (click)="selectStep(idx)"
+              >
+                <span class="node-index tabular" [attr.data-status]="step.status">
+                  @if (step.status === 'COMPLETED') {
+                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  } @else if (step.status === 'FAILED') {
+                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke-linecap="round" />
+                    </svg>
+                  } @else {
+                    {{ idx + 1 }}
+                  }
+                </span>
+                <span class="node-body">
+                  <span class="node-title">{{ step.displayName }}</span>
+                  <span class="node-meta">
+                    <span>{{ statusLabel(step.status) }}</span>
+                    @if (step.durationMs !== null) {
+                      <span class="tabular">· {{ formatDuration(step.durationMs) }}</span>
+                    }
+                  </span>
+                </span>
+              </button>
+              @if (!last) {
+                <span
+                  class="rail-connector"
+                  [class.done]="step.status === 'COMPLETED'"
+                  [class.active]="step.status === 'RUNNING'"
+                  aria-hidden="true"
+                ></span>
+              }
+            </li>
+          }
+        </ol>
+      }
+
+      <div class="outputs-stack">
+        @for (entry of visibleSteps(); track entry.step.stepId) {
+          <article class="output-panel" [attr.data-status]="entry.step.status">
+            <header class="output-header">
+              <div class="output-heading">
+                <span class="step-badge tabular">{{ entry.index + 1 }}</span>
+                <h3>{{ entry.step.displayName }}</h3>
+                <span class="agent-tag">{{ entry.step.agentId }}</span>
+              </div>
+
+              <div class="output-actions">
+                @if (entry.step.output) {
+                  <span class="metric-label tabular">{{ lineCount(entry.step.output) }} líneas</span>
+                }
+                @if (entry.step.durationMs !== null) {
+                  <span class="metric-label tabular">{{ formatDuration(entry.step.durationMs) }}</span>
+                }
+                <span class="status-pill" [attr.data-status]="entry.step.status">
+                  <span class="status-dot" [attr.data-status]="entry.step.status" aria-hidden="true"></span>
+                  {{ statusLabel(entry.step.status) }}
+                </span>
+                @if (entry.step.output) {
+                  <button
+                    type="button"
+                    class="ghost-btn"
+                    (click)="copyOutput(entry.step)"
+                    [attr.aria-label]="'Copiar salida de ' + entry.step.displayName"
+                  >
+                    @if (copiedStepId() === entry.step.stepId) {
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M4.5 10.5 8 14l7.5-8" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                      <span>Copiado</span>
+                    } @else {
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="7" y="7" width="9" height="9" rx="1.5" />
+                        <path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" />
+                      </svg>
+                      <span>Copiar</span>
+                    }
+                  </button>
+                }
+              </div>
+            </header>
+
+            @if (entry.step.errorMessage) {
+              <p class="step-error" role="alert">{{ entry.step.errorMessage }}</p>
+            }
+
+            @if (entry.step.output) {
+              <figure class="code-figure">
+                <figcaption [id]="'caption-' + entry.step.stepId" class="visually-hidden">
+                  Salida generada por {{ entry.step.displayName }}
+                </figcaption>
+                <pre
+                  class="code-output"
+                  role="region"
+                  [attr.aria-labelledby]="'caption-' + entry.step.stepId"
+                  tabindex="0"
+                ><code>{{ entry.step.output }}</code>@if (entry.step.status === 'RUNNING') {<span class="stream-cursor" aria-hidden="true"></span>}</pre>
+              </figure>
+            } @else if (entry.step.status === 'RUNNING') {
+              <div class="stream-waiting">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span>Generando respuesta con {{ entry.step.model || selectedModel() }}...</span>
+              </div>
+            } @else {
+              <div class="step-idle">
+                <p>Etapa lista. La salida aparecerá acá en tiempo real apenas reciba la entrada de la etapa anterior.</p>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  </main>
+</div>
+
+<p class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
