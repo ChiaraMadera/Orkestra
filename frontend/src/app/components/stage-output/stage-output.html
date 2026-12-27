@@ -1,0 +1,68 @@
+<header class="output-header">
+  <div class="output-heading">
+    <span class="step-badge tabular">{{ index() + 1 }}</span>
+    <h3>{{ step().displayName }}</h3>
+    <span class="agent-tag">{{ step().agentId }}</span>
+  </div>
+
+  <div class="output-actions">
+    @if (step().output) {
+      <span class="metric-label tabular">{{ lineCount(step().output) }} líneas</span>
+    }
+    @if (step().durationMs !== null) {
+      <span class="metric-label tabular">{{ formatDuration(step().durationMs) }}</span>
+    }
+    <span class="status-pill" [attr.data-status]="step().status">
+      <span class="status-dot" [attr.data-status]="step().status" aria-hidden="true"></span>
+      {{ statusLabel(step().status) }}
+    </span>
+    @if (step().output) {
+      <button
+        type="button"
+        class="ghost-btn"
+        (click)="store.copyOutput(step())"
+        [attr.aria-label]="'Copiar salida de ' + step().displayName"
+      >
+        @if (store.copiedStepId() === step().stepId) {
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4.5 10.5 8 14l7.5-8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Copiado</span>
+        } @else {
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="7" y="7" width="9" height="9" rx="1.5" />
+            <path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7" />
+          </svg>
+          <span>Copiar</span>
+        }
+      </button>
+    }
+  </div>
+</header>
+
+@if (step().errorMessage) {
+  <p class="step-error" role="alert">{{ step().errorMessage }}</p>
+}
+
+@if (step().output) {
+  <figure class="code-figure">
+    <figcaption [id]="'caption-' + step().stepId" class="visually-hidden">
+      Salida generada por {{ step().displayName }}
+    </figcaption>
+    <pre
+      class="code-output"
+      role="region"
+      [attr.aria-labelledby]="'caption-' + step().stepId"
+      tabindex="0"
+    ><code>{{ step().output }}</code>@if (step().status === 'RUNNING') {<span class="stream-cursor" aria-hidden="true"></span>}</pre>
+  </figure>
+} @else if (step().status === 'RUNNING') {
+  <div class="stream-waiting">
+    <span class="pulse-dot" aria-hidden="true"></span>
+    <span>Generando respuesta con {{ step().model || store.selectedModel() }}...</span>
+  </div>
+} @else {
+  <div class="step-idle">
+    <p>Etapa lista. La salida aparecerá acá en tiempo real apenas reciba la entrada de la etapa anterior.</p>
+  </div>
+}

@@ -1,0 +1,22 @@
+<div>
+  <h1 id="workbench-heading" tabindex="-1">
+    {{ store.mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
+  </h1>
+  @if (store.viewingHistoryRun(); as saved) {
+    <p app-saved-run-banner [run]="saved"></p>
+  } @else if (store.mode() === 'pipeline' && store.selectedPipeline(); as pipe) {
+    <p class="subtitle">{{ pipe.description }}</p>
+  }
+</div>
+
+@if (!store.isRunning() && store.runStatus(); as status) {
+  <div class="run-summary">
+    <span class="status-pill" [attr.data-status]="status">
+      <span class="status-dot" [attr.data-status]="status" aria-hidden="true"></span>
+      {{ statusLabel(status) }}
+    </span>
+    @if (store.totalDurationMs() !== null) {
+      <span class="duration-readout tabular">{{ formatDuration(store.totalDurationMs()) }}</span>
+    }
+  </div>
+}

@@ -1,0 +1,593 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SseServerStub } from '../testing/sse-server-stub';
+import { App } from './app';
+
+/**
+ * Behavior tests for the critical workbench flows (S2): streaming, mid-run cancel,
+ * history persistence and error states. They drive the rendered DOM only, with
+ * `fetch` (SSE) and HttpClient mocked, so they survive a component split.
+ */
+
+const PIPELINES = [
+  {
+    id: 'code-dev-pipeline',
+    displayName: 'Pipeline de Desarrollo',
+    description: 'Código -> Review',
+    steps: [
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
+    ],
+  },
+];
+const AGENTS = [
+  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
+];
+const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
+
+const OLD_RUN = {
+  id: 'run-1',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Corrida anterior',
+  model: 'qwen2.5:7b',
+  status: 'FAILED',
+  totalDurationMs: 800,
+  stepCount: 2,
+  createdAt: '2026-01-10T12:00:00Z',
+};
+const NEW_RUN = {
+  id: 'run-42',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Pipeline de Desarrollo',
+  model: 'llama3.2:3b',
+  status: 'COMPLETED',
+  totalDurationMs: 2500,
+  stepCount: 2,
+  createdAt: '2026-01-11T12:00:00Z',
+};
+
+const PROMPT = 'Crea un record Money inmutable';
+
+function stepResult(
+  index: number,
+  overrides: Partial<{ output: string; durationMs: number; status: string; errorMessage: string | null }> = {},
+) {
+  const step = PIPELINES[0].steps[index];
+  return {
+    stepId: step.stepId,
+    agentId: step.agentId,
+    displayName: step.displayName,
+    model: 'llama3.2:3b',
+    output: '',
+    durationMs: 1200,
+    status: 'COMPLETED',
+    errorMessage: null,
+    ...overrides,
+  };
+}
+
+function pipelineResult(
+  overrides: Partial<{ totalDurationMs: number; status: string; errorMessage: string | null }> = {},
+) {
+  return {
+    pipelineId: 'code-dev-pipeline',
+    pipelineName: 'Pipeline de Desarrollo',
+    originalInput: PROMPT,
+    model: 'llama3.2:3b',
+    steps: [],
+    totalDurationMs: 2500,
+    status: 'COMPLETED',
+    errorMessage: null,
+    ...overrides,
+  };
+}
+
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+describe('Workbench behavior', () => {
+  let http: HttpTestingController;
+  let server: SseServerStub;
+  let fixture: ComponentFixture<App>;
+  let root: HTMLElement;
+
+  beforeEach(async () => {
+    server = new SseServerStub();
+    vi.stubGlobal('fetch', server.fetch);
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  // ---- rendering & interaction helpers (DOM only) ----
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await wait();
+      fixture.detectChanges();
+    }
+  }
+
+  async function render(initialRuns: unknown[] = [OLD_RUN]): Promise<void> {
+    fixture = TestBed.createComponent(App);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http.expectOne('/api/pipelines').flush(PIPELINES);
+    http.expectOne('/api/agents').flush(AGENTS);
+    http.expectOne('/api/models').flush(MODELS);
+    await settle();
+    http.expectOne('/api/runs').flush(initialRuns);
+    await settle();
+  }
+
+  function button(name: string): HTMLButtonElement | null {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
+  }
+
+  function byLabel<T extends HTMLElement>(label: string): T {
+    const labelEl = Array.from(root.querySelectorAll('label')).find((l) => text(l) === label);
+    const control = labelEl ? root.querySelector<T>(`#${labelEl.htmlFor}`) : null;
+    if (!control) {
+      throw new Error(`No control labelled "${label}"`);
+    }
+    return control;
+  }
+
+  const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
+  const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
+  const announcement = () => text(root.querySelector('[aria-live="polite"]'));
+
+  function stages(): HTMLButtonElement[] {
+    const rail = root.querySelector('ol[aria-label="Etapas del pipeline"]');
+    return rail ? Array.from(rail.querySelectorAll<HTMLButtonElement>('button')) : [];
+  }
+
+  function stage(name: string): HTMLButtonElement {
+    const node = stages().find((b) => text(b).includes(name));
+    if (!node) {
+      throw new Error(`No stage "${name}"`);
+    }
+    return node;
+  }
+
+  /** Text of the output region labelled "Salida generada por <name>", or null when not rendered. */
+  function output(name: string): string | null {
+    const regions = Array.from(root.querySelectorAll('[role="region"]'));
+    const region = regions.find((r) => {
+      const labelId = r.getAttribute('aria-labelledby');
+      return labelId && text(root.querySelector(`#${labelId}`)) === `Salida generada por ${name}`;
+    });
+    return region ? (region.textContent ?? '') : null;
+  }
+
+  // The run summary pill has no ARIA hook; it is the only status pill outside the step panels.
+  const runSummary = () => text(root.querySelector('.run-summary'));
+
+  function historyEntries(): HTMLButtonElement[] {
+    const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('li button')) : [];
+  }
+
+  async function typePrompt(value: string): Promise<void> {
+    const textarea = prompt();
+    textarea.value = value;
+    textarea.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  async function clickAndSettle(el: HTMLElement | null): Promise<void> {
+    if (!el) {
+      throw new Error('Element to click not found');
+    }
+    el.click();
+    await settle();
+  }
+
+  async function startRun(): Promise<void> {
+    await typePrompt(PROMPT);
+    await clickAndSettle(button('Ejecutar pipeline'));
+  }
+
+  async function sendAndSettle(event: string, data: unknown): Promise<void> {
+    server.send(event, data);
+    await settle();
+  }
+
+  function expectControlsEnabled(): void {
+    expect(button('Cancelar')).toBeNull();
+    expect(button('Ejecutar pipeline')?.disabled).toBe(false);
+    expect(prompt().disabled).toBe(false);
+    expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(false);
+    expect(button('Agente')?.disabled).toBe(false);
+    expect(historyEntries().every((b) => !b.disabled)).toBe(true);
+  }
+
+  // ---- (a) streaming ----
+
+  it('streams named SSE events into stage status, accumulated output and the final summary', async () => {
+    await render();
+    await startRun();
+
+    expect(server.calls).toHaveLength(1);
+    expect(server.lastCall.url).toBe('/api/pipelines/code-dev-pipeline/stream');
+    expect(server.lastCall.init.method).toBe('POST');
+    expect(JSON.parse(String(server.lastCall.init.body))).toEqual({
+      input: PROMPT,
+      model: 'llama3.2:3b',
+    });
+    expect(server.lastSignal.aborted).toBe(false);
+
+    // Running state: controls locked, cancel offered, progress at 0.
+    expect(button('Ejecutar pipeline')).toBeNull();
+    expect(button('Cancelar')?.disabled).toBe(false);
+    expect(prompt().disabled).toBe(true);
+    expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(true);
+    expect(byLabel<HTMLSelectElement>('Modelo').disabled).toBe(true);
+    expect(button('Agente')?.disabled).toBe(true);
+    expect(historyEntries().every((b) => b.disabled)).toBe(true);
+    const progress = byLabel<HTMLProgressElement>('Progreso de ejecución');
+    expect(progress.value).toBe(0);
+    expect(progress.max).toBe(2);
+    expect(text(progress.parentElement)).toContain('0 / 2 etapas');
+    expect(runSummary()).toBe('');
+
+    await sendAndSettle('step_started', {
+      stepIndex: 0,
+      stepId: 'generate-code',
+      displayName: 'Generar código',
+      model: 'llama3.2:3b',
+    });
+    expect(text(stage('Generar código'))).toContain('En curso');
+    expect(stage('Generar código').getAttribute('aria-current')).toBe('step');
+    expect(text(stage('Code review'))).toContain('Pendiente');
+    expect(text(root)).toContain('Generando respuesta con llama3.2:3b...');
+    expect(output('Generar código')).toBeNull();
+
+    // A chunk event split across two network reads is buffered and accumulated.
+    server.sendRaw('event:step_chunk\ndata:{"stepIndex":0,"chunk":"record Money("}\n\nevent:step_ch');
+    await settle();
+    expect(output('Generar código')).toBe('record Money(');
+    server.sendRaw('unk\ndata:{"stepIndex":0,"chunk":"BigDecimal amount) {}"}\n\n');
+    await settle();
+    expect(output('Generar código')).toBe('record Money(BigDecimal amount) {}');
+    expect(text(stage('Generar código'))).toContain('En curso');
+
+    await sendAndSettle('step_completed', {
+      stepIndex: 0,
+      result: stepResult(0, { output: 'record Money(BigDecimal amount) {}', durationMs: 1200 }),
+    });
+    expect(text(stage('Generar código'))).toContain('Completado');
+    expect(text(stage('Generar código'))).toContain('1.20 s');
+    expect(progress.value).toBe(1);
+    expect(text(progress.parentElement)).toContain('1 / 2 etapas');
+
+    await sendAndSettle('step_started', {
+      stepIndex: 1,
+      stepId: 'review-code',
+      displayName: 'Code review',
+      model: 'llama3.2:3b',
+    });
+    expect(text(stage('Code review'))).toContain('En curso');
+    expect(stage('Code review').getAttribute('aria-current')).toBe('step');
+    expect(stage('Generar código').getAttribute('aria-current')).toBeNull();
+    await sendAndSettle('step_chunk', { stepIndex: 1, chunk: 'LGTM' });
+    expect(output('Code review')).toBe('LGTM');
+    await sendAndSettle('step_completed', {
+      stepIndex: 1,
+      result: stepResult(1, { output: 'LGTM', durationMs: 900 }),
+    });
+    await sendAndSettle('pipeline_completed', { result: pipelineResult({ totalDurationMs: 2500 }) });
+    await sendAndSettle('run_saved', { runId: 'run-42' });
+
+    // Still running until the stream closes, so the summary stays hidden.
+    expect(button('Cancelar')).not.toBeNull();
+    expect(runSummary()).toBe('');
+
+    server.close();
+    await settle();
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+
+    expect(runSummary()).toContain('Completado');
+    expect(runSummary()).toContain('2.50 s');
+    expect(text(stage('Code review'))).toContain('Completado');
+    expect(text(stage('Code review'))).toContain('900 ms');
+    expect(alerts()).toEqual([]);
+    expectControlsEnabled();
+    expect(prompt().value).toBe(PROMPT);
+
+    // Both stage outputs remain inspectable.
+    await clickAndSettle(button('Ver las 2 etapas'));
+    expect(button('Ver etapa activa')?.getAttribute('aria-pressed')).toBe('true');
+    expect(output('Generar código')).toBe('record Money(BigDecimal amount) {}');
+    expect(output('Code review')).toBe('LGTM');
+
+    await wait(60);
+    fixture.detectChanges();
+    expect(announcement()).toBe('Ejecución completada en 2.50 s.');
+  });
+
+  // ---- (b) cancel mid-run ----
+
+  it('cancels mid-run: aborts the fetch, shows the cancelled state and re-enables controls', async () => {
+    await render();
+    await startRun();
+    await sendAndSettle('step_started', {
+      stepIndex: 0,
+      stepId: 'generate-code',
+      displayName: 'Generar código',
+      model: 'llama3.2:3b',
+    });
+    await sendAndSettle('step_chunk', { stepIndex: 0, chunk: 'record Mon' });
+    const signal = server.lastSignal;
+    expect(signal.aborted).toBe(false);
+
+    await clickAndSettle(button('Cancelar'));
+
+    expect(signal.aborted).toBe(true);
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(runSummary()).toContain('Cancelado');
+    expect(text(stage('Generar código'))).toContain('Cancelado');
+    expect(text(stage('Code review'))).toContain('Pendiente');
+    expect(output('Generar código')).toBe('record Mon');
+    expect(alerts()).toEqual([]);
+    expectControlsEnabled();
+    expect(prompt().value).toBe(PROMPT);
+    expect(historyEntries()).toHaveLength(1);
+
+    await wait(60);
+    fixture.detectChanges();
+    expect(announcement()).toBe('Ejecución cancelada.');
+
+    // A new run can start with a fresh, non-aborted request.
+    await clickAndSettle(button('Ejecutar pipeline'));
+    expect(server.calls).toHaveLength(2);
+    expect(server.lastSignal).not.toBe(signal);
+    expect(server.lastSignal.aborted).toBe(false);
+    expect(text(stage('Generar código'))).toContain('Pendiente');
+    server.close();
+    await settle();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+  });
+
+  // ---- (c) history persistence ----
+
+  it('refreshes the history after run_saved and opens the saved run detail', async () => {
+    await render();
+    expect(historyEntries().map(text)).toEqual([expect.stringContaining('Corrida anterior')]);
+
+    await startRun();
+    await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+    await sendAndSettle('step_completed', { stepIndex: 0, result: stepResult(0, { output: 'record Money() {}' }) });
+    await sendAndSettle('step_started', { stepIndex: 1, displayName: 'Code review', model: 'llama3.2:3b' });
+    await sendAndSettle('step_completed', { stepIndex: 1, result: stepResult(1, { output: 'LGTM' }) });
+    await sendAndSettle('pipeline_completed', { result: pipelineResult() });
+    await sendAndSettle('run_saved', { runId: 'run-42' });
+    server.close();
+    await settle();
+
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+
+    const entries = historyEntries();
+    expect(entries).toHaveLength(2);
+    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
+    expect(text(entries[0])).toContain('Completado');
+    expect(text(entries[0])).toContain('2.50 s');
+    expect(text(entries[0])).toContain('llama3.2:3b');
+    expect(text(entries[1])).toContain('Corrida anterior');
+    expect(text(entries[1])).toContain('Error');
+
+    // Open the older saved run from the list.
+    await clickAndSettle(entries[1]);
+    http.expectOne('/api/runs/run-1').flush({
+      id: 'run-1',
+      pipelineId: 'code-dev-pipeline',
+      pipelineName: 'Corrida anterior',
+      originalInput: 'Implementa un CuitValidator',
+      model: 'qwen2.5:7b',
+      status: 'FAILED',
+      totalDurationMs: 800,
+      errorMessage: 'Ollama timeout',
+      createdAt: '2026-01-10T12:00:00Z',
+      steps: [
+        {
+          stepIndex: 0,
+          stepId: 'generate-code',
+          agentId: 'code-generator',
+          displayName: 'Generar código',
+          model: 'qwen2.5:7b',
+          output: 'class CuitValidator {}',
+          durationMs: 500,
+          status: 'COMPLETED',
+          errorMessage: null,
+        },
+        {
+          stepIndex: 1,
+          stepId: 'review-code',
+          agentId: 'code-reviewer',
+          displayName: 'Code review',
+          model: 'qwen2.5:7b',
+          output: '',
+          durationMs: 300,
+          status: 'FAILED',
+          errorMessage: 'Ollama timeout',
+        },
+      ],
+    });
+    await settle();
+
+    expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
+    expect(document.title).toBe('Corrida anterior — Historial | Orkestra');
+    expect(prompt().value).toBe('Implementa un CuitValidator');
+    expect(runSummary()).toContain('Error');
+    expect(runSummary()).toContain('800 ms');
+    expect(text(stage('Generar código'))).toContain('Completado');
+    expect(text(stage('Code review'))).toContain('Error');
+    expect(output('Generar código')).toBe('class CuitValidator {}');
+
+    await clickAndSettle(stage('Code review'));
+    expect(stage('Code review').getAttribute('aria-current')).toBe('step');
+    expect(alerts()).toEqual(['Ollama timeout']);
+
+    // "Nueva ejecución" leaves the saved run and resets the editor.
+    await clickAndSettle(button('Nueva ejecución'));
+    expect(button('Nueva ejecución')).toBeNull();
+    expect(text(root)).not.toContain('Inspeccionando corrida guardada');
+    expect(prompt().value).toBe('');
+    expect(runSummary()).toBe('');
+    expect(stages().map((s) => text(s).includes('Pendiente'))).toEqual([true, true]);
+    expect(alerts()).toEqual([]);
+  });
+
+  it('shows an alert when a saved run cannot be loaded and keeps the history usable', async () => {
+    await render();
+
+    await clickAndSettle(historyEntries()[0]);
+    http
+      .expectOne('/api/runs/run-1')
+      .flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+
+    expect(alerts()).toEqual(['Error: No se pudo cargar el detalle de la ejecución seleccionada.']);
+    expect(text(root)).not.toContain('Inspeccionando corrida guardada');
+    expect(historyEntries()[0].disabled).toBe(false);
+
+    await clickAndSettle(button('Actualizar historial de ejecuciones'));
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+    expect(historyEntries()).toHaveLength(2);
+  });
+
+  // ---- (d) error states ----
+
+  it('shows the backend message when the stream request fails with an HTTP error and recovers on retry', async () => {
+    await render();
+    server.respondWithHttpError(500, { message: 'Ollama no está disponible' });
+    await startRun();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual(['Error: Ollama no está disponible']);
+    expect(runSummary()).toContain('Error');
+    expect(stages().map((s) => text(s).includes('Pendiente'))).toEqual([true, true]);
+    expectControlsEnabled();
+    expect(prompt().value).toBe(PROMPT);
+
+    // Retrying clears the alert as soon as the new run starts.
+    await clickAndSettle(button('Ejecutar pipeline'));
+    expect(server.calls).toHaveLength(2);
+    expect(alerts()).toEqual([]);
+    expect(button('Cancelar')).not.toBeNull();
+    server.close();
+    await settle();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+    expect(alerts()).toEqual([]);
+    expectControlsEnabled();
+  });
+
+  it('falls back to the HTTP status when the error body is not JSON', async () => {
+    await render();
+    server.respondWithHttpError(503);
+    await startRun();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual(['Error: Error HTTP 503 al iniciar el streaming.']);
+    expect(runSummary()).toContain('Error');
+    expectControlsEnabled();
+  });
+
+  it('shows an alert when the backend is unreachable while starting a run', async () => {
+    await render();
+    server.respondWithNetworkError(new TypeError('Failed to fetch'));
+    await startRun();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual(['Error: Failed to fetch']);
+    expect(runSummary()).toContain('Error');
+    expectControlsEnabled();
+  });
+
+  it('renders step_failed and pipeline_failed as visible errors and re-enables the UI', async () => {
+    await render();
+    await startRun();
+    await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+    await sendAndSettle('step_completed', { stepIndex: 0, result: stepResult(0, { output: 'record Money() {}' }) });
+    await sendAndSettle('step_started', { stepIndex: 1, displayName: 'Code review', model: 'llama3.2:3b' });
+    await sendAndSettle('step_chunk', { stepIndex: 1, chunk: 'Revisando' });
+    await sendAndSettle('step_failed', {
+      stepIndex: 1,
+      result: stepResult(1, { output: '', durationMs: 300, status: 'FAILED', errorMessage: 'Ollama timeout' }),
+    });
+
+    expect(text(stage('Code review'))).toContain('Error');
+    expect(output('Code review')).toBe('Revisando');
+    expect(alerts()).toEqual(['Error: Falló "Code review": Ollama timeout', 'Ollama timeout']);
+
+    await sendAndSettle('pipeline_failed', {
+      result: pipelineResult({ status: 'FAILED', totalDurationMs: 1500, errorMessage: 'Pipeline abortado en Code review' }),
+    });
+    expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);
+
+    server.close();
+    await settle();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(runSummary()).toContain('Error');
+    expect(runSummary()).toContain('1.50 s');
+    expect(text(stage('Generar código'))).toContain('Completado');
+    expect(text(stage('Code review'))).toContain('Error');
+    expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);
+    expectControlsEnabled();
+  });
+
+  it('shows an alert when the catalog cannot be loaded and keeps the rest of the UI usable', async () => {
+    fixture = TestBed.createComponent(App);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http
+      .expectOne('/api/pipelines')
+      .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne('/api/agents').flush(AGENTS);
+    http.expectOne('/api/models').flush(MODELS);
+    await settle();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual([
+      'Error: No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.',
+    ]);
+    // No pipeline is available, so running is impossible even with a prompt.
+    expect(byLabel<HTMLSelectElement>('Pipeline').options).toHaveLength(0);
+    expect(stages()).toEqual([]);
+    await typePrompt(PROMPT);
+    expect(button('Ejecutar pipeline')?.disabled).toBe(true);
+    expect(server.calls).toHaveLength(0);
+
+    // The rest of the workbench stays interactive.
+    expect(prompt().disabled).toBe(false);
+    expect(historyEntries()).toHaveLength(1);
+    expect(historyEntries()[0].disabled).toBe(false);
+    await clickAndSettle(button('Actualizar historial de ejecuciones'));
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+    expect(historyEntries()).toHaveLength(2);
+  });
+});
