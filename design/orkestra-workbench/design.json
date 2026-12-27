@@ -1,0 +1,27 @@
+{
+  "title": "Orkestra — workbench de pipelines multi-agente",
+  "brief": "Tres direcciones para el workbench local-first de Orkestra (Angular + Spring Boot): escribir una especificación, elegir pipeline o agente y modelo, ver cada etapa (code-generator → test-generator → code-reviewer) en vivo por SSE con cancelación, y revisar el historial persistido con duración por etapa, estado y modelo. Se conserva la paleta Studio Obsidian (frontend/src/styles.css); cambian la estructura y la estrategia visual para salir del look genérico de 'app de IA'. Las tres muestran la etapa 1 completada, la 2 transmitiendo con Cancelar activo y la 3 pendiente; Cancelar es interactivo y muestra el estado CANCELLED.",
+  "artboards": [
+    {
+      "file": "01-terminal-de-trabajo.html",
+      "title": "01 · Terminal de trabajo",
+      "tradeoff": "Máxima densidad y velocidad para uso diario con teclado (paneles divididos, pestañas por etapa, log de eventos SSE, barra de estado, atajos visibles); a cambio es la menos amigable para alguien nuevo y depende de pantallas anchas: en angosto los paneles se apilan y se pierde la vista simultánea.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-informe-tecnico.html",
+      "title": "02 · Informe técnico",
+      "tradeoff": "La corrida se lee como un documento (secciones numeradas, tiempos y estado en el margen, índice y historial a la derecha), ideal para entender, compartir y revisar resultados, y se presenta en el tema claro del sistema; a cambio muestra menos a la vez, requiere scroll para comparar etapas y es más lento para iterar muchas corridas seguidas.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-consola-de-instrumentos.html",
+      "title": "03 · Consola de instrumentos",
+      "tradeoff": "Prioriza datos: cascada de latencias con mediana de corridas anteriores, marcador de 'ahora' e historial en tabla con reparto de ms por etapa, para detectar regresiones de modelo o prompt de un vistazo; a cambio la salida de código queda en un panel secundario y la tabla necesita scroll horizontal en pantallas angostas.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

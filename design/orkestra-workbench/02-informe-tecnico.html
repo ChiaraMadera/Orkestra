@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clase Money inmutable — corrida en curso | Orkestra · Dirección 02: Informe técnico</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-canvas: light-dark(#f6f5f0, #0a0c10);
+  --bg-chrome: light-dark(#eeede7, #10131a);
+  --bg-surface: light-dark(#ffffff, #141821);
+  --bg-elevated: light-dark(#f1efe9, #1b212e);
+  --bg-code: light-dark(#f4f3ee, #07090d);
+  --border-subtle: light-dark(#dfdCD3, #232936);
+  --border-strong: light-dark(#c5c0b4, #343e52);
+  --text-primary: light-dark(#14171f, #f2f4f8);
+  --text-secondary: light-dark(#4d5565, #98a2b3);
+  --text-muted: light-dark(#6b7280, #6b7688);
+  --accent: light-dark(#b4690e, #e5a93c);
+  --accent-hover: light-dark(#96550a, #f0b954);
+  --accent-tint: light-dark(rgba(180, 105, 14, 0.1), rgba(229, 169, 60, 0.12));
+  --accent-ink: light-dark(#ffffff, #0a0c10);
+  --status-run: light-dark(#1d4ed8, #60a5fa);
+  --status-ok: light-dark(#15803d, #34d399);
+  --status-err: light-dark(#b91c1c, #f87171);
+  --status-warn: light-dark(#a16207, #fbbf24);
+  --scroll-track: light-dark(#e7e5de, #10131a);
+  --scroll-thumb: light-dark(#9ca3af, #364054);
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 6px;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+:root[data-scheme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font: 16px/1.6 var(--font-sans); }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:where(a, button, select, textarea, pre[tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+a:hover { text-decoration-color: var(--accent); }
+.mono { font-family: var(--font-mono); }
+.tabular { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: 12px; z-index: 9; background: var(--accent); color: var(--accent-ink); padding: 6px 12px; border-radius: var(--radius-sm); font-weight: 600; transform: translateY(-200%); text-decoration: none; }
+.skip:focus { transform: none; }
+kbd { font: 12px var(--font-mono); border: 1px solid var(--border-strong); border-radius: 3px; padding: 0 4px; color: var(--text-secondary); }
+
+/* masthead */
+.mast { display: flex; align-items: center; gap: var(--space-6); padding: 0 64px; height: 60px; border-bottom: 1px solid var(--text-primary); }
+.word { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.mast nav ul { display: flex; gap: var(--space-5); list-style: none; margin: 0; padding: 0; font-size: 15px; }
+.mast nav a { text-decoration: none; color: var(--text-secondary); padding: 6px 0; }
+.mast nav a[aria-current="page"] { color: var(--text-primary); border-bottom: 2px solid var(--accent); }
+.mast .ctl { margin-left: auto; display: flex; align-items: center; gap: var(--space-5); font-size: 14px; color: var(--text-secondary); }
+.mast fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: var(--space-3); align-items: center; }
+.mast legend { float: left; margin-right: var(--space-2); }
+.mast label { display: inline-flex; gap: 4px; align-items: center; }
+select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 32px; padding: 0 8px; font: 14px var(--font-mono); }
+.textbtn { background: none; border: 0; padding: 4px 0; min-height: 32px; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; color: var(--text-primary); }
+
+/* page grid */
+.page { display: grid; grid-template-columns: 168px minmax(0, 760px) 300px; column-gap: 56px; padding: 0 64px 96px; max-width: 1440px; }
+.page > main { grid-column: 1 / 3; }
+.row { display: grid; grid-template-columns: 168px minmax(0, 760px); column-gap: 56px; }
+.margin { padding-top: 6px; font: 13px/1.6 var(--font-mono); color: var(--text-secondary); }
+.margin .num { display: block; font-size: 30px; line-height: 1; color: var(--text-primary); font-weight: 500; margin-bottom: 10px; letter-spacing: -0.02em; }
+.margin dl { margin: 0; }
+.margin dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.margin dd { margin: 0; }
+.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
+.st svg { width: 11px; height: 11px; }
+.st.ok svg { color: var(--status-ok); } .st.run svg { color: var(--status-run); } .st.warn svg { color: var(--status-warn); }
+.st.err svg { color: var(--status-err); } .st.pend svg { color: var(--text-secondary); }
+
+.head { padding: 48px 0 32px; border-bottom: 1px solid var(--border-subtle); }
+.kicker { font: 13px var(--font-mono); color: var(--text-secondary); margin: 0 0 12px; }
+h1 { font-size: 44px; line-height: 1.08; letter-spacing: -0.025em; font-weight: 600; margin: 0 0 14px; }
+.deck { font-size: 19px; line-height: 1.5; color: var(--text-secondary); margin: 0; max-width: 62ch; }
+.runline { display: flex; align-items: center; gap: var(--space-4); margin-top: 24px; flex-wrap: wrap; }
+.runline p { margin: 0; font-size: 15px; }
+.cancel { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-surface); border: 1px solid var(--status-err); color: var(--status-err); border-radius: var(--radius-sm); min-height: 36px; padding: 0 14px; font-weight: 600; font-size: 14px; }
+.cancel:hover { background: var(--bg-elevated); }
+.run { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius-sm); min-height: 36px; padding: 0 16px; font-weight: 600; font-size: 14px; }
+.steps-line { display: inline-flex; gap: 3px; vertical-align: middle; }
+.steps-line i { width: 22px; height: 4px; background: var(--border-strong); }
+.steps-line i.ok { background: var(--status-ok); } .steps-line i.run { background: var(--status-run); } .steps-line i.warn { background: var(--status-warn); }
+
+section.sec { padding: 40px 0; border-bottom: 1px solid var(--border-subtle); }
+section.sec h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 600; margin: 0 0 6px; }
+.lede { margin: 0 0 20px; color: var(--text-secondary); }
+.spec-q { width: 100%; border: 0; border-left: 3px solid var(--accent); background: transparent; padding: 2px 0 2px 18px; font: 19px/1.5 var(--font-sans); resize: none; color: var(--text-primary); }
+.examples { margin: 14px 0 0; font-size: 14px; color: var(--text-secondary); }
+.examples button { background: none; border: 0; padding: 0; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); color: var(--text-secondary); }
+figure { margin: 0; }
+figcaption { display: flex; justify-content: space-between; gap: 12px; font: 13px var(--font-mono); color: var(--text-secondary); padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
+figcaption b { color: var(--text-primary); font-weight: 500; }
+pre.code { margin: 0; padding: 16px 0; font: 13.5px/1.65 var(--font-mono); overflow-x: auto; color: var(--text-primary); }
+.more { display: flex; gap: var(--space-4); align-items: center; padding-top: 10px; border-top: 1px dashed var(--border-strong); font-size: 14px; }
+.cursor { display: inline-block; width: 8px; height: 15px; background: var(--status-run); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.pending { margin: 0; color: var(--text-secondary); }
+.ref { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+.ref h3 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.ref ol { margin: 0; padding: 0; list-style: none; counter-reset: f; }
+.ref li { display: grid; grid-template-columns: 32px 76px 1fr; gap: 4px 12px; padding: 10px 0; border-top: 1px dotted var(--border-strong); font-size: 15px; counter-increment: f; }
+.ref li::before { content: "[" counter(f) "]"; font: 13px var(--font-mono); color: var(--text-secondary); padding-top: 2px; }
+.ref .sev { font: 600 12px var(--font-mono); text-transform: uppercase; padding-top: 3px; }
+.ref .sev.med { color: var(--status-warn); }
+.ref .loc { display: block; font: 13px var(--font-mono); color: var(--text-secondary); }
+code.i { font: 14px var(--font-mono); background: var(--bg-elevated); padding: 0 4px; border-radius: 3px; }
+
+/* right index */
+aside.index { grid-column: 3; padding-top: 48px; }
+.sticky { position: sticky; top: 24px; }
+.index h2 { font: 600 12px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--text-primary); }
+.toc { list-style: none; margin: 0 0 40px; padding: 0; font-size: 14.5px; }
+.toc li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); }
+.toc a { text-decoration: none; }
+.toc a[aria-current="true"] { font-weight: 600; }
+.toc .r { font: 13px var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
+.day { font: 12px var(--font-mono); color: var(--text-secondary); margin: 16px 0 4px; }
+.hlist { list-style: none; margin: 0; padding: 0; }
+.hlist a { display: block; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); text-decoration: none; }
+.hlist a:hover .t { text-decoration: underline; text-decoration-color: var(--accent); }
+.hlist .t { font-size: 14.5px; display: block; }
+.hlist .m { font: 12.5px var(--font-mono); color: var(--text-secondary); display: flex; gap: 10px; flex-wrap: wrap; }
+.hlist .err-note { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+@media (max-width: 1240px) {
+  .page { grid-template-columns: minmax(0, 1fr); padding: 0 32px 64px; }
+  .page > main, aside.index { grid-column: 1; }
+  .row { grid-template-columns: 120px minmax(0, 1fr); column-gap: 32px; }
+  .mast { padding: 0 32px; }
+  .sticky { position: static; }
+}
+@media (max-width: 760px) {
+  .mast { flex-wrap: wrap; height: auto; padding: 10px 20px; gap: 8px 20px; }
+  .mast .ctl { margin-left: 0; flex-wrap: wrap; gap: 8px 16px; }
+  .page { padding: 0 20px 48px; }
+  .row { grid-template-columns: 1fr; }
+  .margin { padding: 0 0 12px; }
+  .margin .num { display: inline; font-size: 20px; margin-right: 10px; }
+  .margin dl, .margin dd { display: inline; }
+  .margin dd + dd::before { content: " · "; }
+  h1 { font-size: 32px; }
+  .ref li { grid-template-columns: 28px 1fr; }
+  .ref li > div { grid-column: 2; }
+  button, select { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al informe</a>
+<header class="mast">
+  <span class="word">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11h14" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="11" r="3" fill="var(--accent)"/><circle cx="11" cy="11" r="3" fill="var(--status-ok)"/><circle cx="18" cy="11" r="3" fill="currentColor"/></svg>
+    Orkestra
+  </span>
+  <nav aria-label="Secciones">
+    <ul><li><a href="#main" aria-current="page">Corrida</a></li><li><a href="#historial">Historial</a></li></ul>
+  </nav>
+  <div class="ctl">
+    <fieldset disabled aria-describedby="lock">
+      <legend>Modo</legend>
+      <label><input type="radio" name="mode" checked> Pipeline</label>
+      <label><input type="radio" name="mode"> Agente</label>
+    </fieldset>
+    <label for="model">Modelo</label>
+    <select id="model" disabled aria-describedby="lock"><option>llama3.2:3b</option><option>qwen2.5-coder:7b</option></select>
+    <span id="lock" class="vh">Bloqueado mientras la corrida está en curso.</span>
+    <button type="button" class="textbtn" id="scheme">Tema oscuro</button>
+  </div>
+</header>
+
+<div class="page">
+  <main id="main" tabindex="-1">
+    <article aria-labelledby="title">
+      <div class="row head">
+        <div class="margin" aria-hidden="true"></div>
+        <div>
+          <p class="kicker tabular">Corrida en curso · 14 may, 18:52:04 · llama3.2:3b</p>
+          <h1 id="title">Clase Money inmutable</h1>
+          <p class="deck">Pipeline de Desarrollo (Código → Tests → Review). Genera código a partir de una especificación, crea sus tests JUnit 5 y realiza un code review.</p>
+          <div class="runline">
+            <span class="steps-line" aria-hidden="true" id="sl"><i class="ok"></i><i class="run"></i><i></i></span>
+            <p class="tabular" id="runtext"><strong>Etapa 2 de 3 en curso</strong> — 13.6 s transcurridos.</p>
+            <button type="button" class="cancel" id="cancel"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="currentColor"/></svg>Cancelar ejecución</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="row sec" id="s0" aria-labelledby="h0">
+        <div class="margin"><span class="num">§</span><dl><dt>Tipo</dt><dd>Entrada</dd><dt>Tamaño</dt><dd>124 caracteres</dd></dl></div>
+        <div>
+          <h2 id="h0">Especificación</h2>
+          <p class="lede" id="spec-hint">Editable cuando termine la corrida. <kbd>Ctrl</kbd> + <kbd>Enter</kbd> para ejecutar.</p>
+          <label for="prompt" class="vh">Especificación para el pipeline</label>
+          <textarea id="prompt" class="spec-q" rows="2" readonly aria-describedby="spec-hint">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</textarea>
+          <p class="examples">Otros ejemplos (disponibles al terminar): <button type="button" disabled>Validador de CUIT</button>, <button type="button" disabled>RateLimiter en memoria</button>.</p>
+        </div>
+      </section>
+
+      <section class="row sec" id="s1" aria-labelledby="h1s">
+        <div class="margin"><span class="num">01</span>
+          <dl class="tabular"><dt>Estado</dt><dd><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></dd><dt>Duración</dt><dd>8.41 s</dd><dt>Agente</dt><dd>code-generator</dd><dt>Salida</dt><dd>37 líneas</dd></dl></div>
+        <div>
+          <h2 id="h1s">Generador de código</h2>
+          <p class="lede">Recibe la especificación de arriba y devuelve el código fuente.</p>
+          <figure>
+            <figcaption><b>Money.java</b><span>líneas 1–22 de 37</span></figcaption>
+            <pre class="code" tabindex="0" aria-label="Salida del Generador de código, Money.java"><code>package com.orkestra.demo;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Currency;
+import java.util.Objects;
+
+public record Money(BigDecimal amount, Currency currency) {
+
+    public Money {
+        Objects.requireNonNull(amount, "amount");
+        Objects.requireNonNull(currency, "currency");
+        amount = amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.HALF_EVEN);
+    }
+
+    public static Money of(String amount, String currencyCode) {
+        return new Money(new BigDecimal(amount), Currency.getInstance(currencyCode));
+    }
+
+    public Money plus(Money other) {
+        requireSameCurrency(other);
+        return new Money(amount.add(other.amount), currency);</code></pre>
+            <div class="more"><button type="button" class="textbtn" aria-expanded="false">Mostrar las 15 líneas restantes</button><button type="button" class="textbtn">Copiar Money.java</button></div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="row sec" id="s2" aria-labelledby="h2s" aria-busy="true">
+        <div class="margin"><span class="num">02</span>
+          <dl class="tabular"><dt>Estado</dt><dd><span class="st run" id="s2st"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>En curso</span></span></dd><dt>Transcurrido</dt><dd>5.2 s</dd><dt>Agente</dt><dd>test-generator</dd><dt>Salida</dt><dd>31 líneas, recibiendo</dd></dl></div>
+        <div>
+          <h2 id="h2s">Generador de tests JUnit</h2>
+          <p class="lede">Recibe <code class="i">Money.java</code> de la etapa 01 y escribe tests JUnit 5.</p>
+          <figure>
+            <figcaption><b>MoneyTest.java</b><span id="cap2">en vivo · se agrega al final</span></figcaption>
+            <pre class="code" tabindex="0" aria-label="Salida en vivo del Generador de tests JUnit"><code>class MoneyTest {
+
+    @Test
+    @DisplayName("suma dos montos de la misma moneda")
+    void plusSameCurrency() {
+        Money a = Money.of("10.50", "ARS");
+        Money b = Money.of("4.25", "ARS");
+        assertEquals(Money.of("14.75", "ARS"), a.plus(b));
+    }
+
+    @Test
+    @DisplayName("rechaza sumar monedas distintas")
+    void plusDifferentCurrencyThrows() {
+        Money ars = Money.of("10", "ARS");
+        Money usd = Money.of("10", "USD");
+        IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class, () -&gt; ars.plus(usd));
+        assertTrue(ex.getMessage().contains("Moneda distinta"));
+    }
+
+    @Test
+    @DisplayName("normaliza la escala según la moneda")
+    void normalizesScale() {
+        assertEquals(new BigDecimal("3.00"), Money.of("3", "USD").amount()<span class="cursor" id="cur" aria-hidden="true"></span></code></pre>
+            <div class="more"><span class="mono" style="font-size:13px;color:var(--text-secondary)">Líneas 1–8 (imports) omitidas en esta vista.</span></div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="row sec" id="s3" aria-labelledby="h3s">
+        <div class="margin"><span class="num">03</span>
+          <dl><dt>Estado</dt><dd><span class="st pend"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span id="s3st">Pendiente</span></span></dd><dt>Agente</dt><dd>code-reviewer</dd></dl></div>
+        <div>
+          <h2 id="h3s">Revisor de código</h2>
+          <p class="pending" id="s3note">Empieza cuando termine la etapa 02, con el código y los tests como entrada.</p>
+          <div class="ref">
+            <h3>Como referencia: revisión de la corrida <a href="#r46">0046</a>, misma especificación</h3>
+            <ol>
+              <li><span class="sev med">Media</span><div><span class="loc">Money.java:13</span><code class="i">setScale(…, HALF_EVEN)</code> redondea en silencio montos como 10.005. Usar <code class="i">RoundingMode.UNNECESSARY</code> y rechazar escalas mayores.</div></li>
+              <li><span class="sev">Baja</span><div><span class="loc">Money.java:17</span><code class="i">of(String, String)</code> propaga <code class="i">NumberFormatException</code> sin incluir el valor recibido.</div></li>
+              <li><span class="sev" style="color:var(--text-secondary)">Info</span><div><span class="loc">MoneyTest.java</span>Falta un caso para <code class="i">minus</code> con resultado negativo; definir si el dominio lo permite.</div></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <aside class="index" aria-label="Índice e historial">
+    <div class="sticky">
+      <h2>En esta corrida</h2>
+      <ol class="toc">
+        <li><a href="#s0">Especificación</a><span class="r">entrada</span></li>
+        <li><a href="#s1">01 Generador de código</a><span class="r tabular">8.41 s</span></li>
+        <li><a href="#s2" aria-current="true">02 Generador de tests JUnit</a><span class="r tabular" id="toc2">en curso</span></li>
+        <li><a href="#s3">03 Revisor de código</a><span class="r" id="toc3">pendiente</span></li>
+      </ol>
+      <h2 id="historial">Corridas anteriores</h2>
+      <p class="day">Hoy, 14 may</p>
+      <ul class="hlist">
+        <li><a href="#" id="r46"><span class="t">0046 — Pipeline de Desarrollo</span><span class="m tabular"><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span>27.83 s</span><span>llama3.2:3b</span><span>18:41</span></span></a></li>
+        <li><a href="#"><span class="t">0045 — Pipeline de Desarrollo</span><span class="m tabular"><span class="st warn"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg>Cancelado en 02</span><span>15.21 s</span><span>qwen2.5-coder:7b</span><span>18:30</span></span></a></li>
+        <li><a href="#"><span class="t">0044 — Revisor de código</span><span class="m tabular"><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span>6.94 s</span><span>llama3.2:3b</span><span>17:58</span></span></a></li>
+        <li><a href="#"><span class="t">0043 — Pipeline de Desarrollo</span><span class="m tabular"><span class="st err"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg>Error en 01</span><span>1.32 s</span><span>deepseek-coder-v2:16b</span><span>17:50</span></span><span class="err-note">Ollama: el modelo requiere 12.4 GiB y hay 9.8 GiB libres.</span></a></li>
+      </ul>
+      <p class="day">13 may</p>
+      <ul class="hlist">
+        <li><a href="#"><span class="t">0042 — Pipeline de Desarrollo</span><span class="m tabular"><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span>31.46 s</span><span>llama3.2:3b</span><span>21:07</span></span></a></li>
+        <li><a href="#"><span class="t">0041 — Pipeline de Desarrollo</span><span class="m tabular"><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span>24.02 s</span><span>llama3.2:3b</span><span>20:55</span></span></a></li>
+        <li><a href="#"><span class="t">0039 — Traductor de textos al español</span><span class="m tabular"><span class="st ok"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span>862 ms</span><span>llama3.2:3b</span><span>19:12</span></span></a></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+<p class="vh" aria-live="polite" id="live">Iniciando paso 2: Generador de tests JUnit.</p>
+
+<script>
+(function () {
+  var scheme = document.getElementById('scheme');
+  scheme.addEventListener('click', function () {
+    var light = document.documentElement.dataset.scheme === 'light';
+    document.documentElement.dataset.scheme = light ? '' : 'light';
+    scheme.textContent = light ? 'Tema claro' : 'Tema oscuro';
+  });
+  document.getElementById('cancel').addEventListener('click', function () {
+    var cur = document.getElementById('cur'); if (cur) cur.remove();
+    document.getElementById('s2').removeAttribute('aria-busy');
+    var s2 = document.getElementById('s2st');
+    s2.className = 'st warn';
+    s2.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg><span>Cancelado</span>';
+    document.getElementById('cap2').textContent = 'salida parcial · guardada';
+    document.getElementById('s3st').textContent = 'No ejecutada';
+    document.getElementById('s3note').textContent = 'No se ejecutó: la corrida se canceló durante la etapa 02.';
+    document.getElementById('toc2').textContent = 'cancelado';
+    document.getElementById('toc3').textContent = 'no ejecutada';
+    document.getElementById('sl').innerHTML = '<i class="ok"></i><i class="warn"></i><i></i>';
+    document.getElementById('runtext').innerHTML = '<strong>Cancelada en la etapa 2 de 3</strong> — 13.6 s. La salida parcial quedó guardada en el historial.';
+    document.getElementById('prompt').removeAttribute('readonly');
+    var run = document.createElement('button');
+    run.type = 'button'; run.className = 'run'; run.textContent = 'Volver a ejecutar';
+    this.replaceWith(run); run.focus();
+    document.getElementById('live').textContent = 'Ejecución cancelada en la etapa 2.';
+  });
+})();
+</script>
+</body>
+</html>
