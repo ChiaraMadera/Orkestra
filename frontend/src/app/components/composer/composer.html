@@ -1,0 +1,87 @@
+<div class="composer-bar">
+  <div class="target-field">
+    <label for="target-select" class="compact-label">
+      {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
+    </label>
+    <select
+      id="target-select"
+      name="target"
+      class="control-select"
+      [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
+      (ngModelChange)="store.onTargetChange($event)"
+      [disabled]="store.isRunning()"
+    >
+      @if (store.mode() === 'pipeline') {
+        @for (p of store.pipelines(); track p.id) {
+          <option [value]="p.id">{{ p.displayName }}</option>
+        }
+      } @else {
+        @for (a of store.agents(); track a.id) {
+          <option [value]="a.id">{{ a.displayName }}</option>
+        }
+      }
+    </select>
+  </div>
+
+  @if (!store.isRunning() && store.mode() === 'pipeline') {
+    <div class="presets-bar" role="group" aria-label="Ejemplos rápidos">
+      @for (preset of store.presets; track preset.label) {
+        <button
+          type="button"
+          class="preset-chip"
+          (click)="store.applyPreset(preset)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<div class="composer-body">
+  <label for="prompt-input" class="visually-hidden">{{ store.inputLabel() }}</label>
+  <p id="prompt-hint" class="field-hint">
+    {{ store.inputLabel() }}. Atajo de teclado: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
+  </p>
+  <textarea
+    id="prompt-input"
+    name="prompt"
+    rows="3"
+    required
+    aria-describedby="prompt-hint"
+    placeholder="Describí la clase, función o requerimiento a generar..."
+    [ngModel]="store.promptInput()"
+    (ngModelChange)="store.promptInput.set($event)"
+    (keydown)="onTextareaKeydown($event)"
+    [disabled]="store.isRunning()"
+  ></textarea>
+</div>
+
+<div class="composer-footer">
+  @if (!store.isRunning()) {
+    <button type="submit" class="primary-btn" [disabled]="!store.canSubmit()">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M6.3 4.3a.75.75 0 0 1 1.1-.65l9 5.7a.75.75 0 0 1 0 1.3l-9 5.7a.75.75 0 0 1-1.1-.65V4.3Z" />
+      </svg>
+      <span>{{ store.mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente' }}</span>
+    </button>
+  } @else {
+    <button type="button" class="danger-btn" (click)="store.cancel()">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+        <rect x="5" y="5" width="10" height="10" rx="1.5" />
+      </svg>
+      <span>Cancelar</span>
+    </button>
+    <div class="progress-wrap">
+      <label for="run-progress" class="visually-hidden">Progreso de ejecución</label>
+      <progress
+        id="run-progress"
+        [value]="store.completedStepsCount()"
+        [max]="store.steps().length || 1"
+      ></progress>
+      <span class="progress-text tabular">
+        {{ store.completedStepsCount() }} / {{ store.steps().length }} etapas
+      </span>
+    </div>
+  }
+</div>

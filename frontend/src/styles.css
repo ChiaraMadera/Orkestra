@@ -236,6 +236,106 @@ button {
   text-decoration: none;
 }
 
+/*
+ * Primitivas compartidas entre componentes del workbench (topbar, historial, editor, etapas).
+ * Viven acá porque la encapsulación de estilos de Angular no las aplicaría fuera del componente que las declara.
+ */
+.compact-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.control-select {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.38rem 0.65rem;
+  font-size: 0.88rem;
+}
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.ghost-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.ghost-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.status-dot[data-status='RUNNING'] {
+  background: var(--status-run);
+}
+
+.status-dot[data-status='COMPLETED'] {
+  background: var(--status-ok);
+}
+
+.status-dot[data-status='FAILED'] {
+  background: var(--status-err);
+}
+
+.status-dot[data-status='CANCELLED'] {
+  background: var(--status-warn);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.status-pill[data-status='RUNNING'] {
+  border-color: var(--status-run);
+  color: var(--status-run);
+}
+
+.status-pill[data-status='COMPLETED'] {
+  border-color: var(--status-ok);
+  color: var(--status-ok);
+}
+
+.status-pill[data-status='FAILED'] {
+  border-color: var(--status-err);
+  color: var(--status-err);
+}
+
+.status-pill[data-status='CANCELLED'] {
+  border-color: var(--status-warn);
+  color: var(--status-warn);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,145 @@
+/* Panel de salida */
+:host {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+:host([data-status='RUNNING']) {
+  border-color: var(--status-run);
+}
+
+.output-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.7rem var(--space-4);
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.output-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.step-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated);
+  color: var(--accent);
+}
+
+.output-heading h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.agent-tag {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.output-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.code-figure {
+  margin: 0;
+}
+
+.code-output {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--bg-code);
+  font-family: var(--font-mono);
+  font-size: 0.87rem;
+  line-height: 1.6;
+  min-height: 140px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.stream-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: cursor-blink 900ms steps(2, start) infinite;
+}
+
+.stream-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--status-run);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.step-idle {
+  padding: var(--space-5) var(--space-4);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.step-idle p {
+  margin: 0;
+}
+
+.step-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--status-err);
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+@keyframes cursor-blink {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
