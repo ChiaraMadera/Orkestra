@@ -132,7 +132,7 @@ Abrí `http://localhost:4200`, seleccioná uno de los ejemplos rápidos (por eje
 | `GET` | `/api/models` | Devuelve el modelo por defecto y los modelos locales instalados en Ollama (`/api/tags`) |
 | `POST` | `/api/pipelines/{id}/stream` | Ejecuta un pipeline encadenado emitiendo eventos SSE (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Ejecuta un agente individual por SSE reutilizando el mismo motor y persistencia |
-| `GET` | `/api/runs` | Devuelve el historial de ejecuciones ordenado por fecha descendente |
+| `GET` | `/api/runs` | Devuelve el historial de ejecuciones ordenado por fecha descendente, con desglose por paso (`steps`: índice, agente, estado, `durationMs`) sin las salidas |
 | `GET` | `/api/runs/{id}` | Devuelve el detalle completo de una ejecución con salida, estado y latencia de cada paso |
 
 ---

@@ -39,7 +39,21 @@ public final class ApiDtos {
             ExecutionStatus status,
             long totalDurationMs,
             int stepCount,
-            Instant createdAt
+            Instant createdAt,
+            List<RunStepSummaryDto> steps
+    ) {
+    }
+
+    /**
+     * Desglose liviano de un paso dentro de un resumen de corrida (sin salida).
+     */
+    public record RunStepSummaryDto(
+            int stepIndex,
+            String stepId,
+            String agentId,
+            String displayName,
+            ExecutionStatus status,
+            long durationMs
     ) {
     }
 

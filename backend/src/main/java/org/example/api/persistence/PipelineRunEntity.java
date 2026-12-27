@@ -54,7 +54,7 @@ public class PipelineRunEntity {
     @Column(nullable = false)
     private Instant createdAt;
 
-    @OneToMany(mappedBy = "run", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "run", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("stepIndex ASC")
     private List<StepRunEntity> steps = new ArrayList<>();
 

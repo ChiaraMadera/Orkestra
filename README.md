@@ -132,7 +132,7 @@ Open `http://localhost:4200`, pick one of the quick-start presets (e.g., *Clase 
 | `GET` | `/api/models` | Returns the configured default model and local Ollama models discovered via `/api/tags` |
 | `POST` | `/api/pipelines/{id}/stream` | Runs a chained pipeline streaming named SSE events (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Runs a single agent via SSE reusing the same pipeline engine and persistence |
-| `GET` | `/api/runs` | Returns persisted execution history ordered by newest first |
+| `GET` | `/api/runs` | Returns persisted execution history ordered by newest first, including a per-step breakdown (`steps`: index, agent, status, `durationMs`) without outputs |
 | `GET` | `/api/runs/{id}` | Returns full run details including per-step outputs, status, and duration metrics |
 
 ---

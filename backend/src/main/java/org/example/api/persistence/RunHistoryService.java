@@ -1,6 +1,7 @@
 package org.example.api.persistence;
 
 import org.example.api.web.ApiDtos.RunDetailDto;
+import org.example.api.web.ApiDtos.RunStepSummaryDto;
 import org.example.api.web.ApiDtos.RunSummaryDto;
 import org.example.api.web.ApiDtos.StepRunDto;
 import org.example.pipeline.PipelineResult;
@@ -10,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Persiste y consulta el historial de corridas y sus métricas por paso.
@@ -62,17 +65,42 @@ public class RunHistoryService {
 
     @Transactional(readOnly = true)
     public List<RunSummaryDto> listRecent() {
-        return repository.findAllByOrderByCreatedAtDesc().stream()
-                .map(run -> new RunSummaryDto(
-                        run.getId(),
-                        run.getPipelineId(),
-                        run.getPipelineName(),
-                        run.getModel(),
-                        run.getStatus(),
-                        run.getTotalDurationMs(),
-                        run.getSteps().size(),
-                        run.getCreatedAt()
-                ))
+        List<PipelineRunEntity> runs = repository.findAllByOrderByCreatedAtDesc();
+        if (runs.isEmpty()) {
+            return List.of();
+        }
+
+        // Una sola consulta adicional para todos los pasos: evita N+1 y no carga salidas (LOB).
+        Map<String, List<RunStepSummaryDto>> stepsByRun = repository
+                .findStepSummariesByRunIds(runs.stream().map(PipelineRunEntity::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(
+                        StepSummaryRow::runId,
+                        Collectors.mapping(row -> new RunStepSummaryDto(
+                                row.stepIndex(),
+                                row.stepId(),
+                                row.agentId(),
+                                row.displayName(),
+                                row.status(),
+                                row.durationMs()
+                        ), Collectors.toList())
+                ));
+
+        return runs.stream()
+                .map(run -> {
+                    List<RunStepSummaryDto> steps = stepsByRun.getOrDefault(run.getId(), List.of());
+                    return new RunSummaryDto(
+                            run.getId(),
+                            run.getPipelineId(),
+                            run.getPipelineName(),
+                            run.getModel(),
+                            run.getStatus(),
+                            run.getTotalDurationMs(),
+                            steps.size(),
+                            run.getCreatedAt(),
+                            steps
+                    );
+                })
                 .toList();
     }
 

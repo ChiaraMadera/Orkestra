@@ -62,6 +62,18 @@ export interface RunSummaryDto {
   totalDurationMs: number;
   stepCount: number;
   createdAt: string;
+  /** Desglose por paso (orden, estado, duración). Opcional: ausente en respuestas antiguas. */
+  steps?: RunStepSummaryDto[];
+}
+
+/** Resumen liviano de un paso dentro de `GET /api/runs` (sin salida ni error). */
+export interface RunStepSummaryDto {
+  stepIndex: number;
+  stepId: string;
+  agentId: string;
+  displayName: string;
+  status: ExecutionStatus;
+  durationMs: number;
 }
 
 export interface StepRunDto {

@@ -1,7 +1,14 @@
 package org.example.api;
 
+import jakarta.persistence.EntityManagerFactory;
+import org.example.api.persistence.RunHistoryService;
 import org.example.client.LlmClient;
 import org.example.client.LlmRequest;
+import org.example.pipeline.ExecutionStatus;
+import org.example.pipeline.PipelineResult;
+import org.example.pipeline.StepResult;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -19,10 +26,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -75,6 +86,12 @@ class PipelineApiIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private RunHistoryService runHistoryService;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
     @Test
     void listaAgentesPipelinesYModelos() throws Exception {
         mockMvc.perform(get("/api/agents"))
@@ -124,6 +141,19 @@ class PipelineApiIntegrationTest {
                 .andExpect(jsonPath("$[0].model", is("qwen2.5-coder:7b")))
                 .andExpect(jsonPath("$[0].status", is("COMPLETED")))
                 .andExpect(jsonPath("$[0].stepCount", is(3)))
+                .andExpect(jsonPath("$[0].totalDurationMs", greaterThanOrEqualTo(0)))
+                .andExpect(jsonPath("$[0].pipelineName", notNullValue()))
+                .andExpect(jsonPath("$[0].createdAt", notNullValue()))
+                .andExpect(jsonPath("$[0].steps", hasSize(3)))
+                .andExpect(jsonPath("$[0].steps[0].stepIndex", is(0)))
+                .andExpect(jsonPath("$[0].steps[1].stepIndex", is(1)))
+                .andExpect(jsonPath("$[0].steps[2].stepIndex", is(2)))
+                .andExpect(jsonPath("$[0].steps[0].agentId", is("code-generator")))
+                .andExpect(jsonPath("$[0].steps[1].agentId", is("test-generator")))
+                .andExpect(jsonPath("$[0].steps[2].agentId", is("code-reviewer")))
+                .andExpect(jsonPath("$[0].steps[*].displayName", everyItem(notNullValue())))
+                .andExpect(jsonPath("$[0].steps[*].status", everyItem(is("COMPLETED"))))
+                .andExpect(jsonPath("$[0].steps[*].durationMs", everyItem(greaterThanOrEqualTo(0))))
                 .andReturn();
 
         String listJson = listResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -135,7 +165,9 @@ class PipelineApiIntegrationTest {
                 .andExpect(jsonPath("$.steps", hasSize(3)))
                 .andExpect(jsonPath("$.steps[0].agentId", is("code-generator")))
                 .andExpect(jsonPath("$.steps[1].agentId", is("test-generator")))
-                .andExpect(jsonPath("$.steps[2].agentId", is("code-reviewer")));
+                .andExpect(jsonPath("$.steps[2].agentId", is("code-reviewer")))
+                .andExpect(jsonPath("$.steps[0].output", notNullValue()))
+                .andExpect(jsonPath("$.steps[0].model", is("qwen2.5-coder:7b")));
     }
 
     @Test
@@ -157,6 +189,61 @@ class PipelineApiIntegrationTest {
         assertTrue(sseBody.contains("event:step_started"));
         assertTrue(sseBody.contains("event:pipeline_completed"));
         assertTrue(sseBody.contains("event:run_saved"));
+
+        mockMvc.perform(get("/api/runs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].pipelineId", startsWith("agent:text-translator")))
+                .andExpect(jsonPath("$[0].status", is("COMPLETED")))
+                .andExpect(jsonPath("$[0].stepCount", is(1)))
+                .andExpect(jsonPath("$[0].steps", hasSize(1)))
+                .andExpect(jsonPath("$[0].steps[0].stepIndex", is(0)))
+                .andExpect(jsonPath("$[0].steps[0].agentId", is("text-translator")))
+                .andExpect(jsonPath("$[0].steps[0].status", is("COMPLETED")))
+                .andExpect(jsonPath("$[0].steps[0].durationMs", greaterThanOrEqualTo(0)));
+    }
+
+    @Test
+    void listaHistorialConDesglosePorPasoSinConsultasNMasUno() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            runHistoryService.save(new PipelineResult(
+                    "nplus1-pipeline-" + i,
+                    "N+1 pipeline " + i,
+                    "input " + i,
+                    "llama3.2:3b",
+                    List.of(
+                            new StepResult("s1", "code-generator", "Generador", "llama3.2:3b", "out1", 100L + i, ExecutionStatus.COMPLETED, null),
+                            new StepResult("s2", "code-reviewer", "Revisor", "llama3.2:3b", "", 7L, ExecutionStatus.FAILED, "boom")
+                    ),
+                    107L + i,
+                    ExecutionStatus.FAILED,
+                    "boom"
+            ));
+            Thread.sleep(5);
+        }
+
+        Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        stats.clear();
+        try {
+            mockMvc.perform(get("/api/runs"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(4))))
+                    .andExpect(jsonPath("$[0].pipelineId", is("nplus1-pipeline-3")))
+                    .andExpect(jsonPath("$[0].totalDurationMs", is(110)))
+                    .andExpect(jsonPath("$[0].stepCount", is(2)))
+                    .andExpect(jsonPath("$[0].steps[0].stepIndex", is(0)))
+                    .andExpect(jsonPath("$[0].steps[0].durationMs", is(103)))
+                    .andExpect(jsonPath("$[0].steps[0].status", is("COMPLETED")))
+                    .andExpect(jsonPath("$[0].steps[1].stepIndex", is(1)))
+                    .andExpect(jsonPath("$[0].steps[1].durationMs", is(7)))
+                    .andExpect(jsonPath("$[0].steps[1].status", is("FAILED")))
+                    .andExpect(jsonPath("$[1].pipelineId", is("nplus1-pipeline-2")))
+                    .andExpect(jsonPath("$[3].pipelineId", is("nplus1-pipeline-0")));
+            assertTrue(stats.getPrepareStatementCount() <= 2,
+                    "GET /api/runs no debe hacer N+1 consultas: " + stats.getPrepareStatementCount());
+        } finally {
+            stats.setStatisticsEnabled(false);
+        }
     }
 
     @Test
