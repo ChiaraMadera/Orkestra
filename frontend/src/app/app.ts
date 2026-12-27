@@ -23,6 +23,9 @@ export type { PromptPreset } from './core/state/workbench.store';
 })
 export class App implements OnInit {
   readonly store = inject(WorkbenchStore);
+
+  // Facade kept for app.spec.ts: `theme`, `presets`, `promptInput` and `applyPreset` only
+  // delegate to ThemeService / WorkbenchStore. The view components use the store directly.
   readonly theme = inject(ThemeService);
 
   readonly presets = this.store.presets;

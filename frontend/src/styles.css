@@ -254,7 +254,9 @@ button {
   font-size: 0.88rem;
 }
 
-.ghost-btn {
+.icon-btn,
+.ghost-btn,
+.new-run-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -268,13 +270,17 @@ button {
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
-.ghost-btn svg {
+.icon-btn svg,
+.ghost-btn svg,
+.new-run-btn svg {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
 }
 
-.ghost-btn:hover {
+.icon-btn:hover,
+.ghost-btn:hover,
+.new-run-btn:hover {
   border-color: var(--border-strong);
   color: var(--text-primary);
   background: var(--bg-elevated);

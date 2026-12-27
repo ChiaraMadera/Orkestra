@@ -14,7 +14,7 @@ Branch: `feat/pre-redesign-hardening` (from `feat/angular-frontend` @ `edc3c7a`)
 
 - [x] **T1** (`S1`) — route: `gentle-ai-worker` — GitHub Actions CI workflow + README badges. Risk: item 5 (CI) | Commit: `894eb06` + follow-up (see L6)
 - [x] **T2** (`S2`) — route: `gentle-ai-worker` — Frontend behavior tests for streaming, mid-run cancel, history persistence, error states. Risk: none | Commit: `d3b3922`
-- [ ] **T3** (`S3`) — route: `gentle-ai-worker` — Extract components from `app.ts`/`app.html`/`app.css` with no visual change; S2 tests stay green. Risk: item 6 (visual regressions not fully covered by tests) | Commit: —
+- [x] **T3** (`S3`) — route: `gentle-ai-worker` — Extract components from `app.ts`/`app.html`/`app.css` with no visual change; S2 tests stay green. Risk: item 6 (visual regressions not fully covered by tests) | Commit: `582e29f` + follow-up (see L8)
 
 ## Log
 
@@ -24,3 +24,5 @@ Branch: `feat/pre-redesign-hardening` (from `feat/angular-frontend` @ `edc3c7a`)
 - **L4:** T2 committed `d3b3922`: 9 behavior tests, 12/12 green and the build passes. Constraint for T3: the tests query by role/label plus the `.run-summary` class, which must be preserved. Product gap for the redesign: a catalog load failure has no retry.
 - **L5:** Slice note: the branch sits on unpublished `feat/angular-frontend` commits, so the diff against origin/main is far above 400 lines. Choose the delivery shape (stack on the angular-frontend PR) at publish time.
 - **L6:** T1 follow-up added `timeout-minutes: 20` to both jobs (R4-001) and `check-latest: true` to setup-node (R1). Remaining proof: the first GitHub Actions run, once the user pushes.
+- **L7:** T3 committed `582e29f`: 12/12 green and the build passes (+5 kB raw). The writer's DOM plus computed-style differential found identical output in 11 states, after fixing an NgForm registration regression. The native review was approved and closed (lineage review-116770ddfd70c75a) with advisories: R2-001 duplicate `.new-run-btn` rule, R2-002 button primitives split across 3 files, R2-003 undocumented App facade members, R2-004 the store exposes writable signals, R3-001 globals lost their scoping specificity. Independent verifier pending.
+- **L8:** T3 follow-up merged the button primitives into one global grouped rule (R2-001, R2-002), documented the App facade (R2-003), and added `workbench.structure.spec.ts`: unique ids, ARIA references resolve, a single live region, NgForm bridge, Enter shortcuts. 14/14 green, and the differential against 582e29f is identical, hover included. Deferred to the redesign: R2-004 (read-only store signals with setters), A1 (abort the stream on destroy, which is pre-existing), the catalog retry gap, and contrast fixes.

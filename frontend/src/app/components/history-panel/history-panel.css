@@ -35,37 +35,21 @@
   color: var(--text-secondary);
 }
 
-.new-run-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 0.35rem 0.7rem;
-  font-size: 0.84rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
-}
-
-.new-run-btn svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-.new-run-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-  background: var(--bg-elevated);
-}
-
+/* Base, svg y hover vienen del grupo global de botones en styles.css. */
 .new-run-btn {
   width: 100%;
   justify-content: center;
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/*
+ * Esta regla con encapsulación (clase + atributo) le gana al hover global (clase + pseudo-clase),
+ * así que se repiten los colores de hover para que sigan ganando sobre el acento, como antes del split.
+ */
+.new-run-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .empty-history {
