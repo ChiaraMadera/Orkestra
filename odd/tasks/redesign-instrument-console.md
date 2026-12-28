@@ -17,7 +17,7 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 - [x] **T1** (`S2`) — route: `gentle-ai-worker` — Backend: additive per-step durations on run summaries + frontend model field. Risk: none (additive optional field) | Commit: `40f5af3` + follow-up (L5)
 - [x] **T2** (`S3`, `S4`) — route: `gentle-ai-worker` — Store read-only API, abort on destroy, catalog retry (logic + minimal UI hook), tests. Risk: none | Commit: `9d07a7a` + follow-up (L6)
 - [x] **T3** (`S1`, `S5`) — route: `gentle-ai-worker` — Shell, layout grid, topbar/composer/header per design 03, contrast fixes. Risk: none | Commit: `4110704`
-- [ ] **T4** (`S1`, `S2`) — route: `gentle-ai-worker` — Latency waterfall (stages vs. median of previous runs, "ahora" marker) and stage output as a secondary panel. Risk: none | Commit: —
+- [x] **T4** (`S1`, `S2`) — route: `gentle-ai-worker` — Latency waterfall (stages vs. median of previous runs, "ahora" marker) and stage output as a secondary panel. Risk: none | Commit: —
 - [ ] **T5** (`S1`, `S2`) — route: `gentle-ai-worker` — History as a table with per-stage ms breakdown, narrow-screen scroll. Risk: none | Commit: —
 
 ## Log
@@ -28,3 +28,4 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 - **L4:** T3 committed `4110704`: 22/22 green, rendered at 1440/860 with no backend. Contrast: `.danger-btn` 6.42:1 (dark), `--text-muted-dark` #768195 4.98:1 on the canvas, light theme-color #F6F5F0. Open for T5: the light `--accent` used as text is 3.87:1 ("Nueva ejecución"); light `--text-muted` is 4.43:1. Not implemented: Esc to cancel, the "cargado" preset marker.
 - **L5:** T1 follow-up: the step summaries now come from one parameter-free join query (still 2 SELECTs, constant size), the ordering test is deterministic, and the verifier regression tests are added. Backend 61/61 green.
 - **L6:** T2 follow-up: a successful catalog retry also refreshes the history, and a failed history refresh keeps the current list. 24/24 green. Open for T5: when the first history load fails, it shows "Sin corridas guardadas" instead of an error state.
+- **L7:** T4: a latency waterfall (rows as buttons, "ahora" marker, median ghost bars from previous COMPLETED steps, no invented numbers) and an output panel next to the history. 48/48 green, rendered against a mock API. The unused stage-rail component is removed. Not done from the artboard: numbered stage buttons, the median tick line, the Transcurrido/Etapa/Mediana summary row.

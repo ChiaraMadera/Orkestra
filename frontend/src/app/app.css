@@ -37,7 +37,7 @@
   min-width: 0;
 }
 
-/* Hasta que T4 agregue el panel de salida, el único hijo ocupa toda la franja. */
+/* Salida | historial; si la franja tuviera un solo hijo, ocupa todo el ancho. */
 .console-bottom > :only-child {
   grid-column: 1 / -1;
 }

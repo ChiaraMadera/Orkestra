@@ -15,6 +15,7 @@ import {
 } from '../models/api.models';
 import { ApiService } from '../services/api.service';
 import { SseStreamService } from '../services/sse-stream.service';
+import { CLOCK } from '../utils/clock';
 import { formatDuration } from '../utils/formatters';
 
 export interface PromptPreset {
@@ -57,6 +58,7 @@ export class WorkbenchStore {
   private readonly api = inject(ApiService);
   private readonly sse = inject(SseStreamService);
   private readonly titleService = inject(Title);
+  private readonly clock = inject(CLOCK);
 
   readonly presets = PROMPT_PRESETS;
 
@@ -80,6 +82,7 @@ export class WorkbenchStore {
   readonly #errorMessage = signal<string | null>(null);
   readonly #announcement = signal<string>('');
   readonly #copiedStepId = signal<string | null>(null);
+  readonly #runningStepStartedAt = signal<number | null>(null);
 
   readonly #runs = signal<RunSummaryDto[]>([]);
   readonly #loadingHistory = signal<boolean>(false);
@@ -107,6 +110,8 @@ export class WorkbenchStore {
   readonly runStatus = this.#runStatus.asReadonly();
   readonly announcement = this.#announcement.asReadonly();
   readonly copiedStepId = this.#copiedStepId.asReadonly();
+  /** Clock time (`CLOCK`) at which the latest `step_started` arrived; `null` outside a live run. */
+  readonly runningStepStartedAt = this.#runningStepStartedAt.asReadonly();
 
   readonly runs = this.#runs.asReadonly();
   readonly loadingHistory = this.#loadingHistory.asReadonly();
@@ -452,6 +457,7 @@ export class WorkbenchStore {
         const model = String(data['model'] ?? '');
         const displayName = String(data['displayName'] ?? '');
         this.#activeStepIndex.set(index);
+        this.#runningStepStartedAt.set(this.clock());
         this.#steps.update((list) =>
           list.map((step, i) =>
             i === index
@@ -516,6 +522,7 @@ export class WorkbenchStore {
   }
 
   private resetStepsFromSelection(): void {
+    this.#runningStepStartedAt.set(null);
     this.#totalDurationMs.set(null);
     this.#runStatus.set(null);
     this.#activeStepIndex.set(0);

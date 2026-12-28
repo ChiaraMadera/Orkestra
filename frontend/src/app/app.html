@@ -3,9 +3,8 @@
 <header app-topbar></header>
 
 <!--
-  Consola de instrumentos (diseño 03): columna de especificación | instrumento de la corrida,
-  y debajo una franja inferior. T4 ubica la cascada de latencias en el instrumento y la salida
-  como panel secundario en la franja inferior; T5 convierte el historial en tabla.
+  Consola de instrumentos (diseño 03): columna de especificación | instrumento de la corrida
+  (cascada de latencias), y debajo una franja inferior con la salida de la etapa y el historial.
 -->
 <div class="workspace">
   <form app-composer (ngSubmit)="store.execute()"></form>
@@ -35,12 +34,11 @@
       </div>
     }
 
-    <!-- Región del instrumento: T4 reemplaza el riel por la cascada de latencias. -->
     <section app-pipeline-stage></section>
   </main>
 
   <div class="console-bottom">
-    <!-- T4: el panel secundario de salida va antes del historial; mientras falte, el historial ocupa todo el ancho. -->
+    <section app-output-panel></section>
     <aside app-history-panel></aside>
   </div>
 </div>

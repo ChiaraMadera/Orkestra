@@ -48,7 +48,7 @@ describe('App', () => {
     expect(fixture.componentInstance.theme.scheme()).toBe('dark');
     expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
-    expect(compiled.querySelectorAll('.rail-node').length).toBe(3);
+    expect(compiled.querySelectorAll('.wf-row').length).toBe(3);
     expect(compiled.querySelectorAll('.output-panel').length).toBe(1);
 
     // Aplicar un ejemplo rápido carga el prompt automáticamente
