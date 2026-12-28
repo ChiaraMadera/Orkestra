@@ -6,9 +6,11 @@ import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 
 /**
- * History as a table (S1, S2, design 03): a captioned table with column headers, one column per
- * stage position with its duration in ms (or a marked "—" when not available), status as icon +
- * word, model, date and total; each row opens the saved run; loading, empty and error states.
+ * History as a table (S1, S2, design 03; decluttered in S6): a captioned table with column headers,
+ * runs grouped under their target name, a stacked bar with each stage's share (durations in the
+ * accessible text, or a marked "—" when not available), status as icon + word, date, model only
+ * when it differs, and the total in seconds; each row opens the saved run; loading, empty and
+ * error states.
  */
 
 const PIPELINES = [
@@ -152,7 +154,10 @@ describe('Workbench history table', () => {
   const panel = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
   const table = () => panel().querySelector('table');
   const headers = () => Array.from(table()!.querySelectorAll('thead th'));
-  const bodyRows = () => Array.from(table()!.querySelectorAll<HTMLTableRowElement>('tbody tr'));
+  /** Run rows (S6: each group of runs also has a row-group header row naming its target). */
+  const bodyRows = () =>
+    Array.from(table()!.querySelectorAll<HTMLTableRowElement>('tbody tr')).filter((tr) => tr.querySelector('th[scope="row"]'));
+  const groupLabels = () => Array.from(table()!.querySelectorAll('tbody th[scope="rowgroup"]')).map(text);
   const openers = () => Array.from(panel().querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button'));
   /** Cells of a body row keyed by their column header text. */
   function cellsByHeader(row: HTMLTableRowElement): Record<string, Element> {
@@ -160,54 +165,57 @@ describe('Workbench history table', () => {
     return Object.fromEntries(Array.from(row.cells).map((cell, i) => [names[i], cell]));
   }
 
-  it('renders the saved runs as a captioned table with scoped headers and per-stage ms cells', async () => {
+  it('renders the saved runs as a captioned table grouped by target, with per-stage durations in a stacked bar', async () => {
     await render([PIPELINE_RUN, AGENT_RUN, LEGACY_RUN]);
 
     expect(panel().querySelector('ul')).toBeNull();
     expect(text(table()!.querySelector('caption'))).toContain('Corridas guardadas');
-    expect(headers().map(text)).toEqual(['Objetivo · modelo', 'Estado', 'Etapa 1', 'Etapa 2', 'Total', 'Fecha']);
+    // S6: one compact stacked bar replaces the per-stage ms columns.
+    expect(headers().map(text)).toEqual(['Fecha', 'Estado', 'Etapas', 'Total']);
     expect(headers().every((th) => th.getAttribute('scope') === 'col')).toBe(true);
-    expect(headers().slice(2, 5).every((th) => th.classList.contains('num'))).toBe(true);
+    expect(headers()[3].classList.contains('num')).toBe(true);
     expect(bodyRows()).toHaveLength(3);
     expect(bodyRows().every((tr) => tr.cells[0].tagName === 'TH' && tr.cells[0].getAttribute('scope') === 'row')).toBe(true);
+    // S6: the target and its model are named once per group instead of on every row.
+    expect(groupLabels()).toEqual([
+      'Pipeline de Desarrollo · llama3.2:3b',
+      'Generador de código · qwen2.5:7b',
+      'Pipeline antiguo · llama3.2:3b',
+    ]);
 
     const [pipeline, agent, legacy] = bodyRows().map(cellsByHeader);
 
-    // Objective and model, status as icon + word, ms with units, date.
-    expect(text(pipeline['Objetivo · modelo'])).toBe('Pipeline de Desarrollo llama3.2:3b');
+    // Target and model stay in the row header's accessible text; status as icon + word; date; seconds.
+    expect(text(pipeline['Fecha'])).toContain('Pipeline de Desarrollo');
+    expect(text(pipeline['Fecha'])).toContain('llama3.2:3b');
     expect(text(pipeline['Estado'])).toBe('Completado');
     expect(pipeline['Estado'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    expect(text(pipeline['Etapa 1'])).toBe('8 102 ms Generar código');
-    expect(text(pipeline['Etapa 2'])).toBe('4 243 ms Code review');
-    expect(text(pipeline['Total'])).toBe('12 345 ms 12.35 s');
-    // The stage name is read with the value (the header only says the position) but kept compact on screen.
-    expect(text(pipeline['Etapa 1'].querySelector('.visually-hidden'))).toBe('Generar código');
+    // The per-stage durations are read with the row (the bar itself is hidden from assistive technology).
+    expect(pipeline['Etapas'].querySelector('.stack')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(pipeline['Etapas'].querySelector('.visually-hidden'))).toBe('Generar código 8.1 s; Code review 4.2 s');
+    expect(text(pipeline['Total'])).toBe('12.3 s');
     expect(pipeline['Fecha'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
     expect(pipeline['Fecha'].querySelector('time')?.getAttribute('title')).toMatch(/2026|11/);
-    expect(text(pipeline['Fecha'])).not.toBe('');
-    for (const name of ['Etapa 1', 'Etapa 2', 'Total']) {
-      expect(pipeline[name].classList.contains('num')).toBe(true);
-    }
+    expect(text(pipeline['Fecha'].querySelector('time'))).not.toBe('');
+    expect(pipeline['Total'].classList.contains('num')).toBe(true);
 
-    // A run with fewer / different stages: the missing cell is a marked "—", never a number.
+    // A run with fewer / different stages: only its own stages, never an invented number.
     expect(text(agent['Estado'])).toBe('Error');
     expect(agent['Estado'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    expect(text(agent['Etapa 1'])).toBe('862 ms Generador de código · Error');
-    // A stage that did not complete shows its status word on screen.
-    expect(text(agent['Etapa 1'].querySelector('.sub:not(.visually-hidden)'))).toBe('Generador de código · Error');
-    expect(text(agent['Etapa 1'].querySelector('.sub .visually-hidden'))).toBe('Generador de código ·');
-    expect(text(agent['Etapa 2'])).toBe('— No disponible');
-    expect(agent['Etapa 2'].querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+    expect(agent['Etapas'].querySelectorAll('.seg')).toHaveLength(1);
+    // A stage that did not complete carries its status (in the text and in the segment's tooltip).
+    expect(text(agent['Etapas'].querySelector('.visually-hidden'))).toBe('Generador de código 862 ms (Error)');
+    expect(agent['Etapas'].querySelector('.seg')?.getAttribute('title')).toBe('Generador de código · 862 ms · Error');
     expect(text(agent['Total'])).toBe('862 ms');
 
-    // A summary without the breakdown shows every stage as not available.
+    // A summary without the breakdown shows the stages as not available.
     expect(text(legacy['Estado'])).toBe('Cancelado');
-    expect(text(legacy['Etapa 1'])).toBe('— No disponible');
-    expect(text(legacy['Etapa 2'])).toBe('— No disponible');
+    expect(text(legacy['Etapas'])).toBe('— No disponible');
+    expect(legacy['Etapas'].querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
     expect(text(legacy['Total'])).toBe('400 ms');
   });
 
-  it('puts the table in a labelled, focusable scroll region with a horizontal-scroll hint', async () => {
+  it('puts the table in a labelled, focusable scroll region without the horizontal-scroll sentence', async () => {
     await render([PIPELINE_RUN]);
 
     const region = table()!.closest('[role="region"]')!;
@@ -215,8 +223,9 @@ describe('Workbench history table', () => {
     expect(region.getAttribute('tabindex')).toBe('0');
     const labelId = region.getAttribute('aria-labelledby')!;
     expect(text(root.querySelector(`#${labelId}`))).toBe('Historial');
-    const hint = root.querySelector(`#${region.getAttribute('aria-describedby')}`);
-    expect(text(hint)).toBe('La tabla se desplaza horizontalmente: etapas, total y fecha a la derecha.');
+    // S6: the sentence is gone; an overflowing table fades its edge instead.
+    expect(region.getAttribute('aria-describedby')).toBeNull();
+    expect(text(panel())).not.toContain('La tabla se desplaza horizontalmente');
     expect(text(panel())).toContain('1 corrida');
     expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
   });

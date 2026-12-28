@@ -386,7 +386,8 @@ describe('Workbench behavior', () => {
     expect(entries).toHaveLength(2);
     expect(text(entries[0].closest('tr'))).toContain('Pipeline de Desarrollo');
     expect(text(entries[0].closest('tr'))).toContain('Completado');
-    expect(text(entries[0].closest('tr'))).toContain('2.50 s');
+    // S6: the history shows totals in seconds with one decimal.
+    expect(text(entries[0].closest('tr'))).toContain('2.5 s');
     expect(text(entries[0].closest('tr'))).toContain('llama3.2:3b');
     expect(text(entries[1].closest('tr'))).toContain('Corrida anterior');
     expect(text(entries[1].closest('tr'))).toContain('Error');

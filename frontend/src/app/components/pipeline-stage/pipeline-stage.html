@@ -1,24 +1,10 @@
-<div class="wf-caption">
-  <div class="wf-title">
-    <h2 id="steps-heading">Latencia por etapa</h2>
-    @if (domain(); as d) {
-      <span class="wf-scale tabular">· eje 0–{{ formatAxisTick(d.maxMs, d) }}</span>
-    }
-  </div>
-  <p class="wf-legend" aria-hidden="true">
-    <span><i class="lg lg-ok"></i>completada</span>
-    <span><i class="lg lg-run"></i>en curso</span>
-    <span><i class="lg lg-ghost"></i>mediana de corridas anteriores</span>
-  </p>
-</div>
+<h2 id="steps-heading" class="section-label">Latencia por etapa</h2>
 
 @if (!domain()) {
-  <p class="wf-note">
-    Todavía no hay latencias: al ejecutar, cada etapa dibuja su barra en una escala de tiempo común.
-  </p>
+  <p class="wf-note">Todavía no hay latencias.</p>
 }
 @if (store.steps().length > 0 && !hasMedian()) {
-  <p class="wf-note">Sin corridas anteriores para comparar: no hay mediana previa.</p>
+  <p class="wf-note">Sin corridas anteriores para comparar.</p>
 }
 
 @if (store.steps().length > 0) {
@@ -56,7 +42,7 @@
               <span class="wf-title-text">{{ row.step.displayName }}</span>
             </span>
 
-            <span class="wf-track">
+            <span class="wf-track" [attr.title]="row.medianText">
               <span class="visually-hidden">{{ row.barText }}</span>
               @if (domain(); as d) {
                 @if (row.layout.ghostMs !== null) {
@@ -84,33 +70,39 @@
               }
             </span>
 
+            <!-- Duración; el estado solo se muestra cuando importa (en curso, error, cancelada). -->
             <span class="wf-value">
-              <span class="wf-status" [attr.data-status]="row.step.status">
-                @switch (row.step.status) {
-                  @case ('COMPLETED') {
-                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
-                  }
-                  @case ('FAILED') {
-                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
-                  }
-                  @case ('CANCELLED') {
-                    <svg aria-hidden="true" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="currentColor" /></svg>
-                  }
-                  @case ('RUNNING') {
+              @switch (row.step.status) {
+                @case ('RUNNING') {
+                  <span class="wf-status" data-status="RUNNING">
                     <svg aria-hidden="true" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
-                  }
-                  @default {
-                    <svg aria-hidden="true" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
-                  }
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
                 }
-                <span>{{ statusLabel(row.step.status) }}</span>
-                @if (row.layout.barMs !== null) {
-                  <span class="wf-ms tabular">{{ formatDuration(row.layout.barMs) }}</span>
+                @case ('FAILED') {
+                  <span class="wf-status" data-status="FAILED">
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
                 }
-              </span>
-              <small class="wf-median tabular" aria-hidden="true">
-                {{ row.median.medianMs === null ? 'sin mediana previa' : 'mediana ' + formatDuration(row.median.medianMs) }}
-              </small>
+                @case ('CANCELLED') {
+                  <span class="wf-status" data-status="CANCELLED">
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="currentColor" /></svg>
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
+                }
+                @default {
+                  <span class="visually-hidden">{{ statusLabel(row.step.status) }}</span>
+                }
+              }
+              @if (row.layout.barMs !== null) {
+                <span class="wf-ms tabular">{{ formatDuration(row.layout.barMs) }}</span>
+              } @else if (row.step.status === 'PENDING') {
+                <span class="wf-dash" aria-hidden="true">–</span>
+              }
+              @if (row.median.medianMs !== null) {
+                <small class="wf-median tabular" aria-hidden="true">mediana {{ formatDuration(row.median.medianMs) }}</small>
+              }
             </span>
           </button>
         </li>

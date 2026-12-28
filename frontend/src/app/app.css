@@ -30,8 +30,8 @@
 .console-bottom {
   grid-area: bottom;
   display: grid;
-  /* 680px (el artboard usa 620) para que la tabla con una columna por etapa entre sin desplazarse a 1440. */
-  grid-template-columns: minmax(0, 1fr) 680px;
+  /* Con la salida visible, el historial (4 columnas compactas) entra sin desplazarse a 1440. */
+  grid-template-columns: minmax(0, 1fr) 560px;
   align-items: start;
   /* Apilada (pantallas angostas), las filas no se estiran para llenar el alto restante. */
   align-content: start;
@@ -40,7 +40,7 @@
   min-width: 0;
 }
 
-/* Salida | historial; si la franja tuviera un solo hijo, ocupa todo el ancho. */
+/* Salida | historial; sin salida que mostrar (S6), el historial ocupa todo el ancho. */
 .console-bottom > :only-child {
   grid-column: 1 / -1;
 }

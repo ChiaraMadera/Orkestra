@@ -76,6 +76,8 @@ export class WorkbenchStore {
   readonly #steps = signal<StepViewState[]>([]);
   readonly #activeStepIndex = signal<number>(0);
   readonly #showAllSteps = signal<boolean>(false);
+  /** The user picked a stage in the waterfall since the steps were last reset. */
+  readonly #stepSelected = signal<boolean>(false);
   readonly #activeRunId = signal<string | null>(null);
   readonly #totalDurationMs = signal<number | null>(null);
   readonly #runStatus = signal<ExecutionStatus | null>(null);
@@ -144,6 +146,19 @@ export class WorkbenchStore {
 
   readonly selectedPipeline = computed(
     () => this.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
+  );
+
+  /**
+   * The output panel shows only when there is something to show: a run in progress or with output,
+   * a saved run, or a stage the user selected. Otherwise the history takes the bottom strip.
+   */
+  readonly outputVisible = computed(
+    () =>
+      this.isRunning() ||
+      this.viewingHistoryRun() !== null ||
+      this.#stepSelected() ||
+      this.runStatus() !== null ||
+      this.steps().some((s) => s.status !== 'PENDING' || !!s.output),
   );
 
   readonly selectedAgent = computed(
@@ -328,6 +343,7 @@ export class WorkbenchStore {
   selectStep(index: number): void {
     this.#activeStepIndex.set(index);
     this.#showAllSteps.set(false);
+    this.#stepSelected.set(true);
   }
 
   toggleAllSteps(): void {
@@ -537,6 +553,7 @@ export class WorkbenchStore {
     this.#totalDurationMs.set(null);
     this.#runStatus.set(null);
     this.#activeStepIndex.set(0);
+    this.#stepSelected.set(false);
     if (this.mode() === 'pipeline') {
       const pipeline = this.selectedPipeline();
       this.#steps.set(

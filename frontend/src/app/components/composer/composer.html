@@ -32,16 +32,12 @@
   name="prompt"
   rows="4"
   required
-  aria-describedby="prompt-hint"
   placeholder="Describí la clase, función o requerimiento a generar..."
   [ngModel]="store.promptInput()"
   (ngModelChange)="store.setPrompt($event)"
   (keydown)="onTextareaKeydown($event)"
   [disabled]="store.isRunning()"
 ></textarea>
-<p id="prompt-hint" class="field-hint">
-  {{ store.inputLabel() }}. Atajo de teclado: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
-</p>
 
 @if (!store.isRunning() && store.mode() === 'pipeline') {
   <h3 id="presets-heading" class="section-label presets-heading">Ejemplos</h3>
@@ -58,11 +54,18 @@
 
 <div class="composer-actions">
   @if (!store.isRunning()) {
-    <button type="submit" class="primary-btn" [disabled]="!store.canSubmit()">
+    <!-- El nombre accesible conserva el objetivo; el atajo visible se anuncia con aria-keyshortcuts. -->
+    <button
+      type="submit"
+      class="primary-btn"
+      aria-keyshortcuts="Control+Enter Meta+Enter"
+      [attr.aria-label]="store.mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente'"
+      [disabled]="!store.canSubmit()"
+    >
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
         <path d="M6.3 4.3a.75.75 0 0 1 1.1-.65l9 5.7a.75.75 0 0 1 0 1.3l-9 5.7a.75.75 0 0 1-1.1-.65V4.3Z" />
       </svg>
-      <span>{{ store.mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente' }}</span>
+      <span>Ejecutar</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
     </button>
   } @else {
     <button type="button" class="danger-btn" (click)="store.cancel()">

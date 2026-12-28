@@ -253,13 +253,14 @@ button {
   color: var(--text-secondary);
 }
 
+/* Único estilo de etiqueta de sección (S6): sans, sin mayúsculas; el monoespaciado queda para números y código. */
 .section-label {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-secondary);
 }
 

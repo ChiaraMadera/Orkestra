@@ -1,75 +1,15 @@
 /*
- * Cascada de latencias (diseño 03): nombre | pista con escala común | estado y ms.
- * Líneas finas, sin tarjetas; el color de estado siempre va con ícono y palabra.
+ * Cascada de latencias (diseño 03, despejada en S6): nombre | pista con escala común | duración.
+ * Líneas finas, sin tarjetas; el estado solo aparece (ícono y palabra) en curso, con error o cancelado.
  */
 :host {
   --wf-name: 13rem;
-  --wf-value: 10rem;
+  --wf-value: 8.5rem;
   --wf-gap: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.wf-caption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-4);
-}
-
-.wf-title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.wf-title h2 {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.wf-scale {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.wf-legend {
-  margin: 0;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.875rem;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.lg {
-  display: inline-block;
-  width: 18px;
-  height: 8px;
-  margin-right: 4px;
-}
-
-.lg-ok {
-  background: var(--status-ok);
-}
-
-.lg-run {
-  background: var(--status-run);
-}
-
-.lg-ghost {
-  height: 8px;
-  border: 1px dashed var(--text-secondary);
 }
 
 .wf-note {
@@ -224,13 +164,21 @@
 }
 
 .wf-value {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
   padding-right: var(--space-2);
-  font-family: var(--font-mono);
   font-size: 0.8125rem;
+}
+
+.wf-ms {
+  font-family: var(--font-mono);
+}
+
+.wf-dash {
+  color: var(--text-muted);
 }
 
 .wf-status {
@@ -263,9 +211,22 @@
   color: var(--status-warn);
 }
 
+/* La mediana se lee al pasar el puntero o al enfocar la fila (también está en el texto accesible). */
 .wf-median {
-  font-size: 0.72rem;
+  position: absolute;
+  right: var(--space-2);
+  bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
   color: var(--text-secondary);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.wf-row:hover .wf-median,
+.wf-row:focus-visible .wf-median {
+  visibility: visible;
 }
 
 @media (max-width: 760px) {

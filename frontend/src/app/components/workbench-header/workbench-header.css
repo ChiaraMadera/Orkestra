@@ -12,13 +12,6 @@
   letter-spacing: -0.01em;
 }
 
-.subtitle {
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-  max-width: 68ch;
-}
-
 .run-summary {
   display: grid;
   grid-auto-flow: column;
@@ -36,11 +29,10 @@
   flex-direction: column-reverse;
 }
 
+/* Mismo estilo de etiqueta que .section-label (S6). */
 .summary-item dt {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 

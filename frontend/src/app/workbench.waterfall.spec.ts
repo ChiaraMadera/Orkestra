@@ -7,8 +7,9 @@ import { App } from './app';
 import { CLOCK } from './core/utils/clock';
 
 /**
- * Latency waterfall and secondary output panel (S1, S2, design 03): one row per stage with status
- * (icon + word), a bar on a shared time scale, a live bar with an "ahora" marker for the running
+ * Latency waterfall and secondary output panel (S1, S2, design 03; decluttered in S6): one row per
+ * stage with its status in the accessible text (icon + word on screen only when running, failed or
+ * cancelled), a bar on a shared time scale, a live bar with an "ahora" marker for the running
  * stage, a ghost bar for the median of previous COMPLETED runs of the same target, and the stage
  * output in the bottom strip next to the history.
  */
@@ -201,7 +202,9 @@ describe('Workbench latency waterfall', () => {
     expect(text(root.querySelector('#steps-heading'))).toBe('Latencia por etapa');
     expect(rows().map((r) => r.type)).toEqual(['button', 'button']);
     expect(rows().map(text).map((t) => t.includes('Pendiente'))).toEqual([true, true]);
-    expect(rows().every((r) => r.querySelector('svg[aria-hidden="true"]'))).toBe(true);
+    // S6: a pending stage shows no status icon or word on screen; the status stays in the accessible text.
+    expect(rows().every((r) => r.querySelector('svg') === null)).toBe(true);
+    expect(rows().every((r) => text(r.querySelector('.wf-value .visually-hidden')) === 'Pendiente')).toBe(true);
     expect(text(waterfall())).toContain('Todavía no hay latencias');
     expect(text(waterfall())).toContain('Sin corridas anteriores para comparar');
     expect(rows().map(barText)).toEqual(['Sin duración; sin mediana previa', 'Sin duración; sin mediana previa']);
@@ -215,7 +218,9 @@ describe('Workbench latency waterfall', () => {
 
     expect(text(waterfall())).not.toContain('Todavía no hay latencias');
     expect(text(waterfall())).not.toContain('Sin corridas anteriores');
-    expect(text(waterfall())).toContain('eje 0–2.5 s');
+    // S6: no "eje 0–…" caption; the scale still ends at the projected end (2.5 s) on the axis.
+    expect(text(waterfall())).not.toContain('eje');
+    expect(text(waterfall().querySelector('.wf-axis .tick.last'))).toBe('2.5 s');
     expect(row('Generar código').querySelectorAll('.bar-ghost').length).toBe(1);
     expect(row('Code review').querySelectorAll('.bar-ghost').length).toBe(1);
     expect(text(row('Generar código'))).toContain('mediana 2.00 s');

@@ -1,6 +1,7 @@
 /*
- * Historial como tabla de la consola de instrumentos (diseño 03), a la derecha de la salida en la
- * franja inferior. Líneas finas, números monoespaciados y alineados a la derecha, sin tarjetas.
+ * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6): ocupa la franja
+ * inferior entera salvo cuando se muestra la salida. Corridas agrupadas por objetivo, una barra
+ * apilada con el reparto por etapa y el total en segundos. Líneas finas, sin tarjetas.
  */
 :host {
   min-width: 0;
@@ -17,24 +18,13 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.panel-h h2 {
-  margin: 0;
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
 .panel-meta {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-secondary);
-}
-
-.panel-meta .ghost-btn {
-  font-family: var(--font-sans);
 }
 
 .new-run-bar {
@@ -75,22 +65,18 @@
   color: var(--status-err);
 }
 
-/* Visible cuando la tabla desborda su región, y siempre en pantallas angostas. */
-.scroll-hint {
-  display: none;
-  margin: 0;
-  padding: 6px var(--space-5);
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-}
-
-.scroll-hint.shown {
-  display: block;
-}
-
 .table-scroll {
   overflow-x: auto;
   min-width: 0;
+}
+
+/* Si la tabla desborda (pantallas angostas), el borde derecho se desvanece como pista de desplazamiento. */
+.table-scroll.fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.table-scroll.fade:focus-visible {
+  mask-image: none;
 }
 
 .table-scroll:focus-visible {
@@ -104,14 +90,12 @@ table {
   font-size: 0.8125rem;
 }
 
+/* Mismo estilo de etiqueta que .section-label, un punto más chico (S6). */
 thead th {
   padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--border-strong);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   text-align: left;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -144,60 +128,109 @@ tbody td.num {
 }
 
 tbody td.num {
+  width: 1%;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.t1 {
-  display: block;
-  line-height: 1.25;
-}
-
-.sub {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  line-height: 1.2;
-  color: var(--text-secondary);
 }
 
 .na {
   color: var(--text-secondary);
 }
 
-tbody tr {
+/* Nombre del objetivo, una vez por grupo de corridas consecutivas. */
+.group-row th {
+  height: auto;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: normal;
+}
+
+.group-model {
+  font-weight: 400;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+tbody tr.run-row {
   cursor: pointer;
   transition: background-color 150ms ease;
 }
 
-tbody tr:hover {
+tbody tr.run-row:hover {
   background: var(--bg-elevated);
 }
 
-tbody tr.selected {
+tbody tr.run-row.selected {
   background: var(--accent-tint);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-tbody tr.locked {
+tbody tr.run-row.locked {
   cursor: default;
 }
 
+tbody th[scope='row'] {
+  width: 1%;
+}
+
 .row-open {
-  display: block;
-  width: 100%;
-  max-width: 15rem;
+  display: inline-flex;
+  /* centrado: el botón global tiene un alto mínimo (área de toque) */
+  align-items: center;
+  gap: var(--space-2);
+  vertical-align: middle;
+  line-height: 1.25;
   padding: 2px 0;
   background: none;
   border: 0;
   text-align: left;
   font-size: inherit;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.row-open .t1 {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.row-open .model {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Barra apilada: la parte de cada etapa en el total de la corrida. */
+td.mix {
+  width: 100%;
+  min-width: 6rem;
+}
+
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  background: var(--border-subtle);
+}
+
+.seg {
+  height: 100%;
+  min-width: 2px;
+  background: var(--status-ok);
+}
+
+.seg[data-position='1'],
+.seg[data-position='3'] {
+  opacity: 0.65;
+}
+
+.seg[data-status='FAILED'] {
+  background: var(--status-err);
+  opacity: 1;
+}
+
+.seg[data-status='CANCELLED'] {
+  background: var(--status-warn);
+  opacity: 1;
 }
 
 .row-open:disabled {
@@ -264,8 +297,7 @@ tbody tr.locked {
 @media (max-width: 900px) {
   .panel-h,
   .new-run-bar,
-  .history-note,
-  .scroll-hint {
+  .history-note {
     padding-inline: var(--space-4);
   }
 
@@ -281,11 +313,5 @@ tbody tr.locked {
   thead th:last-child,
   tbody td:last-child {
     padding-right: var(--space-4);
-  }
-}
-
-@media (max-width: 760px) {
-  .scroll-hint {
-    display: block;
   }
 }

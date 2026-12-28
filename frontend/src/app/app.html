@@ -4,7 +4,8 @@
 
 <!--
   Consola de instrumentos (diseño 03): columna de especificación | instrumento de la corrida
-  (cascada de latencias), y debajo una franja inferior con la salida de la etapa y el historial.
+  (cascada de latencias), y debajo una franja inferior con el historial y, solo cuando hay algo
+  para mostrar (corrida en curso o con salida, corrida guardada o etapa elegida), la salida.
 -->
 <div class="workspace">
   <form app-composer (ngSubmit)="store.execute()"></form>
@@ -38,7 +39,9 @@
   </main>
 
   <div class="console-bottom">
-    <section app-output-panel></section>
+    @if (store.outputVisible()) {
+      <section app-output-panel></section>
+    }
     <aside app-history-panel></aside>
   </div>
 </div>

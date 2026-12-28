@@ -21,6 +21,8 @@ interface WaterfallRow {
   median: StageMedian;
   /** Text equivalent of the row's bars for assistive technology. */
   barText: string;
+  /** Median of previous runs, shown on hover/focus (`title` and the revealed `.wf-median`). */
+  medianText: string;
   selected: boolean;
 }
 
@@ -30,7 +32,9 @@ const TICK_MS = 250;
 /**
  * Run instrument (design 03): latency waterfall with one selectable row per stage, bars on a
  * shared time scale, a live bar and "ahora" marker for the running stage, and median ghost bars
- * of previous runs of the same target. The math lives in `core/utils/latency.ts`.
+ * of previous runs of the same target. Rows show name, bar and duration; the status word only for
+ * running, failed and cancelled stages, and the median value on hover/focus (S6). The math lives
+ * in `core/utils/latency.ts`.
  */
 @Component({
   selector: 'section[app-pipeline-stage]',
@@ -126,7 +130,8 @@ export class PipelineStage {
   readonly rows = computed<WaterfallRow[]>(() => {
     const layout = this.#layout();
     const medians = this.medians();
-    const showAll = this.store.showAllSteps();
+    // A row is marked selected only while the output panel shows its output.
+    const showAll = this.store.showAllSteps() || !this.store.outputVisible();
     const active = this.store.activeStepIndex();
     return this.store.steps().map((step, index) => ({
       index,
@@ -134,6 +139,7 @@ export class PipelineStage {
       layout: layout[index],
       median: medians[index],
       barText: this.describe(step, layout[index], medians[index]),
+      medianText: this.medianText(medians[index]),
       selected: !showAll && active === index,
     }));
   });

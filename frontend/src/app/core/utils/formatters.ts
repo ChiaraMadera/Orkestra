@@ -13,12 +13,15 @@ export function formatDuration(ms: number | null): string {
 }
 
 /**
- * Milliseconds with digit grouping and unit, as in the history table: `8102` → `"8 102 ms"`
- * (grouped with a narrow no-break space).
+ * Compact duration for the history table: seconds with one decimal (`56100` → `"56.1 s"`),
+ * or whole milliseconds under one second (`862` → `"862 ms"`).
  */
-export function formatMs(ms: number): string {
-  const grouped = String(Math.round(ms)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
-  return `${grouped} ms`;
+export function formatSeconds(ms: number): string {
+  const rounded = Math.round(ms);
+  if (rounded < 1000) {
+    return `${rounded} ms`;
+  }
+  return `${(ms / 1000).toFixed(1)} s`;
 }
 
 export function formatTimestamp(iso: string): string {
