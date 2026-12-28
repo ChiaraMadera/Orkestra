@@ -7,7 +7,7 @@ sources:
   - backend/src/main/resources/application.properties
   - backend/src/main/java/org/example/client/OllamaClient.java
   - frontend/src/index.html
-verified: 5b9d53a
+verified: f80746d
 status: current
 ---
 
