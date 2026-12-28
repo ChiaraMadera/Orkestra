@@ -1,4 +1,4 @@
-<div>
+<div class="header-title">
   <h1 id="workbench-heading" tabindex="-1">
     {{ store.mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
   </h1>
@@ -10,13 +10,19 @@
 </div>
 
 @if (!store.isRunning() && store.runStatus(); as status) {
-  <div class="run-summary">
-    <span class="status-pill" [attr.data-status]="status">
-      <span class="status-dot" [attr.data-status]="status" aria-hidden="true"></span>
-      {{ statusLabel(status) }}
-    </span>
+  <dl class="run-summary">
+    <div class="summary-item">
+      <dt>Estado</dt>
+      <dd>
+        <span class="status-dot" [attr.data-status]="status" aria-hidden="true"></span>
+        {{ statusLabel(status) }}
+      </dd>
+    </div>
     @if (store.totalDurationMs() !== null) {
-      <span class="duration-readout tabular">{{ formatDuration(store.totalDurationMs()) }}</span>
+      <div class="summary-item">
+        <dt>Total</dt>
+        <dd class="tabular">{{ formatDuration(store.totalDurationMs()) }}</dd>
+      </div>
     }
-  </div>
+  </dl>
 }

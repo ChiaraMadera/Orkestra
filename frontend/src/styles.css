@@ -10,7 +10,8 @@
   --border-strong-dark: #343e52;
   --text-primary-dark: #f2f4f8;
   --text-secondary-dark: #98a2b3;
-  --text-muted-dark: #6b7688;
+  /* #6b7688 daba 4.26:1 sobre el lienzo; #768195 llega a 4.98:1 (lienzo), 4.73:1 (chrome) y 4.52:1 (superficie). */
+  --text-muted-dark: #768195;
   --accent-dark: #e5a93c;
   --accent-hover-dark: #f0b954;
   --accent-tint-dark: rgba(229, 169, 60, 0.12);
@@ -241,17 +242,32 @@ button {
  * Viven acá porque la encapsulación de estilos de Angular no las aplicaría fuera del componente que las declara.
  */
 .compact-label {
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-secondary);
 }
 
+.section-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
 .control-select {
-  background: var(--bg-canvas);
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.38rem 0.65rem;
-  font-size: 0.88rem;
+  min-block-size: 36px;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.control-select:disabled {
+  cursor: not-allowed;
 }
 
 .icon-btn,
@@ -261,12 +277,12 @@ button {
   align-items: center;
   gap: 0.4rem;
   background: transparent;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.35rem 0.7rem;
-  font-size: 0.84rem;
+  padding: 0 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
@@ -284,6 +300,12 @@ button {
   border-color: var(--border-strong);
   color: var(--text-primary);
   background: var(--bg-elevated);
+}
+
+.icon-btn:disabled,
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .status-dot {

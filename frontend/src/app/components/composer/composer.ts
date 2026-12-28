@@ -3,7 +3,7 @@ import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 
 /**
- * Prompt editor dock: target selector, quick presets, prompt textarea (Ctrl/Cmd+Enter runs)
+ * Specification column: target selector, prompt textarea (Ctrl/Cmd+Enter runs), quick presets
  * and run/cancel controls. The host `<form>` and its `ngSubmit` binding live in the parent
  * template; `viewProviders` exposes that host `NgForm` so the named `ngModel` controls below
  * register with it (form validity/dirty state stays as it was before the split).
@@ -13,7 +13,7 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
   imports: [FormsModule],
   templateUrl: './composer.html',
   styleUrl: './composer.css',
-  host: { class: 'composer-dock' },
+  host: { class: 'composer-dock', 'aria-labelledby': 'composer-heading' },
   viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
 })
 export class Composer {

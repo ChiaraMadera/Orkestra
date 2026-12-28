@@ -1,63 +1,62 @@
-<div class="composer-bar">
-  <div class="target-field">
-    <label for="target-select" class="compact-label">
-      {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
-    </label>
-    <select
-      id="target-select"
-      name="target"
-      class="control-select"
-      [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
-      (ngModelChange)="store.onTargetChange($event)"
-      [disabled]="store.isRunning()"
-    >
-      @if (store.mode() === 'pipeline') {
-        @for (p of store.pipelines(); track p.id) {
-          <option [value]="p.id">{{ p.displayName }}</option>
-        }
-      } @else {
-        @for (a of store.agents(); track a.id) {
-          <option [value]="a.id">{{ a.displayName }}</option>
-        }
-      }
-    </select>
-  </div>
+<h2 id="composer-heading" class="section-label">
+  {{ store.mode() === 'pipeline' ? 'Especificación' : 'Entrada' }}
+</h2>
 
-  @if (!store.isRunning() && store.mode() === 'pipeline') {
-    <div class="presets-bar" role="group" aria-label="Ejemplos rápidos">
-      @for (preset of store.presets; track preset.label) {
-        <button
-          type="button"
-          class="preset-chip"
-          (click)="store.applyPreset(preset)"
-        >
+<div class="target-field">
+  <label for="target-select" class="compact-label">
+    {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
+  </label>
+  <select
+    id="target-select"
+    name="target"
+    class="control-select"
+    [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
+    (ngModelChange)="store.onTargetChange($event)"
+    [disabled]="store.isRunning()"
+  >
+    @if (store.mode() === 'pipeline') {
+      @for (p of store.pipelines(); track p.id) {
+        <option [value]="p.id">{{ p.displayName }}</option>
+      }
+    } @else {
+      @for (a of store.agents(); track a.id) {
+        <option [value]="a.id">{{ a.displayName }}</option>
+      }
+    }
+  </select>
+</div>
+
+<label for="prompt-input" class="visually-hidden">{{ store.inputLabel() }}</label>
+<textarea
+  id="prompt-input"
+  name="prompt"
+  rows="4"
+  required
+  aria-describedby="prompt-hint"
+  placeholder="Describí la clase, función o requerimiento a generar..."
+  [ngModel]="store.promptInput()"
+  (ngModelChange)="store.setPrompt($event)"
+  (keydown)="onTextareaKeydown($event)"
+  [disabled]="store.isRunning()"
+></textarea>
+<p id="prompt-hint" class="field-hint">
+  {{ store.inputLabel() }}. Atajo de teclado: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
+</p>
+
+@if (!store.isRunning() && store.mode() === 'pipeline') {
+  <h3 id="presets-heading" class="section-label presets-heading">Ejemplos</h3>
+  <ul class="preset-list" aria-labelledby="presets-heading">
+    @for (preset of store.presets; track preset.label) {
+      <li>
+        <button type="button" class="preset-item" (click)="store.applyPreset(preset)">
           {{ preset.label }}
         </button>
-      }
-    </div>
-  }
-</div>
+      </li>
+    }
+  </ul>
+}
 
-<div class="composer-body">
-  <label for="prompt-input" class="visually-hidden">{{ store.inputLabel() }}</label>
-  <p id="prompt-hint" class="field-hint">
-    {{ store.inputLabel() }}. Atajo de teclado: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
-  </p>
-  <textarea
-    id="prompt-input"
-    name="prompt"
-    rows="3"
-    required
-    aria-describedby="prompt-hint"
-    placeholder="Describí la clase, función o requerimiento a generar..."
-    [ngModel]="store.promptInput()"
-    (ngModelChange)="store.setPrompt($event)"
-    (keydown)="onTextareaKeydown($event)"
-    [disabled]="store.isRunning()"
-  ></textarea>
-</div>
-
-<div class="composer-footer">
+<div class="composer-actions">
   @if (!store.isRunning()) {
     <button type="submit" class="primary-btn" [disabled]="!store.canSubmit()">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
@@ -67,8 +66,8 @@
     </button>
   } @else {
     <button type="button" class="danger-btn" (click)="store.cancel()">
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
-        <rect x="5" y="5" width="10" height="10" rx="1.5" />
+      <svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor">
+        <rect x="2" y="2" width="8" height="8" />
       </svg>
       <span>Cancelar</span>
     </button>
