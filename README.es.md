@@ -11,6 +11,8 @@
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
 
+Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md)
+
 **Orkestra** es una plataforma local de orquestación de **pipelines multi-agente** sobre modelos de [Ollama](https://ollama.com/), construida con **Java 21**, **Spring Boot 3.3** y **Angular 22**. Encadena agentes especializados en tres pipelines (código → tests → review, diagnóstico de bugs → corrección → test de regresión, e historias de usuario → Gherkin), transmite cada etapa en tiempo real vía **Server-Sent Events (SSE)** con cancelación real en caliente y persiste el historial de ejecuciones junto con métricas de latencia por paso en **H2 / JPA**.
 
 ![Consola de instrumentos de Orkestra: columna de especificación con el pipeline elegido y sus ejemplos, cascada de latencias por etapa con la mediana de corridas anteriores e historial agrupado por pipeline con barras apiladas por etapa y totales en segundos](docs/orkestra-demo.png)
