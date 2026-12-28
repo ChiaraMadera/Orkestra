@@ -21,14 +21,14 @@ resolves with `light-dark(<light>, <dark>)` when supported, and to the light pri
 | `--border-strong-dark` | `#343e52` | Control borders, connectors | `frontend/src/styles.css` |
 | `--text-primary-dark` | `#f2f4f8` | Body and headings | `frontend/src/styles.css` |
 | `--text-secondary-dark` | `#98a2b3` | Secondary text, metadata | `frontend/src/styles.css` |
-| `--text-muted-dark` | `#6b7688` | Muted text (≈4.3:1 on canvas — below AA for small text) | `frontend/src/styles.css` |
+| `--text-muted-dark` | `#768195` | Muted text (4.98:1 on canvas, 4.73:1 chrome, 4.52:1 surface — AA) | `frontend/src/styles.css` |
 | `--accent-dark` | `#e5a93c` | Amber accent: primary action, focus ring, selection | `frontend/src/styles.css` |
 | `--accent-hover-dark` | `#f0b954` | Accent hover | `frontend/src/styles.css` |
 | `--accent-tint-dark` | `rgba(229, 169, 60, 0.12)` | Selected row / selection background | `frontend/src/styles.css` |
 | `--accent-ink-dark` | `#0a0c10` | Text on accent fill | `frontend/src/styles.css` |
 | `--status-run-dark` | `#60a5fa` | RUNNING | `frontend/src/styles.css` |
 | `--status-ok-dark` | `#34d399` | COMPLETED | `frontend/src/styles.css` |
-| `--status-err-dark` | `#f87171` | FAILED, cancel action | `frontend/src/styles.css` |
+| `--status-err-dark` | `#f87171` | FAILED, cancel action (`.danger-btn` text/border on surface, 6.42:1) | `frontend/src/styles.css` |
 | `--status-warn-dark` | `#fbbf24` | CANCELLED / warnings | `frontend/src/styles.css` |
 | `--scroll-track-dark` | `#10131a` | Scrollbar track | `frontend/src/styles.css` |
 | `--scroll-thumb-dark` | `#364054` | Scrollbar thumb | `frontend/src/styles.css` |
@@ -46,9 +46,9 @@ resolves with `light-dark(<light>, <dark>)` when supported, and to the light pri
 | `--border-strong-light` | `#c5c0b4` | Control borders | `frontend/src/styles.css` |
 | `--text-primary-light` | `#14171f` | Body and headings | `frontend/src/styles.css` |
 | `--text-secondary-light` | `#4d5565` | Secondary text | `frontend/src/styles.css` |
-| `--text-muted-light` | `#6b7280` | Muted text (≈4.4:1 on canvas — borderline for small text) | `frontend/src/styles.css` |
-| `--accent-light` | `#b4690e` | Bronze accent | `frontend/src/styles.css` |
-| `--accent-hover-light` | `#96550a` | Accent hover | `frontend/src/styles.css` |
+| `--text-muted-light` | `#636a77` | Muted text (4.99:1 on canvas, 4.64:1 chrome, 5.44:1 surface — AA) | `frontend/src/styles.css` |
+| `--accent-light` | `#9c5a0b` | Bronze accent, also as text (4.96:1 on canvas, 5.41:1 surface; white on it 5.41:1) | `frontend/src/styles.css` |
+| `--accent-hover-light` | `#7f4708` | Accent hover (white on it 7.48:1) | `frontend/src/styles.css` |
 | `--accent-tint-light` | `rgba(180, 105, 14, 0.1)` | Selection background | `frontend/src/styles.css` |
 | `--accent-ink-light` | `#ffffff` | Text on accent fill | `frontend/src/styles.css` |
 | `--status-run-light` | `#1d4ed8` | RUNNING | `frontend/src/styles.css` |
@@ -135,10 +135,12 @@ resolves with `light-dark(<light>, <dark>)` when supported, and to the light pri
 - Status vocabulary (`frontend/src/app/app.ts` `statusLabel`): Pendiente, En curso, Completado, Error, Cancelado.
 - Durations (`frontend/src/app/app.ts` `formatDuration`): `< 1000` → `"862 ms"`, else seconds with 2 decimals → `"27.83 s"`.
 
-## Findings recorded during sync (not fixed — source is read-only here)
+## Findings recorded during sync (resolved in `odd/tasks/redesign-instrument-console.md` T3/T5)
 
-- `.danger-btn` in `frontend/src/app/app.css` uses a hard-coded `#ffffff` on `var(--status-err)`; on dark
-  (`#f87171`) that is ≈2.8:1, below AA. Artboards render Cancel as `--status-err` text/border on a surface instead.
-- `--text-muted` is below 4.5:1 for small text on dark canvas/surface; artboards use `--text-secondary` for any
-  informative small text.
-- `frontend/src/index.html` theme-color for light is `#F7F6F2`, which differs from `--bg-canvas-light` `#f6f5f0`.
+- Resolved: `.danger-btn` (now in `frontend/src/app/components/composer/composer.css`) no longer uses `#ffffff`
+  on `var(--status-err)` (≈2.8:1 on dark). It renders `--status-err` text and border on `--bg-surface`: 6.42:1 dark.
+- Resolved: `--text-muted-dark` `#6b7688` (≈4.26:1) → `#768195`: 4.98:1 on the dark canvas.
+- Resolved: `--text-muted-light` `#6b7280` (≈4.43:1) → `#636a77`: 4.99:1 on the light canvas.
+- Resolved: `--accent-light` `#b4690e` as text (≈3.87:1) → `#9c5a0b`: 4.96:1 on the light canvas;
+  `--accent-hover-light` `#96550a` → `#7f4708` to stay distinguishable.
+- Resolved: `frontend/src/index.html` light theme-color is now `#F6F5F0`, matching `--bg-canvas-light` `#f6f5f0`.
