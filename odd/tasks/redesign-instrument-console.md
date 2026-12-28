@@ -14,9 +14,9 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 ## Tasks
 
 - [ ] **T0** — route: parent — Commit `design/` (system sync + 3 directions) as the visual reference. Commit: —
-- [ ] **T1** (`S2`) — route: `gentle-ai-worker` — Backend: additive per-step durations on run summaries + frontend model field. Risk: none (additive optional field) | Commit: —
+- [x] **T1** (`S2`) — route: `gentle-ai-worker` — Backend: additive per-step durations on run summaries + frontend model field. Risk: none (additive optional field) | Commit: `40f5af3` + follow-up (L5)
 - [ ] **T2** (`S3`, `S4`) — route: `gentle-ai-worker` — Store read-only API, abort on destroy, catalog retry (logic + minimal UI hook), tests. Risk: none | Commit: —
-- [ ] **T3** (`S1`, `S5`) — route: `gentle-ai-worker` — Shell, layout grid, topbar/composer/header per design 03, contrast fixes. Risk: none | Commit: —
+- [x] **T3** (`S1`, `S5`) — route: `gentle-ai-worker` — Shell, layout grid, topbar/composer/header per design 03, contrast fixes. Risk: none | Commit: `4110704`
 - [ ] **T4** (`S1`, `S2`) — route: `gentle-ai-worker` — Latency waterfall (stages vs. median of previous runs, "ahora" marker) and stage output as a secondary panel. Risk: none | Commit: —
 - [ ] **T5** (`S1`, `S2`) — route: `gentle-ai-worker` — History as a table with per-stage ms breakdown, narrow-screen scroll. Risk: none | Commit: —
 
@@ -24,3 +24,6 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 
 - **L1:** User request verbatim: "Listo, mergeado y la main actualizada en local. Vamos a ir con la propuesta 03."
 - **L2:** Decision (parent): `RunSummaryDto` has no per-step durations (`frontend/src/app/core/models/api.models.ts:56-62`), so S2 adds an optional breakdown to the summary endpoint instead of fetching every run's detail. Deferred inputs come from `odd/tasks/pre-redesign-hardening.md` L4/L8. The design handoff was requested via gentle_design implement for `orkestra-workbench/03-consola-de-instrumentos.html`.
+- **L3:** T1 committed `40f5af3` and T2 committed `9d07a7a` (18/18 green). The native review over ffc0eaa..9d07a7a was approved and closed (lineage review-188b15da0c4fffb1), with advisories to address in follow-ups: R3-002/R4-002 (the IN clause grows with history size; use a join or subquery instead), R3-003/R4-001 (catalog retry must also refresh history), and R3-001 (LAZY readers outside a transaction; the verifier is checking).
+- **L4:** T3 committed `4110704`: 22/22 green, rendered at 1440/860 with no backend. Contrast: `.danger-btn` 6.42:1 (dark), `--text-muted-dark` #768195 4.98:1 on the canvas, light theme-color #F6F5F0. Open for T5: the light `--accent` used as text is 3.87:1 ("Nueva ejecución"); light `--text-muted` is 4.43:1. Not implemented: Esc to cancel, the "cargado" preset marker.
+- **L5:** T1 follow-up: the step summaries now come from one parameter-free join query (still 2 SELECTs, constant size), the ordering test is deterministic, and the verifier regression tests are added. Backend 61/61 green.

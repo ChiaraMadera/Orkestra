@@ -70,9 +70,10 @@ public class RunHistoryService {
             return List.of();
         }
 
-        // Una sola consulta adicional para todos los pasos: evita N+1 y no carga salidas (LOB).
+        // Una sola consulta adicional, sin parámetros, para todos los pasos: evita N+1, no carga
+        // salidas (LOB) y no crece en binds con el historial. groupingBy conserva el orden por stepIndex.
         Map<String, List<RunStepSummaryDto>> stepsByRun = repository
-                .findStepSummariesByRunIds(runs.stream().map(PipelineRunEntity::getId).toList())
+                .findAllStepSummaries()
                 .stream()
                 .collect(Collectors.groupingBy(
                         StepSummaryRow::runId,

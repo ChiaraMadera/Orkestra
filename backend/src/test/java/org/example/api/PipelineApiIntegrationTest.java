@@ -1,7 +1,11 @@
 package org.example.api;
 
 import jakarta.persistence.EntityManagerFactory;
+import com.jayway.jsonpath.JsonPath;
+import org.example.api.persistence.PipelineRunEntity;
+import org.example.api.persistence.PipelineRunRepository;
 import org.example.api.persistence.RunHistoryService;
+import org.example.api.persistence.StepRunEntity;
 import org.example.client.LlmClient;
 import org.example.client.LlmRequest;
 import org.example.pipeline.ExecutionStatus;
@@ -22,10 +26,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.notNullValue;
@@ -34,6 +42,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,7 +51,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties =
+        "spring.jpa.properties.hibernate.session_factory.statement_inspector=org.example.api.RecordingStatementInspector")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PipelineApiIntegrationTest {
@@ -91,6 +102,9 @@ class PipelineApiIntegrationTest {
 
     @Autowired
     private EntityManagerFactory entityManagerFactory;
+
+    @Autowired
+    private PipelineRunRepository runRepository;
 
     @Test
     void listaAgentesPipelinesYModelos() throws Exception {
@@ -204,46 +218,123 @@ class PipelineApiIntegrationTest {
 
     @Test
     void listaHistorialConDesglosePorPasoSinConsultasNMasUno() throws Exception {
+        // createdAt explícitos (en el pasado) para un orden determinista sin depender del reloj.
+        Instant base = Instant.parse("2000-01-01T00:00:00Z");
         for (int i = 0; i < 4; i++) {
-            runHistoryService.save(new PipelineResult(
+            PipelineRunEntity run = new PipelineRunEntity(
+                    "nplus1-run-" + i,
                     "nplus1-pipeline-" + i,
                     "N+1 pipeline " + i,
                     "input " + i,
                     "llama3.2:3b",
-                    List.of(
-                            new StepResult("s1", "code-generator", "Generador", "llama3.2:3b", "out1", 100L + i, ExecutionStatus.COMPLETED, null),
-                            new StepResult("s2", "code-reviewer", "Revisor", "llama3.2:3b", "", 7L, ExecutionStatus.FAILED, "boom")
-                    ),
-                    107L + i,
                     ExecutionStatus.FAILED,
-                    "boom"
-            ));
-            Thread.sleep(5);
+                    107L + i,
+                    "boom",
+                    base.plusSeconds(i));
+            run.addStep(new StepRunEntity(0, "s1", "code-generator", "Generador", "llama3.2:3b", "out1", 100L + i, ExecutionStatus.COMPLETED, null));
+            run.addStep(new StepRunEntity(1, "s2", "code-reviewer", "Revisor", "llama3.2:3b", "", 7L, ExecutionStatus.FAILED, "boom"));
+            runRepository.save(run);
         }
 
         Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         stats.setStatisticsEnabled(true);
         stats.clear();
+        RecordingStatementInspector.clear();
+        MvcResult result;
         try {
-            mockMvc.perform(get("/api/runs"))
+            result = mockMvc.perform(get("/api/runs"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(4))))
-                    .andExpect(jsonPath("$[0].pipelineId", is("nplus1-pipeline-3")))
-                    .andExpect(jsonPath("$[0].totalDurationMs", is(110)))
-                    .andExpect(jsonPath("$[0].stepCount", is(2)))
-                    .andExpect(jsonPath("$[0].steps[0].stepIndex", is(0)))
-                    .andExpect(jsonPath("$[0].steps[0].durationMs", is(103)))
-                    .andExpect(jsonPath("$[0].steps[0].status", is("COMPLETED")))
-                    .andExpect(jsonPath("$[0].steps[1].stepIndex", is(1)))
-                    .andExpect(jsonPath("$[0].steps[1].durationMs", is(7)))
-                    .andExpect(jsonPath("$[0].steps[1].status", is("FAILED")))
-                    .andExpect(jsonPath("$[1].pipelineId", is("nplus1-pipeline-2")))
-                    .andExpect(jsonPath("$[3].pipelineId", is("nplus1-pipeline-0")));
-            assertTrue(stats.getPrepareStatementCount() <= 2,
-                    "GET /api/runs no debe hacer N+1 consultas: " + stats.getPrepareStatementCount());
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-3')].totalDurationMs", contains(110)))
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-3')].stepCount", contains(2)))
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-3')].steps[*].stepIndex", contains(0, 1)))
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-3')].steps[*].durationMs", contains(103, 7)))
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-3')].steps[*].status", contains("COMPLETED", "FAILED")))
+                    .andExpect(jsonPath("$[?(@.id == 'nplus1-run-0')].steps[*].durationMs", contains(100, 7)))
+                    .andReturn();
         } finally {
             stats.setStatisticsEnabled(false);
         }
+
+        assertTrue(stats.getPrepareStatementCount() <= 2,
+                "GET /api/runs no debe hacer N+1 consultas: " + stats.getPrepareStatementCount());
+        List<String> selects = RecordingStatementInspector.statements().stream()
+                .filter(sql -> sql.trim().toLowerCase().startsWith("select"))
+                .toList();
+        assertEquals(2, selects.size(), "Se esperaban 2 SELECT: " + selects);
+        for (String sql : selects) {
+            assertFalse(sql.contains("?"), "La consulta del historial no debe usar parámetros (límite de binds): " + sql);
+        }
+
+        // Orden relativo más reciente primero, sin depender de índices absolutos.
+        List<String> ids = JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$[*].id");
+        assertTrue(ids.indexOf("nplus1-run-3") < ids.indexOf("nplus1-run-2"), "orden: " + ids);
+        assertTrue(ids.indexOf("nplus1-run-2") < ids.indexOf("nplus1-run-1"), "orden: " + ids);
+        assertTrue(ids.indexOf("nplus1-run-1") < ids.indexOf("nplus1-run-0"), "orden: " + ids);
+        assertTrue(ids.indexOf("nplus1-run-0") >= 0, "orden: " + ids);
+    }
+
+    @Test
+    void resumenCubreCorridaSinPasosConModeloNuloYCorridaCancelada() throws Exception {
+        String emptyId = runHistoryService.save(new PipelineResult(
+                "regression-empty", "Sin pasos", "input", null, List.of(), 0L, ExecutionStatus.FAILED, "falló antes de empezar"));
+        String cancelledId = runHistoryService.save(new PipelineResult(
+                "regression-cancelled", "Cancelada", "input", "llama3.2:3b",
+                List.of(
+                        new StepResult("s1", "code-generator", "Generador", "llama3.2:3b", "salida", 12L, ExecutionStatus.COMPLETED, null),
+                        new StepResult("s2", "code-reviewer", "Revisor", "llama3.2:3b", null, 3L, ExecutionStatus.CANCELLED, "cancelado")
+                ),
+                15L, ExecutionStatus.CANCELLED, "cancelado"));
+
+        String emptyRun = "$[?(@.id == '" + emptyId + "')]";
+        String cancelledRun = "$[?(@.id == '" + cancelledId + "')]";
+        MvcResult result = mockMvc.perform(get("/api/runs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(emptyRun + ".status", contains("FAILED")))
+                .andExpect(jsonPath(emptyRun + ".stepCount", contains(0)))
+                .andExpect(jsonPath(emptyRun + ".model", contains("")))
+                .andExpect(jsonPath(cancelledRun + ".status", contains("CANCELLED")))
+                .andExpect(jsonPath(cancelledRun + ".stepCount", contains(2)))
+                .andExpect(jsonPath(cancelledRun + ".steps[*].stepIndex", contains(0, 1)))
+                .andExpect(jsonPath(cancelledRun + ".steps[*].status", contains("COMPLETED", "CANCELLED")))
+                .andReturn();
+
+        String json = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        List<List<Object>> emptySteps = JsonPath.read(json, emptyRun + ".steps");
+        assertEquals(1, emptySteps.size());
+        assertThat(emptySteps.get(0), empty());
+
+        List<List<Map<String, Object>>> cancelledSteps = JsonPath.read(json, cancelledRun + ".steps");
+        assertEquals(1, cancelledSteps.size());
+        assertEquals(2, cancelledSteps.get(0).size());
+        for (Map<String, Object> step : cancelledSteps.get(0)) {
+            assertFalse(step.containsKey("output"), "El resumen no debe incluir output: " + step);
+            assertFalse(step.containsKey("errorMessage"), "El resumen no debe incluir errorMessage: " + step);
+        }
+    }
+
+    @Test
+    void detalleDevuelvePasosLazyConSalidaErrorYModelo() throws Exception {
+        String runId = runHistoryService.save(new PipelineResult(
+                "regression-detail", "Detalle", "input", "qwen2.5-coder:7b",
+                List.of(
+                        new StepResult("s1", "code-generator", "Generador", "qwen2.5-coder:7b", "class A {}", 20L, ExecutionStatus.COMPLETED, null),
+                        new StepResult("s2", "code-reviewer", "Revisor", "llama3.2:3b", "parcial", 4L, ExecutionStatus.FAILED, "timeout")
+                ),
+                24L, ExecutionStatus.FAILED, "timeout"));
+
+        mockMvc.perform(get("/api/runs/" + runId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(runId)))
+                .andExpect(jsonPath("$.steps", hasSize(2)))
+                .andExpect(jsonPath("$.steps[0].stepIndex", is(0)))
+                .andExpect(jsonPath("$.steps[0].output", is("class A {}")))
+                .andExpect(jsonPath("$.steps[0].model", is("qwen2.5-coder:7b")))
+                .andExpect(jsonPath("$.steps[1].stepIndex", is(1)))
+                .andExpect(jsonPath("$.steps[1].output", is("parcial")))
+                .andExpect(jsonPath("$.steps[1].errorMessage", is("timeout")))
+                .andExpect(jsonPath("$.steps[1].model", is("llama3.2:3b")))
+                .andExpect(jsonPath("$.steps[1].status", is("FAILED")));
     }
 
     @Test
