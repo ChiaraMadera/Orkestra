@@ -105,7 +105,8 @@ Open `http://localhost:4200`, pick one of the quick-start presets (e.g., *Clase 
 │       ├── main/java/org/example/
 │       │   ├── agents/       # IAgent, AgentDefinition, AgentRegistry, PromptAgent
 │       │   ├── pipeline/     # AgentPipelineExecutor, PipelineEvent (sealed), PipelineRegistry
-│       │   ├── prompts/      # Isolated system prompts (code, tests, review, translator)
+│       │   ├── prompts/      # Isolated system prompts: desarrollo (code, tests, review),
+│       │   │                 #   bugfix (diagnosis, fix), historias (stories, Gherkin), texto (translator)
 │       │   ├── client/       # LlmClient (port), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Strict config validation + 12-Factor env overrides
 │       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2
@@ -127,8 +128,8 @@ Open `http://localhost:4200`, pick one of the quick-start presets (e.g., *Clase 
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/agents` | Lists registered agents (`code-generator`, `text-translator`, `test-generator`, `code-reviewer`) |
-| `GET` | `/api/pipelines` | Lists available multi-agent pipelines and their ordered steps (`code-dev-pipeline`) |
+| `GET` | `/api/agents` | Lists registered agents (`code-generator`, `text-translator`, `test-generator`, `code-reviewer`, `bug-diagnoser`, `bug-fixer`, `story-writer`, `gherkin-writer`) |
+| `GET` | `/api/pipelines` | Lists available multi-agent pipelines and their ordered steps (`code-dev-pipeline`: code → tests → review; `bugfix-pipeline`: diagnosis → fix → regression test; `user-stories-pipeline`: stories with acceptance criteria → Gherkin) |
 | `GET` | `/api/models` | Returns the configured default model and local Ollama models discovered via `/api/tags` |
 | `POST` | `/api/pipelines/{id}/stream` | Runs a chained pipeline streaming named SSE events (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Runs a single agent via SSE reusing the same pipeline engine and persistence |

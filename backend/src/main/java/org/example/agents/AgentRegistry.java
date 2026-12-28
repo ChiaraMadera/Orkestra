@@ -1,8 +1,12 @@
 package org.example.agents;
 
+import org.example.prompts.bugfix.BugDiagnoserPrompt;
+import org.example.prompts.bugfix.BugFixerPrompt;
 import org.example.prompts.desarrollo.CodeReviewerPrompt;
 import org.example.prompts.desarrollo.GeneratorCodePrompt;
 import org.example.prompts.desarrollo.TestGeneratorPrompt;
+import org.example.prompts.historias.GherkinWriterPrompt;
+import org.example.prompts.historias.StoryWriterPrompt;
 import org.example.prompts.texto.TranslatorTextPrompt;
 
 import java.util.HashSet;
@@ -71,7 +75,31 @@ public final class AgentRegistry {
                         "Revisor de código",
                         "Ingrese el código a revisar:",
                         CodeReviewerPrompt.SYSTEM_PROMPT,
-                        0.3)
+                        0.3),
+                AgentDefinition.fromSystemPrompt(
+                        "bug-diagnoser",
+                        "Diagnosticador de bugs",
+                        "Ingrese el código y el error o stack trace:",
+                        BugDiagnoserPrompt.SYSTEM_PROMPT,
+                        0.2),
+                AgentDefinition.fromSystemPrompt(
+                        "bug-fixer",
+                        "Corrector de bugs",
+                        "Ingrese el código con el error y su diagnóstico:",
+                        BugFixerPrompt.SYSTEM_PROMPT,
+                        0.2),
+                AgentDefinition.fromSystemPrompt(
+                        "story-writer",
+                        "Redactor de historias de usuario",
+                        "Ingrese el requisito:",
+                        StoryWriterPrompt.SYSTEM_PROMPT,
+                        0.4),
+                AgentDefinition.fromSystemPrompt(
+                        "gherkin-writer",
+                        "Redactor de escenarios Gherkin",
+                        "Ingrese el requisito y sus historias de usuario:",
+                        GherkinWriterPrompt.SYSTEM_PROMPT,
+                        0.2)
         ));
     }
 
