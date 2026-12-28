@@ -294,7 +294,7 @@ describe('Workbench robustness', () => {
     const entries = historyEntries();
     expect(entries).toHaveLength(2);
     expect(text(entries[0])).toContain('Pipeline de Desarrollo');
-    expect(text(entries[1])).toContain('Corrida anterior');
+    expect(text(entries[1])).toContain('qwen2.5:7b');
     expect(entries.every((b) => !b.disabled)).toBe(true);
   });
 

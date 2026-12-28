@@ -80,7 +80,7 @@
                   [attr.aria-current]="store.activeRunId() === row.run.id ? 'true' : null"
                   (click)="store.openHistoryRun(row.run.id)"
                 >
-                  <span class="visually-hidden">{{ row.run.pipelineName + ' · ' }}</span>
+                  <span class="visually-hidden">{{ row.name + ' · ' }}</span>
                   @if (row.run.createdAt) {
                     <time class="tabular" [attr.datetime]="row.run.createdAt" [title]="formatTimestamp(row.run.createdAt)">{{
                       shortDate(row.run.createdAt)

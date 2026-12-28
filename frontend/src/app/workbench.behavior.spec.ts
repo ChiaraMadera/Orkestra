@@ -367,7 +367,7 @@ describe('Workbench behavior', () => {
 
   it('refreshes the history after run_saved and opens the saved run detail', async () => {
     await render();
-    expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Corrida anterior')]);
+    expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Pipeline de Desarrollo')]);
 
     await startRun();
     await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -389,7 +389,8 @@ describe('Workbench behavior', () => {
     // S6: the history shows totals in seconds with one decimal.
     expect(text(entries[0].closest('tr'))).toContain('2.5 s');
     expect(text(entries[0].closest('tr'))).toContain('llama3.2:3b');
-    expect(text(entries[1].closest('tr'))).toContain('Corrida anterior');
+    // Stored as 'Corrida anterior'; labelled with the current catalog name of its pipeline id.
+    expect(text(entries[1].closest('tr'))).toContain('Pipeline de Desarrollo');
     expect(text(entries[1].closest('tr'))).toContain('Error');
 
     // Open the older saved run from the list.
@@ -432,7 +433,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
-    expect(document.title).toBe('Corrida anterior — Historial | Orkestra');
+    expect(document.title).toBe('Pipeline de Desarrollo — Historial | Orkestra');
     expect(prompt().value).toBe('Implementa un CuitValidator');
     expect(runSummary()).toContain('Error');
     expect(runSummary()).toContain('800 ms');

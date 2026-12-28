@@ -332,7 +332,8 @@ describe('Decluttered console (S6)', () => {
       expect(groupLabels()).toEqual([
         'Pipeline de Desarrollo · llama3.2:3b',
         'Generador de código · llama3.2:3b',
-        'Pipeline antiguo · llama3.2:3b',
+        // Stored as 'Pipeline antiguo', but its id is in the catalog: the current name wins.
+        'Pipeline de Desarrollo · llama3.2:3b',
       ]);
       const [a, b, agent, legacy] = runRows().map(cells);
 

@@ -21,6 +21,8 @@ export interface HistoryRow {
   detail: string;
   /** The run's model differs from the group's, so the row shows it. */
   showModel: boolean;
+  /** The run's target as currently named in the catalog (stored name when unknown). */
+  name: string;
 }
 
 /** Consecutive runs of the same target, named once in a row-group header. */
@@ -66,16 +68,17 @@ export class HistoryPanel {
   readonly groups = computed<HistoryGroup[]>(() => {
     const groups: { key: string; name: string; runs: RunSummaryDto[] }[] = [];
     for (const run of this.store.runs()) {
+      const name = this.store.runName(run);
       const last = groups.at(-1);
-      if (last && last.name === run.pipelineName) {
+      if (last && last.name === name) {
         last.runs.push(run);
       } else {
-        groups.push({ key: run.id, name: run.pipelineName, runs: [run] });
+        groups.push({ key: run.id, name, runs: [run] });
       }
     }
     return groups.map(({ key, name, runs }) => {
       const model = mostCommon(runs.map((run) => run.model));
-      return { key, name, model, rows: runs.map((run) => this.toRow(run, model)) };
+      return { key, name, model, rows: runs.map((run) => this.toRow(run, model, name)) };
     });
   });
 
@@ -115,7 +118,7 @@ export class HistoryPanel {
     return formatShortDate(iso, this.clock());
   }
 
-  private toRow(run: RunSummaryDto, groupModel: string): HistoryRow {
+  private toRow(run: RunSummaryDto, groupModel: string, name: string): HistoryRow {
     const steps = [...(run.steps ?? [])].sort((a, b) => a.stepIndex - b.stepIndex);
     const sum = steps.reduce((acc, step) => acc + Math.max(0, step.durationMs), 0);
     const whole = Math.max(run.totalDurationMs, sum);
@@ -130,7 +133,7 @@ export class HistoryPanel {
         return `${step.displayName} ${formatSeconds(step.durationMs)}${status}`;
       })
       .join('; ');
-    return { run, segments, detail, showModel: run.model !== groupModel };
+    return { run, segments, detail, showModel: run.model !== groupModel, name };
   }
 }
 

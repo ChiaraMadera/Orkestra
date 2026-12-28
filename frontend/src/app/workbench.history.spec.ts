@@ -180,7 +180,8 @@ describe('Workbench history table', () => {
     expect(groupLabels()).toEqual([
       'Pipeline de Desarrollo · llama3.2:3b',
       'Generador de código · qwen2.5:7b',
-      'Pipeline antiguo · llama3.2:3b',
+      // A run stored under an older name is labelled with the current catalog name of its id.
+      'Pipeline de Desarrollo · llama3.2:3b',
     ]);
 
     const [pipeline, agent, legacy] = bodyRows().map(cellsByHeader);

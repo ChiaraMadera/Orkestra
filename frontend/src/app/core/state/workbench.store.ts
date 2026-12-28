@@ -17,6 +17,7 @@ import { ApiService } from '../services/api.service';
 import { SseStreamService } from '../services/sse-stream.service';
 import { CLOCK } from '../utils/clock';
 import { formatSeconds } from '../utils/formatters';
+import { targetName } from '../utils/target-name';
 
 export interface PromptPreset {
   label: string;
@@ -160,6 +161,14 @@ export class WorkbenchStore {
       this.runStatus() !== null ||
       this.steps().some((s) => s.status !== 'PENDING' || !!s.output),
   );
+
+  /**
+   * The name a saved run is shown under: the current catalog name of its pipeline or agent, falling
+   * back to the stored name when the id is not in the catalog. Reactive: reads the catalog signals.
+   */
+  runName(run: { pipelineId: string; pipelineName: string }): string {
+    return targetName(run, this.pipelines(), this.agents());
+  }
 
   readonly selectedAgent = computed(
     () => this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
@@ -441,8 +450,9 @@ export class WorkbenchStore {
           errorMessage: s.errorMessage,
         })),
       );
-      this.titleService.setTitle(`${detail.pipelineName} — Historial | Orkestra`);
-      this.announce(`Corrida cargada: ${detail.pipelineName}.`);
+      const name = this.runName(detail);
+      this.titleService.setTitle(`${name} — Historial | Orkestra`);
+      this.announce(`Corrida cargada: ${name}.`);
     } catch {
       if (!this.#destroyed) {
         this.#errorMessage.set('No se pudo cargar el detalle de la ejecución seleccionada.');

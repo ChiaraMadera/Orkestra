@@ -38,7 +38,7 @@ public final class PipelineRegistry {
     public static PipelineRegistry defaultRegistry() {
         PipelineDefinition codeDevPipeline = new PipelineDefinition(
                 "code-dev-pipeline",
-                "Pipeline de Desarrollo (Código → Tests → Review)",
+                "Código → Tests → Review",
                 "Genera código a partir de una especificación, crea sus tests JUnit 5 y realiza un code review.",
                 List.of(
                         new PipelineStep(
