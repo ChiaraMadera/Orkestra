@@ -33,7 +33,9 @@ public final class PipelineRegistry {
     }
 
     /**
-     * Registro por defecto con el pipeline de desarrollo: Código -> Tests JUnit -> Code Review.
+     * Registro por defecto: desarrollo (Código -> Tests JUnit -> Code Review),
+     * bug fix (Diagnóstico -> Corrección -> Test de regresión) e historias de usuario
+     * (Historias con criterios -> Gherkin).
      */
     public static PipelineRegistry defaultRegistry() {
         PipelineDefinition codeDevPipeline = new PipelineDefinition(
@@ -80,7 +82,72 @@ public final class PipelineRegistry {
                         )
                 )
         );
-        return of(List.of(codeDevPipeline));
+        PipelineDefinition bugfixPipeline = new PipelineDefinition(
+                "bugfix-pipeline",
+                "Diagnóstico → Corrección → Test de regresión",
+                "Diagnostica un bug a partir del código y su stack trace, lo corrige y genera un test JUnit 5 de regresión.",
+                List.of(
+                        new PipelineStep(
+                                "diagnose-bug",
+                                "bug-diagnoser",
+                                "Diagnóstico",
+                                PipelineContext::originalInput
+                        ),
+                        new PipelineStep(
+                                "fix-bug",
+                                "bug-fixer",
+                                "Corrección",
+                                ctx -> """
+                                        Especificación original (código y error):
+                                        %s
+
+                                        Diagnóstico:
+                                        %s
+                                        """.formatted(ctx.originalInput(), ctx.previousOutput())
+                        ),
+                        new PipelineStep(
+                                "regression-test",
+                                "test-generator",
+                                "Test de regresión",
+                                ctx -> """
+                                        Genera un test JUnit 5 de regresión que reproduzca el bug original \
+                                        (fallaría con el código original) y pase con la corrección.
+
+                                        Especificación original (código y error):
+                                        %s
+
+                                        Código corregido:
+                                        %s
+                                        """.formatted(ctx.originalInput(), ctx.previousOutput())
+                        )
+                )
+        );
+        PipelineDefinition userStoriesPipeline = new PipelineDefinition(
+                "user-stories-pipeline",
+                "Historias → Criterios → Gherkin",
+                "Convierte un requisito en historias de usuario con criterios de aceptación y escenarios Gherkin.",
+                List.of(
+                        new PipelineStep(
+                                "write-stories",
+                                "story-writer",
+                                "Historias y criterios",
+                                PipelineContext::originalInput
+                        ),
+                        new PipelineStep(
+                                "write-gherkin",
+                                "gherkin-writer",
+                                "Escenarios Gherkin",
+                                ctx -> """
+                                        Especificación original:
+                                        %s
+
+                                        Historias de usuario:
+                                        %s
+                                        """.formatted(ctx.originalInput(), ctx.previousOutput())
+                        )
+                )
+        );
+        return of(List.of(codeDevPipeline, bugfixPipeline, userStoriesPipeline));
     }
 
     public List<PipelineDefinition> all() {

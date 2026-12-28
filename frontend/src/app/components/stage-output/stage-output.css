@@ -79,6 +79,22 @@
   word-break: break-word;
 }
 
+/* Prosa / Markdown (historias, Gherkin, diagnóstico): líneas ajustadas, sin scroll horizontal. */
+.text-output {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  min-height: 140px;
+  max-height: 430px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
 .stream-cursor {
   display: inline-block;
   width: 8px;

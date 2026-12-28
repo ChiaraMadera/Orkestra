@@ -36,6 +36,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.hasSize;
@@ -110,12 +111,12 @@ class PipelineApiIntegrationTest {
     void listaAgentesPipelinesYModelos() throws Exception {
         mockMvc.perform(get("/api/agents"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$", hasSize(8)))
                 .andExpect(jsonPath("$[0].id", is("code-generator")));
 
         mockMvc.perform(get("/api/pipelines"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].id", is("code-dev-pipeline")))
                 .andExpect(jsonPath("$[0].steps", hasSize(3)));
 
@@ -123,6 +124,23 @@ class PipelineApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultModel", is("llama3.2:3b")))
                 .andExpect(jsonPath("$.models", hasSize(2)));
+    }
+
+    @Test
+    void catalogoListaPipelinesYAgentesDeBugfixEHistorias() throws Exception {
+        mockMvc.perform(get("/api/agents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", hasItems("bug-diagnoser", "bug-fixer", "story-writer", "gherkin-writer")));
+
+        String bugfix = "$[?(@.id == 'bugfix-pipeline')]";
+        String stories = "$[?(@.id == 'user-stories-pipeline')]";
+        mockMvc.perform(get("/api/pipelines"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", contains("code-dev-pipeline", "bugfix-pipeline", "user-stories-pipeline")))
+                .andExpect(jsonPath(bugfix + ".displayName", contains("Diagnóstico → Corrección → Test de regresión")))
+                .andExpect(jsonPath(bugfix + ".steps[*].agentId", contains("bug-diagnoser", "bug-fixer", "test-generator")))
+                .andExpect(jsonPath(stories + ".displayName", contains("Historias → Criterios → Gherkin")))
+                .andExpect(jsonPath(stories + ".steps[*].agentId", contains("story-writer", "gherkin-writer")));
     }
 
     @Test

@@ -29,7 +29,10 @@ export class App implements OnInit {
   // delegate to ThemeService / WorkbenchStore. The view components use the store directly.
   readonly theme = inject(ThemeService);
 
-  readonly presets = this.store.presets;
+  /** Examples of the selected target (see `WorkbenchStore.presets`). */
+  get presets(): readonly PromptPreset[] {
+    return this.store.presets();
+  }
   readonly promptInput = this.store.promptInput;
 
   ngOnInit(): void {

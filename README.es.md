@@ -105,7 +105,8 @@ Abrí `http://localhost:4200`, seleccioná uno de los ejemplos rápidos (por eje
 │       ├── main/java/org/example/
 │       │   ├── agents/       # IAgent, AgentDefinition, AgentRegistry, PromptAgent
 │       │   ├── pipeline/     # AgentPipelineExecutor, PipelineEvent (sealed), PipelineRegistry
-│       │   ├── prompts/      # Prompts aislados (código, tests, review, traductor)
+│       │   ├── prompts/      # Prompts aislados: desarrollo (código, tests, review),
+│       │   │                 #   bugfix (diagnóstico, corrección), historias (historias, Gherkin), texto (traductor)
 │       │   ├── client/       # LlmClient (puerto), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Validación estricta + overrides 12-Factor por env vars
 │       │   ├── api/          # Adaptador Spring Boot: REST, SSE, CORS, JPA/H2
@@ -127,8 +128,8 @@ Abrí `http://localhost:4200`, seleccioná uno de los ejemplos rápidos (por eje
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| `GET` | `/api/agents` | Lista los agentes registrados (`code-generator`, `text-translator`, `test-generator`, `code-reviewer`) |
-| `GET` | `/api/pipelines` | Lista los pipelines disponibles y sus pasos ordenados (`code-dev-pipeline`) |
+| `GET` | `/api/agents` | Lista los agentes registrados (`code-generator`, `text-translator`, `test-generator`, `code-reviewer`, `bug-diagnoser`, `bug-fixer`, `story-writer`, `gherkin-writer`) |
+| `GET` | `/api/pipelines` | Lista los pipelines disponibles y sus pasos ordenados (`code-dev-pipeline`: código → tests → review; `bugfix-pipeline`: diagnóstico → corrección → test de regresión; `user-stories-pipeline`: historias con criterios de aceptación → Gherkin) |
 | `GET` | `/api/models` | Devuelve el modelo por defecto y los modelos locales instalados en Ollama (`/api/tags`) |
 | `POST` | `/api/pipelines/{id}/stream` | Ejecuta un pipeline encadenado emitiendo eventos SSE (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Ejecuta un agente individual por SSE reutilizando el mismo motor y persistencia |

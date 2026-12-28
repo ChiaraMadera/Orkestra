@@ -14,12 +14,23 @@ class AgentRegistryTest {
     void registroPorDefectoIncluyeAgentesBase() {
         AgentRegistry registry = AgentRegistry.defaultRegistry();
 
-        assertEquals(4, registry.all().size());
+        assertEquals(8, registry.all().size());
         assertTrue(registry.findById("code-generator").isPresent());
         assertTrue(registry.findById("text-translator").isPresent());
         assertTrue(registry.findById("test-generator").isPresent());
         assertTrue(registry.findById("code-reviewer").isPresent());
         assertTrue(registry.findById("inexistente").isEmpty());
+    }
+
+    @Test
+    void registroPorDefectoIncluyeAgentesDeBugfixEHistorias() {
+        AgentRegistry registry = AgentRegistry.defaultRegistry();
+
+        for (String id : List.of("bug-diagnoser", "bug-fixer", "story-writer", "gherkin-writer")) {
+            AgentDefinition definition = registry.findById(id).orElseThrow(() -> new AssertionError("Falta " + id));
+            IAgent agent = definition.create(prompt -> "OK");
+            assertEquals("OK", agent.execute("entrada"), id);
+        }
     }
 
     @Test
