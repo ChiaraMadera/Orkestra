@@ -38,6 +38,16 @@ const OLD_RUN = {
   stepCount: 2,
   createdAt: '2026-01-10T12:00:00Z',
 };
+const NEW_RUN = {
+  id: 'run-42',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Pipeline de Desarrollo',
+  model: 'llama3.2:3b',
+  status: 'COMPLETED',
+  totalDurationMs: 2500,
+  stepCount: 2,
+  createdAt: '2026-01-11T12:00:00Z',
+};
 const PROMPT = 'Crea un record Money inmutable';
 const CATALOG_ERROR =
   'Error: No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
@@ -122,6 +132,11 @@ describe('Workbench robustness', () => {
 
   const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
   const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
+
+  function historyEntries(): HTMLButtonElement[] {
+    const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('li button')) : [];
+  }
 
   async function typePrompt(value: string): Promise<void> {
     const textarea = prompt();
@@ -251,5 +266,49 @@ describe('Workbench robustness', () => {
     expect(prompt().value).toBe(PROMPT);
     expect(button('Ejecutar pipeline')?.disabled).toBe(false);
     expect(server.calls).toHaveLength(0);
+
+    // A successful retry also refreshes the history.
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+    expect(historyEntries()).toHaveLength(1);
+  });
+
+  it('loads the persisted history after a successful retry when catalog and runs failed at startup', async () => {
+    create();
+    await failCatalog();
+    http
+      .expectOne('/api/runs')
+      .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(alerts()).toEqual([CATALOG_ERROR]);
+    expect(historyEntries()).toEqual([]);
+
+    await clickAndSettle(button(RETRY));
+    await flushCatalog();
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual([]);
+    expect(button(RETRY)).toBeNull();
+    const entries = historyEntries();
+    expect(entries).toHaveLength(2);
+    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
+    expect(text(entries[1])).toContain('Corrida anterior');
+    expect(entries.every((b) => !b.disabled)).toBe(true);
+  });
+
+  it('keeps the loaded history when a later history refresh fails', async () => {
+    await render();
+    expect(historyEntries()).toHaveLength(1);
+
+    await clickAndSettle(button('Actualizar historial de ejecuciones'));
+    http
+      .expectOne('/api/runs')
+      .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(historyEntries()).toHaveLength(1);
+    expect(button('Actualizar historial de ejecuciones')?.disabled).toBe(false);
   });
 });

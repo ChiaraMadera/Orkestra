@@ -179,12 +179,18 @@ export class WorkbenchStore {
     await this.refreshHistory();
   }
 
-  /** Retries loading agents, pipelines and models; the catalog alert clears on success. */
+  /**
+   * Retries loading agents, pipelines and models; the catalog alert clears on success.
+   * A successful retry also refreshes the history, which likely failed alongside the catalog.
+   */
   async reloadCatalog(): Promise<void> {
     if (this.#loadingCatalog()) {
       return;
     }
-    await this.loadCatalog();
+    const loaded = await this.loadCatalog();
+    if (loaded && !this.#destroyed) {
+      await this.refreshHistory();
+    }
   }
 
   setPrompt(value: string): void {
@@ -195,7 +201,8 @@ export class WorkbenchStore {
     this.#selectedModel.set(model);
   }
 
-  private async loadCatalog(): Promise<void> {
+  /** Loads the catalog; resolves `true` only when it was applied (not failed, not destroyed). */
+  private async loadCatalog(): Promise<boolean> {
     this.#loadingCatalog.set(true);
     try {
       const [pipelines, agents, modelsResp] = await Promise.all([
@@ -204,7 +211,7 @@ export class WorkbenchStore {
         firstValueFrom(this.api.listModels()),
       ]);
       if (this.#destroyed) {
-        return;
+        return false;
       }
 
       this.#catalogError.set(null);
@@ -228,10 +235,12 @@ export class WorkbenchStore {
       if (agents.length > 0 && !this.selectedAgentId()) {
         this.#selectedAgentId.set(agents[0].id);
       }
+      return true;
     } catch {
       if (!this.#destroyed) {
         this.#catalogError.set(CATALOG_ERROR);
       }
+      return false;
     } finally {
       if (!this.#destroyed) {
         this.#loadingCatalog.set(false);
@@ -247,7 +256,8 @@ export class WorkbenchStore {
         this.#runs.set(history);
       }
     } catch {
-      // El error de conectividad ya se informa en el banner principal si aplica.
+      // Keeps the last loaded list instead of replacing it with an empty one; the connectivity
+      // error is reported by the main banner when it applies.
     } finally {
       if (!this.#destroyed) {
         this.#loadingHistory.set(false);
