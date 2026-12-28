@@ -113,6 +113,31 @@ const DURATION = /\d+(\.\d+)? (ms|s)\b/;
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Text a sighted user sees: without visually hidden parts. */
+function visibleText(el: Element | null | undefined): string {
+  if (!el) {
+    return '';
+  }
+  const clone = el.cloneNode(true) as Element;
+  clone.querySelectorAll('.visually-hidden').forEach((n) => n.remove());
+  return text(clone);
+}
+/** Text assistive technology reads: without aria-hidden parts. */
+function accessibleText(el: Element | null | undefined): string {
+  if (!el) {
+    return '';
+  }
+  const clone = el.cloneNode(true) as Element;
+  clone.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+  return text(clone);
+}
+const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
+/** A copy of the element without the axis tick labels. */
+function withoutTicks(el: Element): Element {
+  const clone = el.cloneNode(true) as Element;
+  clone.querySelectorAll('.wf-axis .tick').forEach((n) => n.remove());
+  return clone;
+}
 
 describe('Workbench latency waterfall', () => {
   let http: HttpTestingController;
@@ -223,13 +248,13 @@ describe('Workbench latency waterfall', () => {
     expect(text(waterfall().querySelector('.wf-axis .tick.last'))).toBe('2.5 s');
     expect(row('Generar código').querySelectorAll('.bar-ghost').length).toBe(1);
     expect(row('Code review').querySelectorAll('.bar-ghost').length).toBe(1);
-    expect(text(row('Generar código'))).toContain('mediana 2.00 s');
+    expect(text(row('Generar código'))).toContain('mediana 2.0 s');
     expect(text(row('Code review'))).toContain('mediana 500 ms');
     expect(barText(row('Generar código'))).toBe(
-      'Prevista desde 0 ms hasta 2.00 s; mediana 2.00 s de 2 corridas anteriores',
+      'Prevista desde 0 ms hasta 2.0 s; mediana 2.0 s de 2 corridas anteriores',
     );
     expect(barText(row('Code review'))).toBe(
-      'Prevista desde 2.00 s hasta 2.50 s; mediana 500 ms de 1 corrida anterior',
+      'Prevista desde 2.0 s hasta 2.5 s; mediana 500 ms de 1 corrida anterior',
     );
     expect(waterfall().querySelectorAll('.bar-measured, .bar-live').length).toBe(0);
   });
@@ -247,10 +272,21 @@ describe('Workbench latency waterfall', () => {
     expect(text(running)).toContain('En curso');
     expect(running.querySelectorAll('.bar-live').length).toBe(1);
     expect(running.querySelectorAll('.bar-ghost').length).toBe(1);
-    expect(text(running)).toContain('1.50 s');
-    expect(barText(running)).toBe('Desde 0 ms, en curso hace 1.50 s; mediana 2.00 s de 2 corridas anteriores');
-    expect(text(waterfall().querySelector('.now-label'))).toBe('ahora 1.50 s');
+    expect(text(running)).toContain('1.5 s');
+    expect(barText(running)).toBe('Desde 0 ms, en curso hace 1.5 s; mediana 2.0 s de 2 corridas anteriores');
+    // Follow-up to S6: the elapsed time shows once, in the value column; the marker keeps only the word.
+    expect(text(waterfall().querySelector('.now-label'))).toBe('ahora');
+    // The word is a visual cue for the moving line; assistive technology gets the time from the bar text.
+    expect(waterfall().querySelector('.now-label')!.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(text(running.querySelector('.wf-status'))).toBe('En curso');
     expect(waterfall().querySelectorAll('.now-line').length).toBe(2);
+    // The elapsed value shows once (the axis tick labels are the scale, not the elapsed time:
+    // at one decimal the "1.5 s" tick coincides with it, so they are left out of the count).
+    expect(occurrences(visibleText(withoutTicks(waterfall())), '1.5 s')).toBe(1);
+    expect(text(running.querySelector('.wf-ms'))).toBe('1.5 s');
+    expect(running.querySelector('.wf-ms')?.classList.contains('tabular')).toBe(true);
+    // Read once by assistive technology, through the bar's text equivalent.
+    expect(occurrences(accessibleText(running), '1.5 s')).toBe(1);
     expect(text(row('Code review'))).toContain('Pendiente');
 
     await sendAndSettle('step_completed', {
@@ -268,10 +304,10 @@ describe('Workbench latency waterfall', () => {
     });
     const done = row('Generar código');
     expect(text(done)).toContain('Completado');
-    expect(text(done)).toContain('1.20 s');
+    expect(text(done)).toContain('1.2 s');
     expect(done.querySelectorAll('.bar-live').length).toBe(0);
     expect(done.querySelectorAll('.bar-measured').length).toBe(1);
-    expect(barText(done)).toBe('De 0 ms a 1.20 s; mediana 2.00 s de 2 corridas anteriores');
+    expect(barText(done)).toBe('De 0 ms a 1.2 s; mediana 2.0 s de 2 corridas anteriores');
     expect(waterfall().querySelector('.now-label')).toBeNull();
 
     server.close();
@@ -292,7 +328,7 @@ describe('Workbench latency waterfall', () => {
     await settle();
 
     // The saved run is excluded from its own median.
-    expect(barText(row('Generar código'))).toBe('De 0 ms a 500 ms; mediana 2.00 s de 2 corridas anteriores');
+    expect(barText(row('Generar código'))).toBe('De 0 ms a 500 ms; mediana 2.0 s de 2 corridas anteriores');
     expect(barText(row('Code review'))).toBe('De 500 ms a 800 ms; mediana 500 ms de 1 corrida anterior');
     expect(text(row('Code review'))).toContain('Error');
     expect(waterfall().querySelectorAll('.bar-measured').length).toBe(2);

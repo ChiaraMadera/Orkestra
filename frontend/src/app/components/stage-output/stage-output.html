@@ -10,7 +10,7 @@
       <span class="metric-label tabular">{{ lineCount(step().output) }} líneas</span>
     }
     @if (step().durationMs !== null) {
-      <span class="metric-label tabular">{{ formatDuration(step().durationMs) }}</span>
+      <span class="metric-label tabular">{{ formatSeconds(step().durationMs) }}</span>
     }
     <span class="status-pill" [attr.data-status]="step().status">
       <span class="status-dot" [attr.data-status]="step().status" aria-hidden="true"></span>

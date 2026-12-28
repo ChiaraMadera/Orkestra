@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { StepViewState } from '../../core/models/api.models';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
-import { formatDuration, statusLabel } from '../../core/utils/formatters';
+import { formatSeconds, statusLabel } from '../../core/utils/formatters';
 import {
   StageLayout,
   StageMedian,
@@ -47,7 +47,7 @@ export class PipelineStage {
   readonly #clock = inject(CLOCK);
   readonly #now = signal(0);
 
-  readonly formatDuration = formatDuration;
+  readonly formatSeconds = formatSeconds;
   readonly statusLabel = statusLabel;
   readonly percentOf = percentOf;
   readonly formatAxisTick = formatAxisTick;
@@ -149,17 +149,17 @@ export class PipelineStage {
       return 'sin mediana previa';
     }
     const runs = median.samples === 1 ? 'corrida anterior' : 'corridas anteriores';
-    return `mediana ${formatDuration(median.medianMs)} de ${median.samples} ${runs}`;
+    return `mediana ${formatSeconds(median.medianMs)} de ${median.samples} ${runs}`;
   }
 
   private describe(step: StepViewState, layout: StageLayout, median: StageMedian): string {
     let bar: string;
     if (layout.live) {
-      bar = `Desde ${formatDuration(layout.startMs)}, en curso hace ${formatDuration(layout.barMs)}`;
+      bar = `Desde ${formatSeconds(layout.startMs)}, en curso hace ${formatSeconds(layout.barMs)}`;
     } else if (layout.barMs !== null) {
-      bar = `De ${formatDuration(layout.startMs)} a ${formatDuration(layout.startMs + layout.barMs)}`;
+      bar = `De ${formatSeconds(layout.startMs)} a ${formatSeconds(layout.startMs + layout.barMs)}`;
     } else if (layout.ghostMs !== null) {
-      bar = `Prevista desde ${formatDuration(layout.startMs)} hasta ${formatDuration(layout.startMs + layout.ghostMs)}`;
+      bar = `Prevista desde ${formatSeconds(layout.startMs)} hasta ${formatSeconds(layout.startMs + layout.ghostMs)}`;
     } else if (step.status === 'CANCELLED') {
       bar = 'Cancelada sin duración registrada';
     } else if (this.projectPending()) {

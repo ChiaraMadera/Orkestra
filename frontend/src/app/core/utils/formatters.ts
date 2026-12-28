@@ -2,21 +2,14 @@ import { ExecutionStatus, StepViewState } from '../models/api.models';
 
 /** Pure display helpers shared by the workbench components. */
 
-export function formatDuration(ms: number | null): string {
+/**
+ * The UI's single duration format: seconds with one decimal (`56100` → `"56.1 s"`), whole
+ * milliseconds under one second (`862` → `"862 ms"`), and `"—"` when there is no value.
+ */
+export function formatSeconds(ms: number | null): string {
   if (ms === null || ms === undefined) {
     return '—';
   }
-  if (ms < 1000) {
-    return `${ms} ms`;
-  }
-  return `${(ms / 1000).toFixed(2)} s`;
-}
-
-/**
- * Compact duration for the history table: seconds with one decimal (`56100` → `"56.1 s"`),
- * or whole milliseconds under one second (`862` → `"862 ms"`).
- */
-export function formatSeconds(ms: number): string {
   const rounded = Math.round(ms);
   if (rounded < 1000) {
     return `${rounded} ms`;

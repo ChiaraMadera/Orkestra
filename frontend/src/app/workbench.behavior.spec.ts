@@ -267,7 +267,7 @@ describe('Workbench behavior', () => {
       result: stepResult(0, { output: 'record Money(BigDecimal amount) {}', durationMs: 1200 }),
     });
     expect(text(stage('Generar código'))).toContain('Completado');
-    expect(text(stage('Generar código'))).toContain('1.20 s');
+    expect(text(stage('Generar código'))).toContain('1.2 s');
     expect(progress.value).toBe(1);
     expect(text(progress.parentElement)).toContain('1 / 2 etapas');
 
@@ -299,7 +299,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(runSummary()).toContain('Completado');
-    expect(runSummary()).toContain('2.50 s');
+    expect(runSummary()).toContain('2.5 s');
     expect(text(stage('Code review'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('900 ms');
     expect(alerts()).toEqual([]);
@@ -314,7 +314,7 @@ describe('Workbench behavior', () => {
 
     await wait(60);
     fixture.detectChanges();
-    expect(announcement()).toBe('Ejecución completada en 2.50 s.');
+    expect(announcement()).toBe('Ejecución completada en 2.5 s.');
   });
 
   // ---- (b) cancel mid-run ----
@@ -552,7 +552,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(runSummary()).toContain('Error');
-    expect(runSummary()).toContain('1.50 s');
+    expect(runSummary()).toContain('1.5 s');
     expect(text(stage('Generar código'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('Error');
     expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);

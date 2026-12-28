@@ -19,7 +19,7 @@
     @if (store.totalDurationMs() !== null) {
       <div class="summary-item">
         <dt>Total</dt>
-        <dd class="tabular">{{ formatDuration(store.totalDurationMs()) }}</dd>
+        <dd class="tabular">{{ formatSeconds(store.totalDurationMs()) }}</dd>
       </div>
     }
   </dl>

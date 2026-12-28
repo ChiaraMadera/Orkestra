@@ -4,7 +4,8 @@
  */
 :host {
   --wf-name: 13rem;
-  --wf-value: 8.5rem;
+  /* Cabe "En curso 123.45 s" en una línea. */
+  --wf-value: 10.5rem;
   --wf-gap: var(--space-4);
   display: flex;
   flex-direction: column;
@@ -49,12 +50,19 @@
   transform: translateX(-100%);
 }
 
+/*
+ * Rótulo de la línea "ahora": palabra sola, texto secundario discreto, en la franja superior del eje
+ * (las marcas van abajo), así no se pisa con ellas.
+ */
 .now-label {
   position: absolute;
-  top: 0;
+  top: 2px;
   transform: translateX(-50%);
-  font-weight: 600;
-  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-secondary);
   white-space: nowrap;
   background: var(--bg-canvas);
   padding: 0 4px;
@@ -166,6 +174,8 @@
 .wf-value {
   position: relative;
   display: flex;
+  min-width: 0;
+  white-space: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
@@ -173,8 +183,12 @@
   font-size: 0.8125rem;
 }
 
+/* Un número nunca se separa de su unidad. */
 .wf-ms {
+  flex: none;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wf-dash {
@@ -231,7 +245,7 @@
 
 @media (max-width: 760px) {
   :host {
-    --wf-value: 7rem;
+    --wf-value: 10.5rem;
   }
 
   .wf-axis {

@@ -16,7 +16,7 @@ import {
 import { ApiService } from '../services/api.service';
 import { SseStreamService } from '../services/sse-stream.service';
 import { CLOCK } from '../utils/clock';
-import { formatDuration } from '../utils/formatters';
+import { formatSeconds } from '../utils/formatters';
 
 export interface PromptPreset {
   label: string;
@@ -532,7 +532,7 @@ export class WorkbenchStore {
         this.#totalDurationMs.set(result.totalDurationMs);
         this.#runStatus.set(result.status);
         if (result.status === 'COMPLETED') {
-          this.announce(`Ejecución completada en ${formatDuration(result.totalDurationMs)}.`);
+          this.announce(`Ejecución completada en ${formatSeconds(result.totalDurationMs)}.`);
         } else if (result.errorMessage) {
           this.#errorMessage.set(result.errorMessage);
         }

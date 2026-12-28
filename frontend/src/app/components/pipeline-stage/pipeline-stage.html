@@ -21,7 +21,8 @@
           >
         }
         @if (nowMs() !== null) {
-          <span class="now-label tabular" [style.left.%]="percentOf(nowMs()!, d)">ahora {{ formatDuration(nowMs()) }}</span>
+          <!-- Solo la palabra: el tiempo transcurrido se lee una vez, en la columna de valor de la fila. -->
+          <span class="now-label" [style.left.%]="percentOf(nowMs()!, d)">ahora</span>
         }
       </div>
     }
@@ -96,12 +97,13 @@
                 }
               }
               @if (row.layout.barMs !== null) {
-                <span class="wf-ms tabular">{{ formatDuration(row.layout.barMs) }}</span>
+                <!-- En curso, el texto de la barra ya dice el transcurrido: se oculta acá para leerlo una sola vez. -->
+                <span class="wf-ms tabular" [attr.aria-hidden]="row.layout.live ? 'true' : null">{{ formatSeconds(row.layout.barMs) }}</span>
               } @else if (row.step.status === 'PENDING') {
                 <span class="wf-dash" aria-hidden="true">–</span>
               }
               @if (row.median.medianMs !== null) {
-                <small class="wf-median tabular" aria-hidden="true">mediana {{ formatDuration(row.median.medianMs) }}</small>
+                <small class="wf-median tabular" aria-hidden="true">mediana {{ formatSeconds(row.median.medianMs) }}</small>
               }
             </span>
           </button>

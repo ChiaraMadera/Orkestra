@@ -253,11 +253,11 @@ describe('Decluttered console (S6)', () => {
 
       const generate = row('Generar código');
       // Median of 8102 and 30000.
-      expect(generate.querySelector('.wf-track')?.getAttribute('title')).toBe('mediana 19.05 s de 2 corridas anteriores');
+      expect(generate.querySelector('.wf-track')?.getAttribute('title')).toBe('mediana 19.1 s de 2 corridas anteriores');
       const median = generate.querySelector('.wf-median')!;
       expect(median.getAttribute('aria-hidden')).toBe('true');
-      expect(text(median)).toBe('mediana 19.05 s');
-      expect(text(generate.querySelector('.wf-track .visually-hidden'))).toContain('mediana 19.05 s de 2 corridas anteriores');
+      expect(text(median)).toBe('mediana 19.1 s');
+      expect(text(generate.querySelector('.wf-track .visually-hidden'))).toContain('mediana 19.1 s de 2 corridas anteriores');
     });
 
     it('shows the status word and icon only for running, failed and cancelled stages', async () => {
@@ -279,9 +279,9 @@ describe('Decluttered console (S6)', () => {
       const done = row('Generar código');
       expect(done.querySelector('.wf-status')).toBeNull();
       expect(done.querySelector('svg')).toBeNull();
-      expect(text(done.querySelector('.wf-ms'))).toBe('1.20 s');
+      expect(text(done.querySelector('.wf-ms'))).toBe('1.2 s');
       // Besides the duration, only the hover/focus median is drawn in the value column.
-      expect(visibleText(done.querySelector('.wf-value')).replace(text(done.querySelector('.wf-median')), '')).toBe('1.20 s');
+      expect(visibleText(done.querySelector('.wf-value')).replace(text(done.querySelector('.wf-median')), '')).toBe('1.2 s');
       expect(text(done)).toContain('Completado');
 
       await send('step_started', { stepIndex: 1, displayName: 'Code review', model: 'llama3.2:3b' });
