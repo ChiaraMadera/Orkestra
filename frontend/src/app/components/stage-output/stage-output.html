@@ -49,12 +49,21 @@
     <figcaption [id]="'caption-' + step().stepId" class="visually-hidden">
       Salida generada por {{ step().displayName }}
     </figcaption>
-    <pre
-      class="code-output"
-      role="region"
-      [attr.aria-labelledby]="'caption-' + step().stepId"
-      tabindex="0"
-    ><code>{{ step().output }}</code>@if (step().status === 'RUNNING') {<span class="stream-cursor" aria-hidden="true"></span>}</pre>
+    @if (kind() === 'text') {
+      <div
+        class="text-output"
+        role="region"
+        [attr.aria-labelledby]="'caption-' + step().stepId"
+        tabindex="0"
+      >{{ step().output }}@if (step().status === 'RUNNING') {<span class="stream-cursor" aria-hidden="true"></span>}</div>
+    } @else {
+      <pre
+        class="code-output"
+        role="region"
+        [attr.aria-labelledby]="'caption-' + step().stepId"
+        tabindex="0"
+      ><code>{{ step().output }}</code>@if (step().status === 'RUNNING') {<span class="stream-cursor" aria-hidden="true"></span>}</pre>
+    }
   </figure>
 } @else if (step().status === 'RUNNING') {
   <div class="stream-waiting">

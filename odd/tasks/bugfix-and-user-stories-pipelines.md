@@ -14,10 +14,11 @@ Branch: `feat/bugfix-and-user-stories-pipelines` (stacked on `feat/redesign-inst
 ## Tasks
 
 - [x] **T1** (`S1`, `S2`) — route: `gentle-ai-worker` — Backend: 4 new agents + prompts, 2 pipeline definitions, registry and API tests, README. Risk: none (additive) | Commit: see L3
-- [ ] **T2** (`S3`, `S4`) — route: `gentle-ai-worker` — Frontend: per-pipeline placeholder and examples, readable text output, tests. Risk: none | Commit: —
+- [x] **T2** (`S3`, `S4`) — route: `gentle-ai-worker` — Frontend: per-pipeline placeholder and examples, readable text output, tests. Risk: none | Commit: see L4
 
 ## Log
 
 - **L1:** User requests verbatim: "que otros pipelines se podrian hacer?", then "yo agregaria dos pipelines mas el BugFix y que te parece historias de usuario?", then the choice "Los dos pipelines".
 - **L2:** The parent checked the engine: each step receives `PipelineContext(originalInput, previousOutput, stepResults)` via `inputMapper` (`AgentPipelineExecutor.java:88`), so the fix step can see both the original code plus stack trace and the diagnosis. T1 and T2 run in parallel on disjoint surfaces. The ids are fixed in S1/S2 so the frontend can key on them.
 - **L3:** T1: 4 agents (Spanish prompts with fixed sections and length caps; Gherkin uses `# language: es`) and the 2 pipelines. Backend 66/66 green. The prompts are untested against the real model.
+- **L4:** T2: per-target presets and placeholder (`core/utils/presets.ts`); text output for bug-diagnoser, story-writer and gherkin-writer (`core/utils/output-kind.ts`). Frontend 85/85 green, and the agent ids match T1. Feature closed; the prompts are pending a real-model trial by the user.

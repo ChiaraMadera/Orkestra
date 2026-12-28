@@ -32,17 +32,17 @@
   name="prompt"
   rows="4"
   required
-  placeholder="Describí la clase, función o requerimiento a generar..."
+  [placeholder]="store.promptPlaceholder()"
   [ngModel]="store.promptInput()"
   (ngModelChange)="store.setPrompt($event)"
   (keydown)="onTextareaKeydown($event)"
   [disabled]="store.isRunning()"
 ></textarea>
 
-@if (!store.isRunning() && store.mode() === 'pipeline') {
+@if (!store.isRunning() && store.presets().length > 0) {
   <h3 id="presets-heading" class="section-label presets-heading">Ejemplos</h3>
   <ul class="preset-list" aria-labelledby="presets-heading">
-    @for (preset of store.presets; track preset.label) {
+    @for (preset of store.presets(); track preset.label) {
       <li>
         <button type="button" class="preset-item" (click)="store.applyPreset(preset)">
           {{ preset.label }}

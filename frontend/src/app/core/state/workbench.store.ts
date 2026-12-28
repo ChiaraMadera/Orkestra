@@ -19,28 +19,12 @@ import { CLOCK } from '../utils/clock';
 import { formatSeconds } from '../utils/formatters';
 import { targetName } from '../utils/target-name';
 
-export interface PromptPreset {
-  label: string;
-  prompt: string;
-}
+import { CODE_PRESETS, PromptPreset, presetsFor, targetKey } from '../utils/presets';
 
-export const PROMPT_PRESETS: readonly PromptPreset[] = [
-  {
-    label: 'Clase Money inmutable',
-    prompt:
-      'Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.',
-  },
-  {
-    label: 'Validador de CUIT',
-    prompt:
-      'Implementa una clase Java CuitValidator que valide formato y dígito verificador de un CUIT argentino.',
-  },
-  {
-    label: 'RateLimiter en memoria',
-    prompt:
-      'Implementa un RateLimiter thread-safe en Java usando ventana fija por clave con límite configurable por minuto.',
-  },
-];
+export type { PromptPreset } from '../utils/presets';
+
+/** Examples of the code pipeline (kept for compatibility; per-target presets live in `utils/presets`). */
+export const PROMPT_PRESETS: readonly PromptPreset[] = CODE_PRESETS;
 
 const CATALOG_ERROR =
   'No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
@@ -60,8 +44,6 @@ export class WorkbenchStore {
   private readonly sse = inject(SseStreamService);
   private readonly titleService = inject(Title);
   private readonly clock = inject(CLOCK);
-
-  readonly presets = PROMPT_PRESETS;
 
   readonly #mode = signal<WorkbenchMode>('pipeline');
   readonly #agents = signal<AgentDto[]>([]);
@@ -173,6 +155,20 @@ export class WorkbenchStore {
   readonly selectedAgent = computed(
     () => this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
   );
+
+  /** Composer copy (placeholder and examples) of the selected pipeline or agent. */
+  readonly #targetPresets = computed(() =>
+    presetsFor(
+      targetKey(
+        this.mode(),
+        this.mode() === 'pipeline' ? this.selectedPipelineId() : this.selectedAgentId(),
+      ),
+    ),
+  );
+  /** Quick examples of the selected target; empty when it has none. */
+  readonly presets = computed(() => this.#targetPresets().presets);
+  /** Prompt placeholder of the selected target. */
+  readonly promptPlaceholder = computed(() => this.#targetPresets().placeholder);
 
   readonly completedStepsCount = computed(
     () => this.steps().filter((s) => s.status === 'COMPLETED').length,
