@@ -159,7 +159,7 @@ describe('Workbench instrument console', () => {
     await render();
     expect(root.querySelector('.run-summary')).toBeNull();
 
-    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] li button')!;
+    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(OLD_RUN_DETAIL);

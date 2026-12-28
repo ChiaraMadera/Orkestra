@@ -12,6 +12,15 @@ export function formatDuration(ms: number | null): string {
   return `${(ms / 1000).toFixed(2)} s`;
 }
 
+/**
+ * Milliseconds with digit grouping and unit, as in the history table: `8102` → `"8 102 ms"`
+ * (grouped with a narrow no-break space).
+ */
+export function formatMs(ms: number): string {
+  const grouped = String(Math.round(ms)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+  return `${grouped} ms`;
+}
+
 export function formatTimestamp(iso: string): string {
   try {
     return new Intl.DateTimeFormat('es-AR', {
@@ -23,6 +32,26 @@ export function formatTimestamp(iso: string): string {
   } catch {
     return '';
   }
+}
+
+/**
+ * Compact absolute date for tables: the time (`"18:41"`) for a run of the same local day as `now`,
+ * otherwise the day and month (`"13 may"`). The full timestamp belongs in a `title`/`datetime`.
+ */
+export function formatShortDate(iso: string, now: number): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const today = new Date(now);
+  const sameDay =
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDate() === today.getDate();
+  const options: Intl.DateTimeFormatOptions = sameDay
+    ? { hour: '2-digit', minute: '2-digit' }
+    : { day: '2-digit', month: 'short' };
+  return new Intl.DateTimeFormat('es-AR', options).format(date);
 }
 
 export function lineCount(text: string): number {

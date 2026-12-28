@@ -280,7 +280,7 @@ describe('Workbench latency waterfall', () => {
 
   it('shows a saved run in the waterfall and selects a stage to show its output in the bottom panel', async () => {
     await render([SAVED_SUMMARY, ...HISTORY]);
-    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] li button')!;
+    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(SAVED_DETAIL);

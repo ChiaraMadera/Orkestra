@@ -1,63 +1,163 @@
-<div class="panel-header">
-  <div class="panel-title-group">
-    <h2>Historial</h2>
-    <span class="count-badge tabular">{{ store.runs().length }}</span>
-  </div>
-  <button
-    type="button"
-    class="ghost-btn"
-    (click)="store.refreshHistory()"
-    [disabled]="store.loadingHistory()"
-    aria-label="Actualizar historial de ejecuciones"
-  >
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M16 10a6 6 0 1 1-1.5-4M16 4v3h-3" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-    <span>Actualizar</span>
-  </button>
+<div class="panel-h">
+  <h2 id="history-heading">Historial</h2>
+  <span class="panel-meta">
+    @if (store.runs().length > 0) {
+      <span class="run-count tabular">{{ runCountLabel() }}</span>
+    }
+    <button
+      type="button"
+      class="ghost-btn"
+      (click)="store.refreshHistory()"
+      [disabled]="store.loadingHistory()"
+      aria-label="Actualizar historial de ejecuciones"
+    >
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M16 10a6 6 0 1 1-1.5-4M16 4v3h-3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Actualizar</span>
+    </button>
+  </span>
 </div>
 
 @if (store.viewingHistoryRun()) {
-  <button type="button" class="new-run-btn" (click)="store.startNewRun()">
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-      <path d="M10 4.5v11M4.5 10h11" stroke-linecap="round" />
-    </svg>
-    <span>Nueva ejecución</span>
-  </button>
+  <div class="new-run-bar">
+    <button type="button" class="new-run-btn" (click)="store.startNewRun()">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M10 4.5v11M4.5 10h11" stroke-linecap="round" />
+      </svg>
+      <span>Nueva ejecución</span>
+    </button>
+  </div>
 }
 
-@if (store.runs().length === 0) {
-  <div class="empty-history">
-    <p class="empty-title">Sin corridas guardadas</p>
-    <p class="empty-note">
+@if (store.runs().length > 0) {
+  @if (store.historyError()) {
+    <p class="history-note">
+      <svg class="note-icon" aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
+      No se pudo actualizar el historial; se muestra la última lista cargada.
+    </p>
+  }
+  <p class="scroll-hint" id="history-scroll-hint" [class.shown]="overflowing()">
+    La tabla se desplaza horizontalmente: etapas, total y fecha a la derecha.
+  </p>
+  <div
+    #scroller
+    class="table-scroll"
+    role="region"
+    tabindex="0"
+    aria-labelledby="history-heading"
+    aria-describedby="history-scroll-hint"
+  >
+    <table>
+      <caption class="visually-hidden">
+        Corridas guardadas: objetivo y modelo, estado, duración de cada etapa en milisegundos, total y fecha.
+        Cada fila abre la corrida.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Objetivo · modelo</th>
+          <th scope="col">Estado</th>
+          @for (col of stageColumns(); track col) {
+            <th scope="col" class="num">Etapa {{ col + 1 }}</th>
+          }
+          <th scope="col" class="num">Total</th>
+          <th scope="col" class="num">Fecha</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.run.id) {
+          <tr
+            [class.selected]="store.activeRunId() === row.run.id"
+            [class.locked]="store.isRunning()"
+            (click)="openFromRow($event, row.run.id)"
+          >
+            <th scope="row">
+              <button
+                type="button"
+                class="row-open"
+                [disabled]="store.isRunning()"
+                [attr.aria-current]="store.activeRunId() === row.run.id ? 'true' : null"
+                (click)="store.openHistoryRun(row.run.id)"
+              >
+                <span class="t1">{{ row.run.pipelineName }}</span>&ngsp;<span class="sub">{{ row.run.model }}</span>
+              </button>
+            </th>
+            <td>
+              <span class="st" [attr.data-status]="row.run.status">
+                @switch (row.run.status) {
+                  @case ('COMPLETED') {
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+                  }
+                  @case ('FAILED') {
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
+                  }
+                  @default {
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="currentColor" /></svg>
+                  }
+                }
+                <span>{{ statusLabel(row.run.status) }}</span>
+              </span>
+            </td>
+            @for (step of row.stages; track $index) {
+              <td class="num">
+                @if (step) {
+                  <span class="t1" [title]="stageNote(step)">{{ formatMs(step.durationMs) }}</span>&ngsp;@if (step.status === 'COMPLETED') {
+                    <span class="visually-hidden">{{ step.displayName }}</span>
+                  } @else {
+                    <span class="sub" [attr.data-status]="step.status"><span class="visually-hidden">{{ step.displayName + ' · ' }}</span>{{ statusLabel(step.status) }}</span>
+                  }
+                } @else {
+                  <span class="na" aria-hidden="true" title="No disponible">—</span>&ngsp;<span class="visually-hidden">No disponible</span>
+                }
+              </td>
+            }
+            <td class="num">
+              <span class="t1">{{ formatMs(row.run.totalDurationMs) }}</span>
+              @if (row.run.totalDurationMs >= 1000) {
+                &ngsp;<span class="sub">{{ formatDuration(row.run.totalDurationMs) }}</span>
+              }
+            </td>
+            <td class="num">
+              @if (row.run.createdAt) {
+                <time class="t1" [attr.datetime]="row.run.createdAt" [title]="formatTimestamp(row.run.createdAt)">{{
+                  shortDate(row.run.createdAt)
+                }}</time>
+              } @else {
+                <span class="na" aria-hidden="true" title="No disponible">—</span>&ngsp;<span class="visually-hidden">No disponible</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (store.historyError()) {
+  <div class="history-state" data-state="error">
+    <p class="state-title">
+      <svg class="note-icon" aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
+      No se pudo cargar el historial
+    </p>
+    <p class="state-note">La API de corridas no respondió. Verificá que el backend esté corriendo y reintentá.</p>
+    <button
+      type="button"
+      class="ghost-btn"
+      aria-label="Reintentar carga del historial"
+      [disabled]="store.loadingHistory()"
+      [attr.aria-busy]="store.loadingHistory() ? 'true' : null"
+      (click)="store.refreshHistory()"
+    >
+      Reintentar
+    </button>
+  </div>
+} @else if (store.loadingHistory() || !store.historyLoaded()) {
+  <div class="history-state" data-state="loading">
+    <p class="state-title">Cargando historial…</p>
+  </div>
+} @else {
+  <div class="history-state" data-state="empty">
+    <p class="state-title">Sin corridas guardadas</p>
+    <p class="state-note">
       Elegí un ejemplo en el editor y ejecutá el pipeline para registrar cada etapa con su duración y modelo.
     </p>
   </div>
-} @else {
-  <ul class="history-list">
-    @for (run of store.runs(); track run.id) {
-      <li>
-        <button
-          type="button"
-          class="history-item"
-          [class.selected]="store.activeRunId() === run.id"
-          [disabled]="store.isRunning()"
-          (click)="store.openHistoryRun(run.id)"
-        >
-          <span class="history-row-top">
-            <span class="status-dot" [attr.data-status]="run.status" aria-hidden="true"></span>
-            <span class="history-title">{{ run.pipelineName }}</span>
-          </span>
-          <span class="history-meta">
-            <span class="meta-chip">{{ statusLabel(run.status) }}</span>
-            <span class="tabular">{{ formatDuration(run.totalDurationMs) }}</span>
-            <span class="meta-model">{{ run.model }}</span>
-          </span>
-          @if (run.createdAt) {
-            <span class="history-time tabular">{{ formatTimestamp(run.createdAt) }}</span>
-          }
-        </button>
-      </li>
-    }
-  </ul>
 }

@@ -175,7 +175,7 @@ describe('Workbench behavior', () => {
 
   function historyEntries(): HTMLButtonElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('li button')) : [];
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
   }
 
   async function typePrompt(value: string): Promise<void> {
@@ -367,7 +367,7 @@ describe('Workbench behavior', () => {
 
   it('refreshes the history after run_saved and opens the saved run detail', async () => {
     await render();
-    expect(historyEntries().map(text)).toEqual([expect.stringContaining('Corrida anterior')]);
+    expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Corrida anterior')]);
 
     await startRun();
     await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -384,12 +384,12 @@ describe('Workbench behavior', () => {
 
     const entries = historyEntries();
     expect(entries).toHaveLength(2);
-    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
-    expect(text(entries[0])).toContain('Completado');
-    expect(text(entries[0])).toContain('2.50 s');
-    expect(text(entries[0])).toContain('llama3.2:3b');
-    expect(text(entries[1])).toContain('Corrida anterior');
-    expect(text(entries[1])).toContain('Error');
+    expect(text(entries[0].closest('tr'))).toContain('Pipeline de Desarrollo');
+    expect(text(entries[0].closest('tr'))).toContain('Completado');
+    expect(text(entries[0].closest('tr'))).toContain('2.50 s');
+    expect(text(entries[0].closest('tr'))).toContain('llama3.2:3b');
+    expect(text(entries[1].closest('tr'))).toContain('Corrida anterior');
+    expect(text(entries[1].closest('tr'))).toContain('Error');
 
     // Open the older saved run from the list.
     await clickAndSettle(entries[1]);

@@ -30,8 +30,11 @@
 .console-bottom {
   grid-area: bottom;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 620px;
+  /* 680px (el artboard usa 620) para que la tabla con una columna por etapa entre sin desplazarse a 1440. */
+  grid-template-columns: minmax(0, 1fr) 680px;
   align-items: start;
+  /* Apilada (pantallas angostas), las filas no se estiran para llenar el alto restante. */
+  align-content: start;
   border-top: 1px solid var(--border-strong);
   min-height: 0;
   min-width: 0;

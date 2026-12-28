@@ -18,7 +18,7 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 - [x] **T2** (`S3`, `S4`) — route: `gentle-ai-worker` — Store read-only API, abort on destroy, catalog retry (logic + minimal UI hook), tests. Risk: none | Commit: `9d07a7a` + follow-up (L6)
 - [x] **T3** (`S1`, `S5`) — route: `gentle-ai-worker` — Shell, layout grid, topbar/composer/header per design 03, contrast fixes. Risk: none | Commit: `4110704`
 - [x] **T4** (`S1`, `S2`) — route: `gentle-ai-worker` — Latency waterfall (stages vs. median of previous runs, "ahora" marker) and stage output as a secondary panel. Risk: none | Commit: —
-- [ ] **T5** (`S1`, `S2`) — route: `gentle-ai-worker` — History as a table with per-stage ms breakdown, narrow-screen scroll. Risk: none | Commit: —
+- [x] **T5** (`S1`, `S2`) — route: `gentle-ai-worker` — History as a table with per-stage ms breakdown, narrow-screen scroll. Risk: none | Commit: —
 
 ## Log
 
@@ -29,3 +29,4 @@ Branch: `feat/redesign-instrument-console` (from `main` @ `ecf3374`) | Runners: 
 - **L5:** T1 follow-up: the step summaries now come from one parameter-free join query (still 2 SELECTs, constant size), the ordering test is deterministic, and the verifier regression tests are added. Backend 61/61 green.
 - **L6:** T2 follow-up: a successful catalog retry also refreshes the history, and a failed history refresh keeps the current list. 24/24 green. Open for T5: when the first history load fails, it shows "Sin corridas guardadas" instead of an error state.
 - **L7:** T4: a latency waterfall (rows as buttons, "ahora" marker, median ghost bars from previous COMPLETED steps, no invented numbers) and an output panel next to the history. 48/48 green, rendered against a mock API. The unused stage-rail component is removed. Not done from the artboard: numbered stage buttons, the median tick line, the Transcurrido/Etapa/Mediana summary row.
+- **L8:** T5: the history is a semantic table (caption, scope headers, ms per stage position, "—" plus "No disponible" for missing values, status as icon plus word), with loading, empty and error states plus a retry, and a labelled scroll region with a hint on narrow screens. Light tokens: accent #9c5a0b (4.96:1), accent-hover #7f4708, text-muted #636a77 (4.99:1). This closes the L4 and L6 items. 54/54 green, rendered at 1440, 1100 and 600 px. Pending: sync `design/system.md` with the new light tokens.

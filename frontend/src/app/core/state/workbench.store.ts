@@ -86,6 +86,8 @@ export class WorkbenchStore {
 
   readonly #runs = signal<RunSummaryDto[]>([]);
   readonly #loadingHistory = signal<boolean>(false);
+  readonly #historyLoaded = signal<boolean>(false);
+  readonly #historyError = signal<boolean>(false);
   readonly #viewingHistoryRun = signal<RunDetailDto | null>(null);
 
   readonly #catalogError = signal<string | null>(null);
@@ -115,6 +117,10 @@ export class WorkbenchStore {
 
   readonly runs = this.#runs.asReadonly();
   readonly loadingHistory = this.#loadingHistory.asReadonly();
+  /** `true` once a history load has succeeded at least once. */
+  readonly historyLoaded = this.#historyLoaded.asReadonly();
+  /** `true` when the latest history load failed (the last loaded list, if any, is kept). */
+  readonly historyError = this.#historyError.asReadonly();
   readonly viewingHistoryRun = this.#viewingHistoryRun.asReadonly();
 
   /** Run/action error, falling back to the catalog load error while the catalog is unavailable. */
@@ -259,10 +265,15 @@ export class WorkbenchStore {
       const history = await firstValueFrom(this.api.listRuns());
       if (!this.#destroyed) {
         this.#runs.set(history);
+        this.#historyLoaded.set(true);
+        this.#historyError.set(false);
       }
     } catch {
-      // Keeps the last loaded list instead of replacing it with an empty one; the connectivity
-      // error is reported by the main banner when it applies.
+      // Keeps the last loaded list instead of replacing it with an empty one; the history panel
+      // shows the failure (an error state with retry, or a note above the kept list).
+      if (!this.#destroyed) {
+        this.#historyError.set(true);
+      }
     } finally {
       if (!this.#destroyed) {
         this.#loadingHistory.set(false);

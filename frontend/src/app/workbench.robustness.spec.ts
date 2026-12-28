@@ -135,7 +135,7 @@ describe('Workbench robustness', () => {
 
   function historyEntries(): HTMLButtonElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('li button')) : [];
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
   }
 
   async function typePrompt(value: string): Promise<void> {
