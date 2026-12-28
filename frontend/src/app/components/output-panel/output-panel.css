@@ -1,0 +1,48 @@
+/* Panel secundario de salida, a la izquierda del historial en la franja inferior. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.panel-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-h h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outputs-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.output-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1180px) {
+  :host {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-strong);
+  }
+}
+
+@media (max-width: 900px) {
+  .panel-h {
+    padding-inline: var(--space-4);
+  }
+}

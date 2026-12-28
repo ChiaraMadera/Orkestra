@@ -48,7 +48,11 @@ describe('App', () => {
     expect(fixture.componentInstance.theme.scheme()).toBe('dark');
     expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
-    expect(compiled.querySelectorAll('.rail-node').length).toBe(3);
+    expect(compiled.querySelectorAll('.wf-row').length).toBe(3);
+    // S6: idle, the output panel is hidden; selecting a stage shows its output.
+    expect(compiled.querySelectorAll('.output-panel').length).toBe(0);
+    compiled.querySelector<HTMLButtonElement>('.wf-row')!.click();
+    fixture.detectChanges();
     expect(compiled.querySelectorAll('.output-panel').length).toBe(1);
 
     // Aplicar un ejemplo rápido carga el prompt automáticamente

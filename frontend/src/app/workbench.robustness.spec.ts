@@ -1,0 +1,314 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { isSignal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SseServerStub } from '../testing/sse-server-stub';
+import { App } from './app';
+import { WorkbenchStore } from './core/state/workbench.store';
+
+/**
+ * Robustness guards for the redesign (S3, S4): the store exposes read-only state, an in-flight
+ * stream is aborted when the workbench is destroyed, and a catalog load failure can be retried.
+ * Same harness as workbench.behavior.spec.ts: DOM-driven, `fetch` (SSE) and HttpClient mocked.
+ */
+
+const PIPELINES = [
+  {
+    id: 'code-dev-pipeline',
+    displayName: 'Pipeline de Desarrollo',
+    description: 'Código -> Review',
+    steps: [
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
+    ],
+  },
+];
+const AGENTS = [
+  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
+];
+const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
+const OLD_RUN = {
+  id: 'run-1',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Corrida anterior',
+  model: 'qwen2.5:7b',
+  status: 'FAILED',
+  totalDurationMs: 800,
+  stepCount: 2,
+  createdAt: '2026-01-10T12:00:00Z',
+};
+const NEW_RUN = {
+  id: 'run-42',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Pipeline de Desarrollo',
+  model: 'llama3.2:3b',
+  status: 'COMPLETED',
+  totalDurationMs: 2500,
+  stepCount: 2,
+  createdAt: '2026-01-11T12:00:00Z',
+};
+const PROMPT = 'Crea un record Money inmutable';
+const CATALOG_ERROR =
+  'Error: No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
+const RETRY = 'Reintentar carga del catálogo';
+
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+describe('Workbench robustness', () => {
+  let http: HttpTestingController;
+  let server: SseServerStub;
+  let fixture: ComponentFixture<App>;
+  let root: HTMLElement;
+
+  beforeEach(async () => {
+    server = new SseServerStub();
+    vi.stubGlobal('fetch', server.fetch);
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await wait();
+      fixture.detectChanges();
+    }
+  }
+
+  function create(): void {
+    fixture = TestBed.createComponent(App);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  }
+
+  async function flushCatalog(): Promise<void> {
+    http.expectOne('/api/pipelines').flush(PIPELINES);
+    http.expectOne('/api/agents').flush(AGENTS);
+    http.expectOne('/api/models').flush(MODELS);
+    await settle();
+  }
+
+  async function failCatalog(): Promise<void> {
+    http
+      .expectOne('/api/pipelines')
+      .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne('/api/agents').flush(AGENTS);
+    http.expectOne('/api/models').flush(MODELS);
+    await settle();
+  }
+
+  async function render(): Promise<void> {
+    create();
+    await flushCatalog();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+  }
+
+  const store = () => fixture.debugElement.injector.get(WorkbenchStore);
+
+  function button(name: string): HTMLButtonElement | null {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
+  }
+
+  function byLabel<T extends HTMLElement>(label: string): T {
+    const labelEl = Array.from(root.querySelectorAll('label')).find((l) => text(l) === label);
+    const control = labelEl ? root.querySelector<T>(`#${labelEl.htmlFor}`) : null;
+    if (!control) {
+      throw new Error(`No control labelled "${label}"`);
+    }
+    return control;
+  }
+
+  const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
+  const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
+
+  function historyEntries(): HTMLButtonElement[] {
+    const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
+  }
+
+  async function typePrompt(value: string): Promise<void> {
+    const textarea = prompt();
+    textarea.value = value;
+    textarea.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  async function clickAndSettle(el: HTMLElement | null): Promise<void> {
+    if (!el) {
+      throw new Error('Element to click not found');
+    }
+    el.click();
+    await settle();
+  }
+
+  // ---- S3: read-only store state ----
+
+  it('exposes every store signal as read-only state', async () => {
+    await render();
+    const s = store();
+    const signalKeys = Object.keys(s).filter((key) => isSignal((s as unknown as Record<string, unknown>)[key]));
+
+    expect(signalKeys).toEqual(expect.arrayContaining(['mode', 'promptInput', 'selectedModel', 'errorMessage']));
+    const writable = signalKeys.filter((key) => {
+      const value = (s as unknown as Record<string, Record<string, unknown>>)[key];
+      return typeof value['set'] === 'function' || typeof value['update'] === 'function';
+    });
+    expect(writable).toEqual([]);
+  });
+
+  it('keeps the prompt and the model picker driving the run request through store methods', async () => {
+    await render();
+    await typePrompt(PROMPT);
+    const model = byLabel<HTMLSelectElement>('Modelo');
+    model.value = 'qwen2.5:7b';
+    model.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(store().promptInput()).toBe(PROMPT);
+    expect(store().selectedModel()).toBe('qwen2.5:7b');
+
+    await clickAndSettle(button('Ejecutar pipeline'));
+    expect(JSON.parse(String(server.lastCall.init.body))).toEqual({ input: PROMPT, model: 'qwen2.5:7b' });
+    server.close();
+    await settle();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+  });
+
+  // ---- S4a: abort on destroy ----
+
+  it('aborts the in-flight stream when the workbench is destroyed and writes no state afterwards', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    await render();
+    await typePrompt(PROMPT);
+    await clickAndSettle(button('Ejecutar pipeline'));
+    server.send('step_started', {
+      stepIndex: 0,
+      stepId: 'generate-code',
+      displayName: 'Generar código',
+      model: 'llama3.2:3b',
+    });
+    await settle();
+    await wait(60);
+    const signal = server.lastSignal;
+    const s = store();
+    expect(signal.aborted).toBe(false);
+    const before = {
+      isRunning: s.isRunning(),
+      runStatus: s.runStatus(),
+      steps: s.steps(),
+      errorMessage: s.errorMessage(),
+      announcement: s.announcement(),
+    };
+    expect(before.isRunning).toBe(true);
+
+    fixture.destroy();
+    await wait();
+    await wait(60);
+
+    expect(signal.aborted).toBe(true);
+    expect({
+      isRunning: s.isRunning(),
+      runStatus: s.runStatus(),
+      steps: s.steps(),
+      errorMessage: s.errorMessage(),
+      announcement: s.announcement(),
+    }).toEqual(before);
+    // No history refresh is requested after destroy (http.verify in afterEach also guards this).
+    http.expectNone('/api/runs');
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  // ---- S4b: catalog retry ----
+
+  it('offers a retry when the catalog fails and clears the alert and enables Run on success', async () => {
+    create();
+    await failCatalog();
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual([CATALOG_ERROR]);
+    const retry = button(RETRY);
+    expect(retry).not.toBeNull();
+    expect(retry?.type).toBe('button');
+    expect(retry?.disabled).toBe(false);
+    expect(text(retry)).toBe('Reintentar');
+    await typePrompt(PROMPT);
+    expect(button('Ejecutar pipeline')?.disabled).toBe(true);
+
+    // First retry fails again: the alert and the retry action stay.
+    await clickAndSettle(retry);
+    expect(button(RETRY)?.disabled).toBe(true);
+    await failCatalog();
+    expect(alerts()).toEqual([CATALOG_ERROR]);
+    expect(button(RETRY)?.disabled).toBe(false);
+    expect(button('Ejecutar pipeline')?.disabled).toBe(true);
+
+    // Second retry succeeds: alert and retry disappear, the pipeline loads and Run is available.
+    await clickAndSettle(button(RETRY));
+    await flushCatalog();
+
+    expect(alerts()).toEqual([]);
+    expect(button(RETRY)).toBeNull();
+    expect(byLabel<HTMLSelectElement>('Pipeline').options).toHaveLength(1);
+    expect(prompt().value).toBe(PROMPT);
+    expect(button('Ejecutar pipeline')?.disabled).toBe(false);
+    expect(server.calls).toHaveLength(0);
+
+    // A successful retry also refreshes the history.
+    http.expectOne('/api/runs').flush([OLD_RUN]);
+    await settle();
+    expect(historyEntries()).toHaveLength(1);
+  });
+
+  it('loads the persisted history after a successful retry when catalog and runs failed at startup', async () => {
+    create();
+    await failCatalog();
+    http
+      .expectOne('/api/runs')
+      .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(alerts()).toEqual([CATALOG_ERROR]);
+    expect(historyEntries()).toEqual([]);
+
+    await clickAndSettle(button(RETRY));
+    await flushCatalog();
+    http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+    await settle();
+
+    expect(alerts()).toEqual([]);
+    expect(button(RETRY)).toBeNull();
+    const entries = historyEntries();
+    expect(entries).toHaveLength(2);
+    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
+    expect(text(entries[1])).toContain('qwen2.5:7b');
+    expect(entries.every((b) => !b.disabled)).toBe(true);
+  });
+
+  it('keeps the loaded history when a later history refresh fails', async () => {
+    await render();
+    expect(historyEntries()).toHaveLength(1);
+
+    await clickAndSettle(button('Actualizar historial de ejecuciones'));
+    http
+      .expectOne('/api/runs')
+      .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(historyEntries()).toHaveLength(1);
+    expect(button('Actualizar historial de ejecuciones')?.disabled).toBe(false);
+  });
+});

@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { WorkbenchStore } from '../../core/state/workbench.store';
-import { formatDuration, statusLabel } from '../../core/utils/formatters';
+import { formatSeconds, statusLabel } from '../../core/utils/formatters';
 import { SavedRunBanner } from '../saved-run-banner/saved-run-banner';
 
-/** Workbench heading: title, saved-run banner or pipeline description, and the final run summary. */
+/** Workbench heading: title, saved-run banner and the final run summary. */
 @Component({
   selector: 'div[app-workbench-header]',
   imports: [SavedRunBanner],
@@ -13,6 +13,6 @@ import { SavedRunBanner } from '../saved-run-banner/saved-run-banner';
 })
 export class WorkbenchHeader {
   readonly store = inject(WorkbenchStore);
-  readonly formatDuration = formatDuration;
+  readonly formatSeconds = formatSeconds;
   readonly statusLabel = statusLabel;
 }

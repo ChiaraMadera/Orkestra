@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrida en curso — Pipeline de Desarrollo | Orkestra · Dirección 01: Terminal de trabajo</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-canvas: light-dark(#f6f5f0, #0a0c10);
+  --bg-chrome: light-dark(#eeede7, #10131a);
+  --bg-surface: light-dark(#ffffff, #141821);
+  --bg-elevated: light-dark(#f1efe9, #1b212e);
+  --bg-code: light-dark(#f4f3ee, #07090d);
+  --border-subtle: light-dark(#dfdCD3, #232936);
+  --border-strong: light-dark(#c5c0b4, #343e52);
+  --text-primary: light-dark(#14171f, #f2f4f8);
+  --text-secondary: light-dark(#4d5565, #98a2b3);
+  --text-muted: light-dark(#6b7280, #6b7688);
+  --accent: light-dark(#b4690e, #e5a93c);
+  --accent-hover: light-dark(#96550a, #f0b954);
+  --accent-tint: light-dark(rgba(180, 105, 14, 0.1), rgba(229, 169, 60, 0.12));
+  --accent-ink: light-dark(#ffffff, #0a0c10);
+  --status-run: light-dark(#1d4ed8, #60a5fa);
+  --status-ok: light-dark(#15803d, #34d399);
+  --status-err: light-dark(#b91c1c, #f87171);
+  --status-warn: light-dark(#a16207, #fbbf24);
+  --scroll-track: light-dark(#e7e5de, #10131a);
+  --scroll-thumb: light-dark(#9ca3af, #364054);
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 6px;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+:root[data-scheme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg-canvas); color: var(--text-primary);
+  font: 13px/1.45 var(--font-sans);
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 372px;
+  grid-template-rows: 40px minmax(0, 1fr) 28px;
+  grid-template-areas: "top top top" "nav main side" "bar bar bar";
+  overflow: hidden;
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+:where(a, button, input, select, textarea, pre[tabindex], [role="tab"]):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mono { font-family: var(--font-mono); }
+.tabular { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 8px; top: 8px; z-index: 9; background: var(--accent); color: var(--accent-ink); padding: 6px 10px; border-radius: var(--radius-sm); font-weight: 600; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+kbd { font: 11px var(--font-mono); color: var(--text-secondary); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; }
+svg { flex: none; }
+
+/* ---- top bar ---- */
+.top { grid-area: top; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-3); background: var(--bg-chrome); border-bottom: 1px solid var(--border-subtle); }
+.brand { display: flex; align-items: center; gap: var(--space-2); font: 600 13px var(--font-mono); }
+.crumbs { display: flex; gap: var(--space-2); color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs b { color: var(--text-primary); font-weight: 500; }
+.top-ctl { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }
+.seg { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.seg button { background: none; border: 0; padding: 0 10px; min-height: 26px; color: var(--text-secondary); }
+.seg button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); }
+.field-inline { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 26px; padding: 0 6px; font-family: var(--font-mono); font-size: 12px; }
+.lock-note { font-size: 12px; color: var(--text-secondary); }
+.tbtn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 26px; padding: 0 8px; color: var(--text-primary); }
+.tbtn:hover { background: var(--bg-elevated); }
+
+/* ---- panes ---- */
+.pane-h { display: flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 var(--space-3); border-bottom: 1px solid var(--border-subtle); font: 600 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); flex: none; }
+.pane-h h2 { font: inherit; margin: 0; }
+.pane-h .r { margin-left: auto; display: flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* nav: history */
+nav.hist { grid-area: nav; background: var(--bg-chrome); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-height: 0; }
+.filter { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); position: relative; }
+.filter input { width: 100%; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 28px; padding: 0 28px 0 8px; font-size: 12px; }
+.filter input::placeholder { color: var(--text-secondary); }
+.filter kbd { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); }
+.runs { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+.runs button { width: 100%; text-align: left; background: none; border: 0; border-left: 2px solid transparent; border-bottom: 1px solid var(--border-subtle); padding: 7px var(--space-3) 7px 10px; display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; row-gap: 1px; }
+.runs button:hover { background: var(--bg-elevated); }
+.runs button[aria-current="true"] { background: var(--accent-tint); border-left-color: var(--accent); }
+.runs .id { font: 12px var(--font-mono); color: var(--text-secondary); }
+.runs .name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.runs .t { font: 11px var(--font-mono); color: var(--text-secondary); }
+.runs .meta { grid-column: 2 / 4; display: flex; gap: 8px; font: 11.5px var(--font-mono); color: var(--text-secondary); align-items: center; }
+.st { display: inline-flex; align-items: center; gap: 4px; color: var(--text-primary); }
+.st svg { width: 10px; height: 10px; }
+.st.ok svg { color: var(--status-ok); } .st.err svg { color: var(--status-err); }
+.st.warn svg { color: var(--status-warn); } .st.run svg { color: var(--status-run); }
+.st.pend svg { color: var(--text-secondary); }
+
+/* main */
+main { grid-area: main; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.spec { border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); flex: none; }
+.spec-bar { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-3); height: 34px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; overflow: hidden; }
+.spec-bar h1 { font: 600 12px var(--font-mono); margin: 0; }
+.presets { display: flex; align-items: center; gap: 2px; font-size: 12px; color: var(--text-secondary); margin-left: auto; }
+.presets button { background: none; border: 0; padding: 2px 6px; min-height: 24px; color: var(--text-secondary); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.editor { display: grid; grid-template-columns: 40px 1fr; background: var(--bg-code); }
+.gutter { margin: 0; padding: 8px 8px 8px 0; text-align: right; color: var(--text-secondary); font: 12.5px/1.6 var(--font-mono); user-select: none; border-right: 1px solid var(--border-subtle); }
+.editor textarea { resize: none; border: 0; background: transparent; padding: 8px 12px; font: 12.5px/1.6 var(--font-mono); height: 70px; }
+.editor textarea[readonly] { color: var(--text-secondary); }
+.runbar { display: flex; align-items: center; gap: var(--space-4); padding: 6px var(--space-3); border-top: 1px solid var(--border-subtle); background: var(--bg-chrome); flex-wrap: wrap; }
+.cancel { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-surface); border: 1px solid var(--status-err); color: var(--status-err); border-radius: var(--radius-sm); min-height: 30px; padding: 0 10px; font-weight: 600; }
+.cancel:hover { background: var(--bg-elevated); }
+.run { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius-sm); min-height: 30px; padding: 0 12px; font-weight: 600; }
+.run:hover { background: var(--accent-hover); }
+.meter { display: flex; gap: 2px; }
+.meter i { width: 28px; height: 6px; background: var(--border-strong); }
+.meter i.ok { background: var(--status-ok); } .meter i.run { background: var(--status-run); }
+.meter i.warn { background: var(--status-warn); }
+.runbar .txt { font: 12px var(--font-mono); color: var(--text-secondary); }
+.runbar .txt b { color: var(--text-primary); font-weight: 500; }
+
+.tabs { display: flex; align-items: stretch; height: 34px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-chrome); flex: none; }
+[role="tab"] { display: flex; align-items: center; gap: 8px; background: none; border: 0; border-right: 1px solid var(--border-subtle); padding: 0 14px; color: var(--text-secondary); font-size: 12.5px; position: relative; }
+[role="tab"] .n { font: 11px var(--font-mono); }
+[role="tab"] .d { font: 11.5px var(--font-mono); }
+[role="tab"][aria-selected="true"] { background: var(--bg-code); color: var(--text-primary); }
+[role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); }
+[role="tab"]:hover { color: var(--text-primary); }
+.tabs .r { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-3); font: 12px var(--font-mono); color: var(--text-secondary); }
+.out { flex: 1; min-height: 0; overflow: auto; background: var(--bg-code); display: grid; grid-template-columns: 40px 1fr; align-content: start; }
+.out pre { margin: 0; padding: 8px 12px; font: 12.5px/1.6 var(--font-mono); white-space: pre; }
+.out .gutter { padding-top: 8px; }
+.k { color: var(--accent); } .s { color: var(--status-ok); } .a { color: var(--status-run); } .c { color: var(--text-secondary); font-style: italic; }
+.cursor { display: inline-block; width: 7px; height: 14px; background: var(--status-run); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* side: events + review */
+aside.side { grid-area: side; border-left: 1px solid var(--border-subtle); background: var(--bg-chrome); display: grid; grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 0; }
+.side section { display: flex; flex-direction: column; min-height: 0; }
+.side section + section { border-top: 1px solid var(--border-subtle); }
+.log { list-style: none; margin: 0; padding: 4px 0; overflow: auto; font: 11.5px/1.65 var(--font-mono); }
+.log li { display: grid; grid-template-columns: 86px 118px 1fr; padding: 0 var(--space-3); color: var(--text-secondary); }
+.log li .e { color: var(--text-primary); }
+.log li.ok .e { color: var(--status-ok); } .log li.run .e { color: var(--status-run); }
+.log li.dim { opacity: 1; }
+.issues { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.issues li { padding: 8px var(--space-3); border-bottom: 1px solid var(--border-subtle); display: grid; grid-template-columns: 54px 1fr; gap: 2px 8px; }
+.sev { font: 600 11px var(--font-mono); text-transform: uppercase; display: inline-flex; gap: 4px; align-items: center; }
+.sev.med { color: var(--status-warn); } .sev.low { color: var(--text-primary); } .sev.info { color: var(--text-secondary); }
+.issues .loc { font: 11.5px var(--font-mono); color: var(--text-secondary); }
+.issues p { grid-column: 2; margin: 0; font-size: 12.5px; }
+.issues code { font: 11.5px var(--font-mono); background: var(--bg-elevated); padding: 0 3px; border-radius: 3px; }
+
+/* status bar */
+footer.bar { grid-area: bar; display: flex; align-items: center; gap: 0; background: var(--bg-chrome); border-top: 1px solid var(--border-subtle); font: 11.5px var(--font-mono); color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.bar > span { padding: 0 var(--space-3); border-right: 1px solid var(--border-subtle); height: 100%; display: flex; align-items: center; gap: 6px; }
+.bar .state { color: var(--text-primary); font-weight: 600; }
+.bar .state svg { color: var(--status-run); width: 10px; height: 10px; }
+.bar .keys { margin-left: auto; border-right: 0; border-left: 1px solid var(--border-subtle); gap: 10px; }
+
+@media (max-width: 1180px) {
+  body { grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr) auto 28px; grid-template-areas: "top top" "nav main" "nav side" "bar bar"; }
+  aside.side { grid-template-rows: none; grid-template-columns: 1fr 1fr; max-height: 260px; border-left: 0; border-top: 1px solid var(--border-subtle); }
+  .side section + section { border-top: 0; border-left: 1px solid var(--border-subtle); }
+  .bar .keys { display: none; }
+}
+@media (max-width: 760px) {
+  body { display: block; overflow: auto; height: auto; }
+  .top { flex-wrap: wrap; height: auto; padding: 6px var(--space-3); gap: 6px var(--space-3); }
+  .crumbs { order: 3; width: 100%; }
+  .top-ctl { margin-left: 0; flex-wrap: wrap; }
+  nav.hist { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .runs { max-height: 200px; }
+  .presets { display: none; }
+  main { min-height: 70vh; }
+  .tabs { overflow-x: auto; }
+  aside.side { display: block; max-height: none; }
+  .side section + section { border-left: 0; border-top: 1px solid var(--border-subtle); }
+  footer.bar { position: sticky; bottom: 0; height: 28px; }
+  .bar .opt { display: none; }
+  button, select, .filter input { min-height: 44px; }
+  [role="tab"] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#salida">Saltar a la salida en curso</a>
+
+<header class="top">
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="2" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="14" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>
+    orkestra
+  </div>
+  <div class="crumbs" aria-label="Ubicación"><span>code-dev-pipeline</span><span aria-hidden="true">/</span><b>corrida en curso</b></div>
+  <div class="top-ctl">
+    <span class="lock-note" id="lock">Bloqueado durante la ejecución</span>
+    <div class="seg" role="group" aria-label="Modo de ejecución" aria-describedby="lock">
+      <button type="button" aria-pressed="true" disabled>Pipeline</button>
+      <button type="button" aria-pressed="false" disabled>Agente</button>
+    </div>
+    <label class="field-inline" for="model">Modelo
+      <select id="model" disabled aria-describedby="lock"><option>llama3.2:3b</option><option>qwen2.5-coder:7b</option><option>deepseek-coder-v2:16b</option></select>
+    </label>
+    <button type="button" class="tbtn" id="scheme" aria-label="Cambiar a tema claro">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2" stroke-linecap="round"/></svg><span>Claro</span>
+    </button>
+  </div>
+</header>
+
+<nav class="hist" aria-labelledby="hist-h">
+  <div class="pane-h"><h2 id="hist-h">Corridas</h2><span class="tabular">8</span>
+    <span class="r"><button type="button" class="tbtn" aria-label="Actualizar historial"><svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.5-4M16 4v3h-3" stroke-linecap="round"/></svg></button></span>
+  </div>
+  <div class="filter">
+    <label for="flt" class="vh">Filtrar corridas por modelo, estado o nombre</label>
+    <input id="flt" type="search" placeholder="Filtrar: modelo, estado…">
+    <kbd aria-hidden="true">/</kbd>
+  </div>
+  <ul class="runs">
+    <li><button type="button" aria-current="true"><span class="id">#—</span><span class="name">Pipeline de Desarrollo</span><span class="t">18:52</span><span class="meta"><span class="st run"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>En curso</span><span class="tabular">13.6 s</span><span>llama3.2:3b</span></span></button></li>
+    <li><button type="button"><span class="id">#0046</span><span class="name">Pipeline de Desarrollo</span><span class="t">18:41</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">27.83 s</span><span>llama3.2:3b</span></span></button></li>
+    <li><button type="button"><span class="id">#0045</span><span class="name">Pipeline de Desarrollo</span><span class="t">18:30</span><span class="meta"><span class="st warn"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="currentColor"/></svg>Cancelado</span><span class="tabular">15.21 s</span><span>qwen2.5-coder:7b</span></span></button></li>
+    <li><button type="button"><span class="id">#0044</span><span class="name">Revisor de código</span><span class="t">17:58</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">6.94 s</span><span>llama3.2:3b</span></span></button></li>
+    <li><button type="button"><span class="id">#0043</span><span class="name">Pipeline de Desarrollo</span><span class="t">17:50</span><span class="meta"><span class="st err"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2"/></svg>Error</span><span class="tabular">1.32 s</span><span>deepseek-coder-v2:16b</span></span></button></li>
+    <li><button type="button"><span class="id">#0042</span><span class="name">Pipeline de Desarrollo</span><span class="t">13 may</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">31.46 s</span><span>llama3.2:3b</span></span></button></li>
+    <li><button type="button"><span class="id">#0041</span><span class="name">Pipeline de Desarrollo</span><span class="t">13 may</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">24.02 s</span><span>llama3.2:3b</span></span></button></li>
+    <li><button type="button"><span class="id">#0040</span><span class="name">Generador de código</span><span class="t">13 may</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">4.38 s</span><span>qwen2.5-coder:7b</span></span></button></li>
+    <li><button type="button"><span class="id">#0039</span><span class="name">Traductor de textos al español</span><span class="t">13 may</span><span class="meta"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span><span class="tabular">862 ms</span><span>llama3.2:3b</span></span></button></li>
+  </ul>
+</nav>
+
+<main>
+  <section class="spec" aria-labelledby="spec-h">
+    <div class="spec-bar">
+      <h1 id="spec-h">spec · Pipeline de Desarrollo (Código → Tests → Review)</h1>
+      <div class="presets" role="group" aria-label="Ejemplos rápidos (bloqueados durante la ejecución)">
+        <span>Ejemplos:</span>
+        <button type="button" disabled>Clase Money inmutable</button>
+        <button type="button" disabled>Validador de CUIT</button>
+        <button type="button" disabled>RateLimiter en memoria</button>
+      </div>
+    </div>
+    <div class="editor">
+      <pre class="gutter" aria-hidden="true">1
+2</pre>
+      <label for="prompt" class="vh">Especificación para el pipeline</label>
+      <textarea id="prompt" readonly aria-describedby="prompt-hint">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable
+con suma, resta y validación de misma moneda.</textarea>
+    </div>
+    <div class="runbar">
+      <button type="button" class="cancel" id="cancel">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="currentColor"/></svg>
+        <span>Cancelar</span> <kbd>Esc</kbd>
+      </button>
+      <div class="meter" role="img" aria-label="Etapa 2 de 3: 1 completada, 1 en curso, 1 pendiente" id="meter"><i class="ok"></i><i class="run"></i><i></i></div>
+      <span class="txt tabular" id="prog"><b>etapa 2/3</b> · 13.6 s transcurridos · 311 chunks recibidos</span>
+      <span class="txt" id="prompt-hint">Editable al terminar · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ejecuta</span>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <div role="tablist" aria-label="Etapas del pipeline" style="display:flex">
+      <button type="button" role="tab" id="t1" aria-selected="false" aria-controls="salida" tabindex="-1"><span class="n">1</span>Generador de código <span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="vh">Completado</span></span><span class="d tabular">8.41 s</span></button>
+      <button type="button" role="tab" id="t2" aria-selected="true" aria-controls="salida"><span class="n">2</span>Generador de tests JUnit <span class="st run" id="t2st"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>en curso</span></span><span class="d tabular">5.2 s</span></button>
+      <button type="button" role="tab" id="t3" aria-selected="false" aria-controls="salida" tabindex="-1"><span class="n">3</span>Revisor de código <span class="st pend"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span id="t3st">pendiente</span></span></button>
+    </div>
+    <div class="r"><span class="tabular">test-generator · 31 líneas</span>
+      <button type="button" class="tbtn" aria-pressed="true">Seguir salida</button>
+      <button type="button" class="tbtn" aria-label="Copiar salida de Generador de tests JUnit">Copiar</button>
+    </div>
+  </div>
+  <div class="out" id="salida" role="tabpanel" aria-labelledby="t2" tabindex="0">
+    <pre class="gutter" aria-hidden="true" id="g2"></pre>
+    <pre id="code2"><code><span class="k">package</span> com.orkestra.demo;
+
+<span class="k">import</span> org.junit.jupiter.api.DisplayName;
+<span class="k">import</span> org.junit.jupiter.api.Test;
+<span class="k">import</span> java.math.BigDecimal;
+<span class="k">import static</span> org.junit.jupiter.api.Assertions.*;
+
+<span class="k">class</span> MoneyTest {
+
+    <span class="a">@Test</span>
+    <span class="a">@DisplayName</span>(<span class="s">"suma dos montos de la misma moneda"</span>)
+    <span class="k">void</span> plusSameCurrency() {
+        Money a = Money.of(<span class="s">"10.50"</span>, <span class="s">"ARS"</span>);
+        Money b = Money.of(<span class="s">"4.25"</span>, <span class="s">"ARS"</span>);
+        assertEquals(Money.of(<span class="s">"14.75"</span>, <span class="s">"ARS"</span>), a.plus(b));
+    }
+
+    <span class="a">@Test</span>
+    <span class="a">@DisplayName</span>(<span class="s">"rechaza sumar monedas distintas"</span>)
+    <span class="k">void</span> plusDifferentCurrencyThrows() {
+        Money ars = Money.of(<span class="s">"10"</span>, <span class="s">"ARS"</span>);
+        Money usd = Money.of(<span class="s">"10"</span>, <span class="s">"USD"</span>);
+        IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.<span class="k">class</span>, () -&gt; ars.plus(usd));
+        assertTrue(ex.getMessage().contains(<span class="s">"Moneda distinta"</span>));
+    }
+
+    <span class="a">@Test</span>
+    <span class="a">@DisplayName</span>(<span class="s">"normaliza la escala según la moneda"</span>)
+    <span class="k">void</span> normalizesScale() {
+        assertEquals(<span class="k">new</span> BigDecimal(<span class="s">"3.00"</span>), Money.of(<span class="s">"3"</span>, <span class="s">"USD"</span>).amount()<span class="cursor" id="cur" aria-hidden="true"></span></code></pre>
+  </div>
+</main>
+
+<aside class="side" aria-label="Eventos y revisión">
+  <section aria-labelledby="ev-h">
+    <div class="pane-h"><h2 id="ev-h">Eventos SSE</h2><span class="r">/api/pipelines/code-dev-pipeline/stream</span></div>
+    <ol class="log tabular">
+      <li><span>18:52:04.118</span><span class="e">step_started</span><span>#0 code-generator</span></li>
+      <li><span>18:52:04.902</span><span class="e">step_chunk</span><span>#0 ×1</span></li>
+      <li><span>18:52:12.511</span><span class="e">step_chunk</span><span>#0 ×264</span></li>
+      <li class="ok"><span>18:52:12.530</span><span class="e">step_completed</span><span>#0 8 412 ms · 37 líneas</span></li>
+      <li><span>18:52:12.534</span><span class="e">step_started</span><span>#1 test-generator</span></li>
+      <li><span>18:52:13.208</span><span class="e">step_chunk</span><span>#1 ×1</span></li>
+      <li class="run"><span>18:52:17.716</span><span class="e">step_chunk</span><span>#1 ×47 · recibiendo</span></li>
+    </ol>
+  </section>
+  <section aria-labelledby="rv-h">
+    <div class="pane-h"><h2 id="rv-h">Revisión · #0046</h2><span class="r">misma spec · 3 hallazgos</span></div>
+    <ul class="issues">
+      <li><span class="sev med">Media</span><span class="loc">Money.java:13</span><p><code>setScale(…, HALF_EVEN)</code> redondea en silencio montos como 10.005. Usar <code>RoundingMode.UNNECESSARY</code> y rechazar escalas mayores.</p></li>
+      <li><span class="sev low">Baja</span><span class="loc">Money.java:17</span><p><code>of(String, String)</code> propaga <code>NumberFormatException</code> sin el valor recibido.</p></li>
+      <li><span class="sev info">Info</span><span class="loc">MoneyTest.java</span><p>Falta un caso para <code>minus</code> con resultado negativo; definir si el dominio lo permite.</p></li>
+    </ul>
+  </section>
+</aside>
+
+<footer class="bar">
+  <span class="state" id="state"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="state-t">EN CURSO</span></span>
+  <span class="tabular" id="bar-step">etapa 2/3 · test-generator · 13.6 s</span>
+  <span>llama3.2:3b</span>
+  <span class="opt">Ollama · localhost:11434</span>
+  <span class="opt tabular">H2 · 46 corridas</span>
+  <span class="keys"><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> ejecutar</span><span><kbd>Esc</kbd> cancelar</span><span><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>3</kbd> etapas</span></span>
+</footer>
+<p class="vh" aria-live="polite" id="live">Iniciando paso 2: Generador de tests JUnit.</p>
+
+<script>
+(function () {
+  var code = document.getElementById('code2');
+  var n = code.textContent.split('\n').length, g = [];
+  for (var i = 1; i <= n; i++) g.push(i);
+  document.getElementById('g2').textContent = g.join('\n');
+
+  var scheme = document.getElementById('scheme');
+  scheme.addEventListener('click', function () {
+    var light = document.documentElement.dataset.scheme === 'light';
+    document.documentElement.dataset.scheme = light ? '' : 'light';
+    scheme.setAttribute('aria-label', light ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+    scheme.querySelector('span').textContent = light ? 'Claro' : 'Oscuro';
+  });
+
+  function cancel() {
+    var btn = document.getElementById('cancel');
+    if (!btn) return;
+    var cur = document.getElementById('cur'); if (cur) cur.remove();
+    document.getElementById('t2st').className = 'st warn';
+    document.getElementById('t2st').innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="currentColor"/></svg><span>cancelado</span>';
+    document.getElementById('t3st').textContent = 'no ejecutada';
+    document.getElementById('meter').innerHTML = '<i class="ok"></i><i class="warn"></i><i></i>';
+    document.getElementById('meter').setAttribute('aria-label', 'Cancelada en la etapa 2 de 3');
+    document.getElementById('prog').innerHTML = '<b>cancelada en etapa 2/3</b> · 13.6 s · salida parcial guardada en H2';
+    document.getElementById('state-t').textContent = 'CANCELADO';
+    document.querySelector('#state svg').style.color = 'var(--status-warn)';
+    document.getElementById('prompt').removeAttribute('readonly');
+    var run = document.createElement('button');
+    run.type = 'button'; run.className = 'run';
+    run.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2v8l7-4z" fill="currentColor"/></svg>Ejecutar pipeline';
+    btn.replaceWith(run); run.focus();
+    document.getElementById('live').textContent = 'Ejecución cancelada en la etapa 2. La salida parcial quedó guardada.';
+  }
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function select(i) {
+    tabs.forEach(function (t, j) { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+    document.getElementById('salida').setAttribute('aria-labelledby', tabs[i].id);
+    tabs[i].focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(i); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') select((i + 1) % tabs.length);
+      if (e.key === 'ArrowLeft') select((i + tabs.length - 1) % tabs.length);
+    });
+  });
+  document.getElementById('cancel').addEventListener('click', cancel);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cancel(); });
+})();
+</script>
+</body>
+</html>

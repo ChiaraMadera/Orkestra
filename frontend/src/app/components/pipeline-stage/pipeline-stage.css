@@ -1,25 +1,263 @@
-/* Pipeline Rail — protagonista visual */
+/*
+ * Cascada de latencias (diseño 03, despejada en S6): nombre | pista con escala común | duración.
+ * Líneas finas, sin tarjetas; el estado solo aparece (ícono y palabra) en curso, con error o cancelado.
+ */
 :host {
+  --wf-name: 13rem;
+  /* Cabe "En curso 123.45 s" en una línea. */
+  --wf-value: 10.5rem;
+  --wf-gap: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.stage-toolbar {
+.wf-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.wf {
+  min-width: 0;
+}
+
+/* El eje ocupa solo la columna de la pista. */
+.wf-axis {
+  position: relative;
+  height: 34px;
+  margin-left: calc(var(--wf-name) + var(--wf-gap));
+  margin-right: calc(var(--wf-value) + var(--wf-gap));
+  border-bottom: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+}
+
+.tick {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tick.first {
+  transform: none;
+}
+
+.tick.last {
+  transform: translateX(-100%);
+}
+
+/*
+ * Rótulo de la línea "ahora": palabra sola, texto secundario discreto, en la franja superior del eje
+ * (las marcas van abajo), así no se pisa con ellas.
+ */
+.now-label {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  background: var(--bg-canvas);
+  padding: 0 4px;
+}
+
+.wf-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wf-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--wf-name) minmax(0, 1fr) var(--wf-value);
+  column-gap: var(--wf-gap);
+  align-items: stretch;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+.wf-row:hover {
+  background: var(--bg-elevated);
+}
+
+.wf-row.selected {
+  background: var(--accent-tint);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.wf-name {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: 0.625rem;
+  min-width: 0;
+  padding-left: var(--space-2);
+  font-size: 0.84rem;
 }
 
-.stage-toolbar h2 {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 600;
+.wf-index {
+  width: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
 }
 
-.outputs-stack {
+.wf-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-track {
+  position: relative;
+  min-height: 44px;
+  /* Una línea por marca del eje (--wf-intervals lo fija la plantilla). */
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--border-subtle) 0 1px,
+    transparent 1px calc(100% / var(--wf-intervals, 8))
+  );
+}
+
+.bar {
+  position: absolute;
+  top: 14px;
+  height: 16px;
+}
+
+.bar-ghost {
+  border: 1px dashed var(--text-secondary);
+  background: transparent;
+}
+
+.bar-measured,
+.bar-live {
+  min-width: 2px;
+}
+
+.bar-measured[data-status='COMPLETED'] {
+  background: var(--status-ok);
+}
+
+.bar-measured[data-status='FAILED'] {
+  background: var(--status-err);
+}
+
+.bar-measured[data-status='CANCELLED'] {
+  background: var(--status-warn);
+}
+
+.bar-live {
+  background: repeating-linear-gradient(135deg, var(--status-run) 0 6px, var(--bg-canvas) 6px 9px);
+}
+
+.now-line {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  border-left: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.wf-value {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  min-width: 0;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+/* Un número nunca se separa de su unidad. */
+.wf-ms {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wf-dash {
+  color: var(--text-muted);
+}
+
+.wf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.wf-status svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.wf-status[data-status='COMPLETED'] svg {
+  color: var(--status-ok);
+}
+
+.wf-status[data-status='RUNNING'] svg {
+  color: var(--status-run);
+}
+
+.wf-status[data-status='FAILED'] svg {
+  color: var(--status-err);
+}
+
+.wf-status[data-status='CANCELLED'] svg {
+  color: var(--status-warn);
+}
+
+/* La mediana se lee al pasar el puntero o al enfocar la fila (también está en el texto accesible). */
+.wf-median {
+  position: absolute;
+  right: var(--space-2);
+  bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.wf-row:hover .wf-median,
+.wf-row:focus-visible .wf-median {
+  visibility: visible;
+}
+
+@media (max-width: 760px) {
+  :host {
+    --wf-value: 10.5rem;
+  }
+
+  .wf-axis {
+    margin-left: 0;
+  }
+
+  .wf-row {
+    grid-template-columns: minmax(0, 1fr) var(--wf-value);
+  }
+
+  .wf-name {
+    grid-column: 1 / -1;
+    min-height: 28px;
+  }
 }

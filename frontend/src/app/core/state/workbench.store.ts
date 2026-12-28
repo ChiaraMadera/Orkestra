@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -15,7 +15,9 @@ import {
 } from '../models/api.models';
 import { ApiService } from '../services/api.service';
 import { SseStreamService } from '../services/sse-stream.service';
-import { formatDuration } from '../utils/formatters';
+import { CLOCK } from '../utils/clock';
+import { formatSeconds } from '../utils/formatters';
+import { targetName } from '../utils/target-name';
 
 export interface PromptPreset {
   label: string;
@@ -40,48 +42,133 @@ export const PROMPT_PRESETS: readonly PromptPreset[] = [
   },
 ];
 
+const CATALOG_ERROR =
+  'No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
+
 /**
  * Single source of truth for the workbench: catalog, editor, run streaming and history.
  * Provided by the root `App` component so every view component shares one instance.
+ *
+ * State is private and writable only here; views read it through the public read-only
+ * signals below and change it through the explicit methods (`setPrompt`, `setModel`,
+ * `setMode`, `onTargetChange`, `execute`, `reloadCatalog`, ...). When the host component is
+ * destroyed, an in-flight stream is aborted and no further state is written.
  */
 @Injectable()
 export class WorkbenchStore {
   private readonly api = inject(ApiService);
   private readonly sse = inject(SseStreamService);
   private readonly titleService = inject(Title);
+  private readonly clock = inject(CLOCK);
 
   readonly presets = PROMPT_PRESETS;
 
-  readonly mode = signal<WorkbenchMode>('pipeline');
-  readonly agents = signal<AgentDto[]>([]);
-  readonly pipelines = signal<PipelineDto[]>([]);
-  readonly models = signal<string[]>([]);
-  readonly defaultModel = signal<string>('');
-  readonly selectedModel = signal<string>('');
-  readonly selectedPipelineId = signal<string>('');
-  readonly selectedAgentId = signal<string>('');
+  readonly #mode = signal<WorkbenchMode>('pipeline');
+  readonly #agents = signal<AgentDto[]>([]);
+  readonly #pipelines = signal<PipelineDto[]>([]);
+  readonly #models = signal<string[]>([]);
+  readonly #defaultModel = signal<string>('');
+  readonly #selectedModel = signal<string>('');
+  readonly #selectedPipelineId = signal<string>('');
+  readonly #selectedAgentId = signal<string>('');
 
-  readonly promptInput = signal<string>('');
-  readonly isRunning = signal<boolean>(false);
-  readonly steps = signal<StepViewState[]>([]);
-  readonly activeStepIndex = signal<number>(0);
-  readonly showAllSteps = signal<boolean>(false);
-  readonly activeRunId = signal<string | null>(null);
-  readonly totalDurationMs = signal<number | null>(null);
-  readonly runStatus = signal<ExecutionStatus | null>(null);
-  readonly errorMessage = signal<string | null>(null);
-  readonly announcement = signal<string>('');
-  readonly copiedStepId = signal<string | null>(null);
+  readonly #promptInput = signal<string>('');
+  readonly #isRunning = signal<boolean>(false);
+  readonly #steps = signal<StepViewState[]>([]);
+  readonly #activeStepIndex = signal<number>(0);
+  readonly #showAllSteps = signal<boolean>(false);
+  /** The user picked a stage in the waterfall since the steps were last reset. */
+  readonly #stepSelected = signal<boolean>(false);
+  readonly #activeRunId = signal<string | null>(null);
+  readonly #totalDurationMs = signal<number | null>(null);
+  readonly #runStatus = signal<ExecutionStatus | null>(null);
+  readonly #errorMessage = signal<string | null>(null);
+  readonly #announcement = signal<string>('');
+  readonly #copiedStepId = signal<string | null>(null);
+  readonly #runningStepStartedAt = signal<number | null>(null);
 
-  readonly runs = signal<RunSummaryDto[]>([]);
-  readonly loadingHistory = signal<boolean>(false);
-  readonly viewingHistoryRun = signal<RunDetailDto | null>(null);
+  readonly #runs = signal<RunSummaryDto[]>([]);
+  readonly #loadingHistory = signal<boolean>(false);
+  readonly #historyLoaded = signal<boolean>(false);
+  readonly #historyError = signal<boolean>(false);
+  readonly #viewingHistoryRun = signal<RunDetailDto | null>(null);
+
+  readonly #catalogError = signal<string | null>(null);
+  readonly #loadingCatalog = signal<boolean>(false);
+
+  readonly mode = this.#mode.asReadonly();
+  readonly agents = this.#agents.asReadonly();
+  readonly pipelines = this.#pipelines.asReadonly();
+  readonly models = this.#models.asReadonly();
+  readonly defaultModel = this.#defaultModel.asReadonly();
+  readonly selectedModel = this.#selectedModel.asReadonly();
+  readonly selectedPipelineId = this.#selectedPipelineId.asReadonly();
+  readonly selectedAgentId = this.#selectedAgentId.asReadonly();
+
+  readonly promptInput = this.#promptInput.asReadonly();
+  readonly isRunning = this.#isRunning.asReadonly();
+  readonly steps = this.#steps.asReadonly();
+  readonly activeStepIndex = this.#activeStepIndex.asReadonly();
+  readonly showAllSteps = this.#showAllSteps.asReadonly();
+  readonly activeRunId = this.#activeRunId.asReadonly();
+  readonly totalDurationMs = this.#totalDurationMs.asReadonly();
+  readonly runStatus = this.#runStatus.asReadonly();
+  readonly announcement = this.#announcement.asReadonly();
+  readonly copiedStepId = this.#copiedStepId.asReadonly();
+  /** Clock time (`CLOCK`) at which the latest `step_started` arrived; `null` outside a live run. */
+  readonly runningStepStartedAt = this.#runningStepStartedAt.asReadonly();
+
+  readonly runs = this.#runs.asReadonly();
+  readonly loadingHistory = this.#loadingHistory.asReadonly();
+  /** `true` once a history load has succeeded at least once. */
+  readonly historyLoaded = this.#historyLoaded.asReadonly();
+  /** `true` when the latest history load failed (the last loaded list, if any, is kept). */
+  readonly historyError = this.#historyError.asReadonly();
+  readonly viewingHistoryRun = this.#viewingHistoryRun.asReadonly();
+
+  /** Run/action error, falling back to the catalog load error while the catalog is unavailable. */
+  readonly errorMessage = computed(() => this.#errorMessage() ?? this.#catalogError());
+  readonly catalogFailed = computed(() => this.#catalogError() !== null);
+  readonly loadingCatalog = this.#loadingCatalog.asReadonly();
 
   private abortController: AbortController | null = null;
+  #destroyed = false;
+  readonly #timers = new Set<ReturnType<typeof setTimeout>>();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.#destroyed = true;
+      this.abortController?.abort();
+      this.abortController = null;
+      this.#timers.forEach((timer) => clearTimeout(timer));
+      this.#timers.clear();
+    });
+  }
 
   readonly selectedPipeline = computed(
     () => this.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
   );
+
+  /**
+   * The output panel shows only when there is something to show: a run in progress or with output,
+   * a saved run, or a stage the user selected. Otherwise the history takes the bottom strip.
+   */
+  readonly outputVisible = computed(
+    () =>
+      this.isRunning() ||
+      this.viewingHistoryRun() !== null ||
+      this.#stepSelected() ||
+      this.runStatus() !== null ||
+      this.steps().some((s) => s.status !== 'PENDING' || !!s.output),
+  );
+
+  /**
+   * The name a saved run is shown under: the current catalog name of its pipeline or agent, falling
+   * back to the stored name when the id is not in the catalog. Reactive: reads the catalog signals.
+   */
+  runName(run: { pipelineId: string; pipelineName: string }): string {
+    return targetName(run, this.pipelines(), this.agents());
+  }
 
   readonly selectedAgent = computed(
     () => this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
@@ -120,17 +207,52 @@ export class WorkbenchStore {
   }
 
   async loadInitialData(): Promise<void> {
-    this.errorMessage.set(null);
+    await this.loadCatalog();
+    if (this.#destroyed) {
+      return;
+    }
+    await this.refreshHistory();
+  }
+
+  /**
+   * Retries loading agents, pipelines and models; the catalog alert clears on success.
+   * A successful retry also refreshes the history, which likely failed alongside the catalog.
+   */
+  async reloadCatalog(): Promise<void> {
+    if (this.#loadingCatalog()) {
+      return;
+    }
+    const loaded = await this.loadCatalog();
+    if (loaded && !this.#destroyed) {
+      await this.refreshHistory();
+    }
+  }
+
+  setPrompt(value: string): void {
+    this.#promptInput.set(value);
+  }
+
+  setModel(model: string): void {
+    this.#selectedModel.set(model);
+  }
+
+  /** Loads the catalog; resolves `true` only when it was applied (not failed, not destroyed). */
+  private async loadCatalog(): Promise<boolean> {
+    this.#loadingCatalog.set(true);
     try {
       const [pipelines, agents, modelsResp] = await Promise.all([
         firstValueFrom(this.api.listPipelines()),
         firstValueFrom(this.api.listAgents()),
         firstValueFrom(this.api.listModels()),
       ]);
+      if (this.#destroyed) {
+        return false;
+      }
 
-      this.pipelines.set(pipelines);
-      this.agents.set(agents);
-      this.defaultModel.set(modelsResp.defaultModel);
+      this.#catalogError.set(null);
+      this.#pipelines.set(pipelines);
+      this.#agents.set(agents);
+      this.#defaultModel.set(modelsResp.defaultModel);
 
       const availableModels =
         modelsResp.models.length > 0
@@ -138,34 +260,48 @@ export class WorkbenchStore {
           : modelsResp.defaultModel
             ? [modelsResp.defaultModel]
             : [];
-      this.models.set(availableModels);
-      this.selectedModel.set(modelsResp.defaultModel || availableModels[0] || '');
+      this.#models.set(availableModels);
+      this.#selectedModel.set(modelsResp.defaultModel || availableModels[0] || '');
 
       if (pipelines.length > 0 && !this.selectedPipelineId()) {
-        this.selectedPipelineId.set(pipelines[0].id);
+        this.#selectedPipelineId.set(pipelines[0].id);
         this.resetStepsFromSelection();
       }
       if (agents.length > 0 && !this.selectedAgentId()) {
-        this.selectedAgentId.set(agents[0].id);
+        this.#selectedAgentId.set(agents[0].id);
       }
+      return true;
     } catch {
-      this.errorMessage.set(
-        'No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.',
-      );
+      if (!this.#destroyed) {
+        this.#catalogError.set(CATALOG_ERROR);
+      }
+      return false;
+    } finally {
+      if (!this.#destroyed) {
+        this.#loadingCatalog.set(false);
+      }
     }
-
-    await this.refreshHistory();
   }
 
   async refreshHistory(): Promise<void> {
-    this.loadingHistory.set(true);
+    this.#loadingHistory.set(true);
     try {
       const history = await firstValueFrom(this.api.listRuns());
-      this.runs.set(history);
+      if (!this.#destroyed) {
+        this.#runs.set(history);
+        this.#historyLoaded.set(true);
+        this.#historyError.set(false);
+      }
     } catch {
-      // El error de conectividad ya se informa en el banner principal si aplica.
+      // Keeps the last loaded list instead of replacing it with an empty one; the history panel
+      // shows the failure (an error state with retry, or a note above the kept list).
+      if (!this.#destroyed) {
+        this.#historyError.set(true);
+      }
     } finally {
-      this.loadingHistory.set(false);
+      if (!this.#destroyed) {
+        this.#loadingHistory.set(false);
+      }
     }
   }
 
@@ -173,21 +309,21 @@ export class WorkbenchStore {
     if (this.isRunning() || this.mode() === nextMode) {
       return;
     }
-    this.mode.set(nextMode);
-    this.viewingHistoryRun.set(null);
-    this.activeRunId.set(null);
+    this.#mode.set(nextMode);
+    this.#viewingHistoryRun.set(null);
+    this.#activeRunId.set(null);
     this.resetStepsFromSelection();
     this.updateDocumentTitle();
   }
 
   onTargetChange(id: string): void {
     if (this.mode() === 'pipeline') {
-      this.selectedPipelineId.set(id);
+      this.#selectedPipelineId.set(id);
     } else {
-      this.selectedAgentId.set(id);
+      this.#selectedAgentId.set(id);
     }
-    this.viewingHistoryRun.set(null);
-    this.activeRunId.set(null);
+    this.#viewingHistoryRun.set(null);
+    this.#activeRunId.set(null);
     this.resetStepsFromSelection();
   }
 
@@ -195,9 +331,9 @@ export class WorkbenchStore {
     if (this.isRunning()) {
       return;
     }
-    this.viewingHistoryRun.set(null);
-    this.activeRunId.set(null);
-    this.promptInput.set(preset.prompt);
+    this.#viewingHistoryRun.set(null);
+    this.#activeRunId.set(null);
+    this.#promptInput.set(preset.prompt);
     this.announce(`Ejemplo cargado: ${preset.label}.`);
   }
 
@@ -205,21 +341,22 @@ export class WorkbenchStore {
     if (this.isRunning()) {
       return;
     }
-    this.viewingHistoryRun.set(null);
-    this.activeRunId.set(null);
-    this.promptInput.set('');
-    this.errorMessage.set(null);
+    this.#viewingHistoryRun.set(null);
+    this.#activeRunId.set(null);
+    this.#promptInput.set('');
+    this.#errorMessage.set(null);
     this.resetStepsFromSelection();
     this.updateDocumentTitle();
   }
 
   selectStep(index: number): void {
-    this.activeStepIndex.set(index);
-    this.showAllSteps.set(false);
+    this.#activeStepIndex.set(index);
+    this.#showAllSteps.set(false);
+    this.#stepSelected.set(true);
   }
 
   toggleAllSteps(): void {
-    this.showAllSteps.update((current) => !current);
+    this.#showAllSteps.update((current) => !current);
   }
 
   async execute(): Promise<void> {
@@ -234,14 +371,14 @@ export class WorkbenchStore {
         ? `/api/pipelines/${encodeURIComponent(this.selectedPipelineId())}/stream`
         : `/api/agents/${encodeURIComponent(this.selectedAgentId())}/stream`;
 
-    this.viewingHistoryRun.set(null);
-    this.errorMessage.set(null);
-    this.activeRunId.set(null);
-    this.totalDurationMs.set(null);
-    this.runStatus.set(null);
+    this.#viewingHistoryRun.set(null);
+    this.#errorMessage.set(null);
+    this.#activeRunId.set(null);
+    this.#totalDurationMs.set(null);
+    this.#runStatus.set(null);
     this.resetStepsFromSelection();
-    this.activeStepIndex.set(0);
-    this.isRunning.set(true);
+    this.#activeStepIndex.set(0);
+    this.#isRunning.set(true);
     this.announce('Ejecución iniciada.');
 
     const controller = new AbortController();
@@ -255,20 +392,28 @@ export class WorkbenchStore {
         controller.signal,
       );
     } catch (err) {
+      if (this.#destroyed) {
+        return;
+      }
       if (controller.signal.aborted) {
-        this.runStatus.set('CANCELLED');
+        this.#runStatus.set('CANCELLED');
         this.markRunningStepsCancelled();
         this.announce('Ejecución cancelada.');
       } else {
         const message = err instanceof Error ? err.message : 'Error durante el streaming SSE.';
-        this.errorMessage.set(message);
-        this.runStatus.set('FAILED');
+        this.#errorMessage.set(message);
+        this.#runStatus.set('FAILED');
       }
     } finally {
-      this.isRunning.set(false);
-      this.abortController = null;
-      await this.refreshHistory();
+      if (this.abortController === controller) {
+        this.abortController = null;
+      }
     }
+    if (this.#destroyed) {
+      return;
+    }
+    this.#isRunning.set(false);
+    await this.refreshHistory();
   }
 
   cancel(): void {
@@ -281,16 +426,19 @@ export class WorkbenchStore {
     if (this.isRunning()) {
       return;
     }
-    this.errorMessage.set(null);
+    this.#errorMessage.set(null);
     try {
       const detail = await firstValueFrom(this.api.getRun(runId));
-      this.viewingHistoryRun.set(detail);
-      this.activeRunId.set(detail.id);
-      this.promptInput.set(detail.originalInput);
-      this.totalDurationMs.set(detail.totalDurationMs);
-      this.runStatus.set(detail.status);
-      this.activeStepIndex.set(0);
-      this.steps.set(
+      if (this.#destroyed) {
+        return;
+      }
+      this.#viewingHistoryRun.set(detail);
+      this.#activeRunId.set(detail.id);
+      this.#promptInput.set(detail.originalInput);
+      this.#totalDurationMs.set(detail.totalDurationMs);
+      this.#runStatus.set(detail.status);
+      this.#activeStepIndex.set(0);
+      this.#steps.set(
         detail.steps.map((s) => ({
           stepId: s.stepId,
           agentId: s.agentId,
@@ -302,10 +450,13 @@ export class WorkbenchStore {
           errorMessage: s.errorMessage,
         })),
       );
-      this.titleService.setTitle(`${detail.pipelineName} — Historial | Orkestra`);
-      this.announce(`Corrida cargada: ${detail.pipelineName}.`);
+      const name = this.runName(detail);
+      this.titleService.setTitle(`${name} — Historial | Orkestra`);
+      this.announce(`Corrida cargada: ${name}.`);
     } catch {
-      this.errorMessage.set('No se pudo cargar el detalle de la ejecución seleccionada.');
+      if (!this.#destroyed) {
+        this.#errorMessage.set('No se pudo cargar el detalle de la ejecución seleccionada.');
+      }
     }
   }
 
@@ -315,27 +466,36 @@ export class WorkbenchStore {
     }
     try {
       await navigator.clipboard.writeText(step.output);
-      this.copiedStepId.set(step.stepId);
+      if (this.#destroyed) {
+        return;
+      }
+      this.#copiedStepId.set(step.stepId);
       this.announce(`Salida de ${step.displayName} copiada al portapapeles.`);
-      setTimeout(() => {
+      this.schedule(() => {
         if (this.copiedStepId() === step.stepId) {
-          this.copiedStepId.set(null);
+          this.#copiedStepId.set(null);
         }
       }, 2000);
     } catch {
-      this.errorMessage.set('El navegador bloqueó el acceso al portapapeles.');
+      if (!this.#destroyed) {
+        this.#errorMessage.set('El navegador bloqueó el acceso al portapapeles.');
+      }
     }
   }
 
   private handleSseMessage(message: SseMessage): void {
+    if (this.#destroyed) {
+      return;
+    }
     const data = message.data as Record<string, unknown>;
     switch (message.event) {
       case 'step_started': {
         const index = Number(data['stepIndex']);
         const model = String(data['model'] ?? '');
         const displayName = String(data['displayName'] ?? '');
-        this.activeStepIndex.set(index);
-        this.steps.update((list) =>
+        this.#activeStepIndex.set(index);
+        this.#runningStepStartedAt.set(this.clock());
+        this.#steps.update((list) =>
           list.map((step, i) =>
             i === index
               ? { ...step, status: 'RUNNING', model, output: '', errorMessage: null }
@@ -348,7 +508,7 @@ export class WorkbenchStore {
       case 'step_chunk': {
         const index = Number(data['stepIndex']);
         const chunk = String(data['chunk'] ?? '');
-        this.steps.update((list) =>
+        this.#steps.update((list) =>
           list.map((step, i) => (i === index ? { ...step, output: step.output + chunk } : step)),
         );
         break;
@@ -357,7 +517,7 @@ export class WorkbenchStore {
       case 'step_failed': {
         const index = Number(data['stepIndex']);
         const result = data['result'] as StepResultDto;
-        this.steps.update((list) =>
+        this.#steps.update((list) =>
           list.map((step, i) =>
             i === index
               ? {
@@ -371,7 +531,7 @@ export class WorkbenchStore {
           ),
         );
         if (result.status === 'FAILED' && result.errorMessage) {
-          this.errorMessage.set(`Falló "${result.displayName}": ${result.errorMessage}`);
+          this.#errorMessage.set(`Falló "${result.displayName}": ${result.errorMessage}`);
         }
         break;
       }
@@ -379,19 +539,19 @@ export class WorkbenchStore {
       case 'pipeline_failed':
       case 'pipeline_cancelled': {
         const result = data['result'] as PipelineResultDto;
-        this.totalDurationMs.set(result.totalDurationMs);
-        this.runStatus.set(result.status);
+        this.#totalDurationMs.set(result.totalDurationMs);
+        this.#runStatus.set(result.status);
         if (result.status === 'COMPLETED') {
-          this.announce(`Ejecución completada en ${formatDuration(result.totalDurationMs)}.`);
+          this.announce(`Ejecución completada en ${formatSeconds(result.totalDurationMs)}.`);
         } else if (result.errorMessage) {
-          this.errorMessage.set(result.errorMessage);
+          this.#errorMessage.set(result.errorMessage);
         }
         break;
       }
       case 'run_saved': {
         const runId = String(data['runId'] ?? '');
         if (runId) {
-          this.activeRunId.set(runId);
+          this.#activeRunId.set(runId);
         }
         break;
       }
@@ -399,12 +559,14 @@ export class WorkbenchStore {
   }
 
   private resetStepsFromSelection(): void {
-    this.totalDurationMs.set(null);
-    this.runStatus.set(null);
-    this.activeStepIndex.set(0);
+    this.#runningStepStartedAt.set(null);
+    this.#totalDurationMs.set(null);
+    this.#runStatus.set(null);
+    this.#activeStepIndex.set(0);
+    this.#stepSelected.set(false);
     if (this.mode() === 'pipeline') {
       const pipeline = this.selectedPipeline();
-      this.steps.set(
+      this.#steps.set(
         (pipeline?.steps ?? []).map((s) => ({
           stepId: s.stepId,
           agentId: s.agentId,
@@ -418,7 +580,7 @@ export class WorkbenchStore {
       );
     } else {
       const agent = this.selectedAgent();
-      this.steps.set(
+      this.#steps.set(
         agent
           ? [
               {
@@ -438,7 +600,7 @@ export class WorkbenchStore {
   }
 
   private markRunningStepsCancelled(): void {
-    this.steps.update((list) =>
+    this.#steps.update((list) =>
       list.map((step) =>
         step.status === 'RUNNING' ? { ...step, status: 'CANCELLED' } : step,
       ),
@@ -451,7 +613,18 @@ export class WorkbenchStore {
   }
 
   private announce(message: string): void {
-    this.announcement.set('');
-    setTimeout(() => this.announcement.set(message), 40);
+    this.#announcement.set('');
+    this.schedule(() => this.#announcement.set(message), 40);
+  }
+
+  /** setTimeout that is cancelled when the workbench is destroyed. */
+  private schedule(callback: () => void, ms: number): void {
+    const timer = setTimeout(() => {
+      this.#timers.delete(timer);
+      if (!this.#destroyed) {
+        callback();
+      }
+    }, ms);
+    this.#timers.add(timer);
   }
 }

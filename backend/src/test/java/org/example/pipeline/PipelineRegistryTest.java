@@ -16,6 +16,8 @@ class PipelineRegistryTest {
 
         assertEquals(1, registry.all().size());
         PipelineDefinition devPipeline = registry.findById("code-dev-pipeline").orElseThrow();
+        // El select ya dice "Pipeline": el nombre visible es solo la secuencia de etapas.
+        assertEquals("Código → Tests → Review", devPipeline.displayName());
         assertEquals(3, devPipeline.steps().size());
         assertEquals("code-generator", devPipeline.steps().get(0).agentId());
         assertEquals("test-generator", devPipeline.steps().get(1).agentId());

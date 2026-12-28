@@ -1,14 +1,11 @@
-/* Composer Dock unificado */
+/* Columna de especificación (diseño 03): sin tarjeta, separada del instrumento por una línea fina. */
 :host {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition: border-color 150ms ease;
-}
-
-:host(:focus-within) {
-  border-color: var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .target-field {
@@ -17,96 +14,92 @@
   gap: var(--space-2);
 }
 
-.composer-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--bg-chrome);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.presets-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.preset-chip {
-  min-block-size: 30px;
-  padding: 0.22rem 0.65rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  transition: border-color 150ms ease, color 150ms ease;
-}
-
-.preset-chip:hover {
-  border-color: var(--accent);
-  color: var(--text-primary);
-}
-
-.composer-body {
-  padding: var(--space-3) var(--space-4) var(--space-2);
-}
-
-.field-hint {
-  margin: 0 0 var(--space-2);
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-kbd {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  padding: 0.08rem 0.35rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
+.target-field .control-select {
+  flex: 1;
+  min-width: 0;
 }
 
 textarea {
   width: 100%;
   resize: vertical;
-  min-height: 86px;
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
+  min-height: 96px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.7rem 0.85rem;
-  line-height: 1.5;
+  padding: 0.5rem 0.625rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
-.composer-footer {
+textarea:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+/* Atajo dentro del botón de ejecutar: mismo color que la etiqueta, más liviano. */
+.shortcut {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.presets-heading {
+  margin-top: 0.375rem;
+}
+
+.preset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.preset-list li {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.preset-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.3rem 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.preset-item:hover {
+  color: var(--text-primary);
+}
+
+.composer-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-1);
 }
 
 .primary-btn svg,
 .danger-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 12px;
+  height: 12px;
   flex-shrink: 0;
 }
 
 .primary-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--space-2);
   background: var(--accent);
   color: var(--accent-ink);
   border: 0;
   border-radius: var(--radius-sm);
-  padding: 0.5rem 1.15rem;
+  padding: 0 0.875rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
   transition: background-color 150ms ease;
 }
 
@@ -119,17 +112,22 @@ textarea {
   cursor: not-allowed;
 }
 
+/* Acción destructiva: texto y borde de error sobre superficie (nunca blanco sobre rojo). */
 .danger-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  background: var(--status-err);
-  color: #ffffff;
-  border: 0;
+  gap: var(--space-2);
+  background: var(--bg-surface);
+  color: var(--status-err);
+  border: 1px solid var(--status-err);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 1.1rem;
+  padding: 0 0.75rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
+}
+
+.danger-btn:hover {
+  background: var(--bg-elevated);
 }
 
 .progress-wrap {
@@ -138,7 +136,37 @@ textarea {
   gap: var(--space-2);
 }
 
+progress {
+  appearance: none;
+  inline-size: 96px;
+  block-size: 6px;
+  border: 0;
+  background: var(--bg-elevated);
+  color: var(--status-run);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--bg-elevated);
+}
+
+progress::-webkit-progress-value {
+  background: var(--status-run);
+}
+
+progress::-moz-progress-bar {
+  background: var(--status-run);
+}
+
 .progress-text {
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  :host {
+    padding: var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 }

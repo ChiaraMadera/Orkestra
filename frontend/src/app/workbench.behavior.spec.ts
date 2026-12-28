@@ -175,7 +175,7 @@ describe('Workbench behavior', () => {
 
   function historyEntries(): HTMLButtonElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('li button')) : [];
+    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
   }
 
   async function typePrompt(value: string): Promise<void> {
@@ -267,7 +267,7 @@ describe('Workbench behavior', () => {
       result: stepResult(0, { output: 'record Money(BigDecimal amount) {}', durationMs: 1200 }),
     });
     expect(text(stage('Generar código'))).toContain('Completado');
-    expect(text(stage('Generar código'))).toContain('1.20 s');
+    expect(text(stage('Generar código'))).toContain('1.2 s');
     expect(progress.value).toBe(1);
     expect(text(progress.parentElement)).toContain('1 / 2 etapas');
 
@@ -299,7 +299,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(runSummary()).toContain('Completado');
-    expect(runSummary()).toContain('2.50 s');
+    expect(runSummary()).toContain('2.5 s');
     expect(text(stage('Code review'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('900 ms');
     expect(alerts()).toEqual([]);
@@ -314,7 +314,7 @@ describe('Workbench behavior', () => {
 
     await wait(60);
     fixture.detectChanges();
-    expect(announcement()).toBe('Ejecución completada en 2.50 s.');
+    expect(announcement()).toBe('Ejecución completada en 2.5 s.');
   });
 
   // ---- (b) cancel mid-run ----
@@ -367,7 +367,7 @@ describe('Workbench behavior', () => {
 
   it('refreshes the history after run_saved and opens the saved run detail', async () => {
     await render();
-    expect(historyEntries().map(text)).toEqual([expect.stringContaining('Corrida anterior')]);
+    expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Pipeline de Desarrollo')]);
 
     await startRun();
     await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -384,12 +384,14 @@ describe('Workbench behavior', () => {
 
     const entries = historyEntries();
     expect(entries).toHaveLength(2);
-    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
-    expect(text(entries[0])).toContain('Completado');
-    expect(text(entries[0])).toContain('2.50 s');
-    expect(text(entries[0])).toContain('llama3.2:3b');
-    expect(text(entries[1])).toContain('Corrida anterior');
-    expect(text(entries[1])).toContain('Error');
+    expect(text(entries[0].closest('tr'))).toContain('Pipeline de Desarrollo');
+    expect(text(entries[0].closest('tr'))).toContain('Completado');
+    // S6: the history shows totals in seconds with one decimal.
+    expect(text(entries[0].closest('tr'))).toContain('2.5 s');
+    expect(text(entries[0].closest('tr'))).toContain('llama3.2:3b');
+    // Stored as 'Corrida anterior'; labelled with the current catalog name of its pipeline id.
+    expect(text(entries[1].closest('tr'))).toContain('Pipeline de Desarrollo');
+    expect(text(entries[1].closest('tr'))).toContain('Error');
 
     // Open the older saved run from the list.
     await clickAndSettle(entries[1]);
@@ -431,7 +433,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
-    expect(document.title).toBe('Corrida anterior — Historial | Orkestra');
+    expect(document.title).toBe('Pipeline de Desarrollo — Historial | Orkestra');
     expect(prompt().value).toBe('Implementa un CuitValidator');
     expect(runSummary()).toContain('Error');
     expect(runSummary()).toContain('800 ms');
@@ -551,7 +553,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(runSummary()).toContain('Error');
-    expect(runSummary()).toContain('1.50 s');
+    expect(runSummary()).toContain('1.5 s');
     expect(text(stage('Generar código'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('Error');
     expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);

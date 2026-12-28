@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "03-consola-de-instrumentos.html",
+  "handoffs": {
+    "03-consola-de-instrumentos.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-27T23:48:18.147Z",
+      "startedAt": "2026-12-27T23:48:53.529Z",
+      "implementedAt": "2026-12-28T00:31:50.962Z",
+      "note": "Implemented on feat/redesign-instrument-console (T1-T5). Not done: numbered stage buttons, median tick line, Transcurrido/Etapa/Mediana summary row, Esc to cancel."
+    }
+  }
+}

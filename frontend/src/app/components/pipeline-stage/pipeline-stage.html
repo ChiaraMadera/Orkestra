@@ -1,23 +1,114 @@
-<div class="stage-toolbar">
-  <h2 id="steps-heading">Flujo de ejecución</h2>
-  @if (store.steps().length > 1) {
-    <button
-      type="button"
-      class="ghost-btn"
-      [attr.aria-pressed]="store.showAllSteps()"
-      (click)="store.toggleAllSteps()"
-    >
-      {{ store.showAllSteps() ? 'Ver etapa activa' : 'Ver las ' + store.steps().length + ' etapas' }}
-    </button>
-  }
-</div>
+<h2 id="steps-heading" class="section-label">Latencia por etapa</h2>
 
-@if (store.steps().length > 1) {
-  <ol app-stage-rail></ol>
+@if (!domain()) {
+  <p class="wf-note">Todavía no hay latencias.</p>
+}
+@if (store.steps().length > 0 && !hasMedian()) {
+  <p class="wf-note">Sin corridas anteriores para comparar.</p>
 }
 
-<div class="outputs-stack">
-  @for (entry of store.visibleSteps(); track entry.step.stepId) {
-    <article app-stage-output [step]="entry.step" [index]="entry.index"></article>
-  }
-</div>
+@if (store.steps().length > 0) {
+  <div class="wf" [style.--wf-intervals]="domain() ? domain()!.ticks.length - 1 : null">
+    @if (domain(); as d) {
+      <div class="wf-axis" aria-hidden="true">
+        @for (tick of d.ticks; track tick; let first = $first; let last = $last) {
+          <span
+            class="tick tabular"
+            [class.first]="first"
+            [class.last]="last"
+            [style.left.%]="percentOf(tick, d)"
+            >{{ formatAxisTick(tick, d) }}</span
+          >
+        }
+        @if (nowMs() !== null) {
+          <!-- Solo la palabra: el tiempo transcurrido se lee una vez, en la columna de valor de la fila. -->
+          <span class="now-label" [style.left.%]="percentOf(nowMs()!, d)">ahora</span>
+        }
+      </div>
+    }
+
+    <ol class="wf-rows" [attr.aria-label]="listLabel()">
+      @for (row of rows(); track row.step.stepId) {
+        <li>
+          <button
+            type="button"
+            class="wf-row"
+            [class.selected]="row.selected"
+            [attr.data-status]="row.step.status"
+            [attr.aria-current]="row.selected ? 'step' : null"
+            (click)="store.selectStep(row.index)"
+          >
+            <span class="wf-name">
+              <span class="wf-index tabular">{{ row.index + 1 }}</span>
+              <span class="wf-title-text">{{ row.step.displayName }}</span>
+            </span>
+
+            <span class="wf-track" [attr.title]="row.medianText">
+              <span class="visually-hidden">{{ row.barText }}</span>
+              @if (domain(); as d) {
+                @if (row.layout.ghostMs !== null) {
+                  <span
+                    class="bar bar-ghost"
+                    aria-hidden="true"
+                    [style.left.%]="percentOf(row.layout.startMs, d)"
+                    [style.width.%]="percentOf(row.layout.ghostMs, d)"
+                  ></span>
+                }
+                @if (row.layout.barMs !== null) {
+                  <span
+                    class="bar"
+                    [class.bar-live]="row.layout.live"
+                    [class.bar-measured]="!row.layout.live"
+                    [attr.data-status]="row.step.status"
+                    aria-hidden="true"
+                    [style.left.%]="percentOf(row.layout.startMs, d)"
+                    [style.width.%]="percentOf(row.layout.barMs, d)"
+                  ></span>
+                }
+                @if (nowMs() !== null) {
+                  <span class="now-line" aria-hidden="true" [style.left.%]="percentOf(nowMs()!, d)"></span>
+                }
+              }
+            </span>
+
+            <!-- Duración; el estado solo se muestra cuando importa (en curso, error, cancelada). -->
+            <span class="wf-value">
+              @switch (row.step.status) {
+                @case ('RUNNING') {
+                  <span class="wf-status" data-status="RUNNING">
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
+                }
+                @case ('FAILED') {
+                  <span class="wf-status" data-status="FAILED">
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" /></svg>
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
+                }
+                @case ('CANCELLED') {
+                  <span class="wf-status" data-status="CANCELLED">
+                    <svg aria-hidden="true" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="currentColor" /></svg>
+                    <span>{{ statusLabel(row.step.status) }}</span>
+                  </span>
+                }
+                @default {
+                  <span class="visually-hidden">{{ statusLabel(row.step.status) }}</span>
+                }
+              }
+              @if (row.layout.barMs !== null) {
+                <!-- En curso, el texto de la barra ya dice el transcurrido: se oculta acá para leerlo una sola vez. -->
+                <span class="wf-ms tabular" [attr.aria-hidden]="row.layout.live ? 'true' : null">{{ formatSeconds(row.layout.barMs) }}</span>
+              } @else if (row.step.status === 'PENDING') {
+                <span class="wf-dash" aria-hidden="true">–</span>
+              }
+              @if (row.median.medianMs !== null) {
+                <small class="wf-median tabular" aria-hidden="true">mediana {{ formatSeconds(row.median.medianMs) }}</small>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ol>
+  </div>
+}

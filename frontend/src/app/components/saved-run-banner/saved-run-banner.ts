@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RunDetailDto } from '../../core/models/api.models';
-import { formatDuration } from '../../core/utils/formatters';
+import { formatSeconds } from '../../core/utils/formatters';
 
 /** Banner shown while inspecting a run loaded from the history. */
 @Component({
@@ -11,5 +11,5 @@ import { formatDuration } from '../../core/utils/formatters';
 })
 export class SavedRunBanner {
   readonly run = input.required<RunDetailDto>();
-  readonly formatDuration = formatDuration;
+  readonly formatSeconds = formatSeconds;
 }

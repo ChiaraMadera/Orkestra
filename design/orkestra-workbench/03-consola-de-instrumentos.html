@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrida en curso — latencias por etapa | Orkestra · Dirección 03: Consola de instrumentos</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-canvas: light-dark(#f6f5f0, #0a0c10);
+  --bg-chrome: light-dark(#eeede7, #10131a);
+  --bg-surface: light-dark(#ffffff, #141821);
+  --bg-elevated: light-dark(#f1efe9, #1b212e);
+  --bg-code: light-dark(#f4f3ee, #07090d);
+  --border-subtle: light-dark(#dfdCD3, #232936);
+  --border-strong: light-dark(#c5c0b4, #343e52);
+  --text-primary: light-dark(#14171f, #f2f4f8);
+  --text-secondary: light-dark(#4d5565, #98a2b3);
+  --text-muted: light-dark(#6b7280, #6b7688);
+  --accent: light-dark(#b4690e, #e5a93c);
+  --accent-hover: light-dark(#96550a, #f0b954);
+  --accent-tint: light-dark(rgba(180, 105, 14, 0.1), rgba(229, 169, 60, 0.12));
+  --accent-ink: light-dark(#ffffff, #0a0c10);
+  --status-run: light-dark(#1d4ed8, #60a5fa);
+  --status-ok: light-dark(#15803d, #34d399);
+  --status-err: light-dark(#b91c1c, #f87171);
+  --status-warn: light-dark(#a16207, #fbbf24);
+  --scroll-track: light-dark(#e7e5de, #10131a);
+  --scroll-thumb: light-dark(#9ca3af, #364054);
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 6px;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+:root[data-scheme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg-canvas); color: var(--text-primary); font: 14px/1.45 var(--font-sans); }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+:where(a, button, select, textarea, pre[tabindex], [tabindex="0"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); }
+.tabular { font-variant-numeric: tabular-nums; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 8px; top: 8px; z-index: 9; background: var(--accent); color: var(--accent-ink); padding: 6px 10px; border-radius: var(--radius-sm); font-weight: 600; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+kbd { font: 11px var(--font-mono); border: 1px solid var(--border-strong); border-radius: 3px; padding: 0 4px; color: var(--text-secondary); }
+.lbl { font: 600 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 0; }
+
+/* header */
+.top { display: flex; align-items: center; gap: var(--space-5); height: 48px; padding: 0 var(--space-5); border-bottom: 1px solid var(--border-strong); background: var(--bg-chrome); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; }
+.top .f { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 30px; padding: 0 8px; font-size: 13px; }
+.seg { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.seg button { background: none; border: 0; min-height: 28px; padding: 0 10px; color: var(--text-secondary); font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); }
+.top .r { margin-left: auto; display: flex; gap: var(--space-4); align-items: center; }
+.note { font-size: 12.5px; color: var(--text-secondary); }
+.gbtn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-height: 30px; padding: 0 10px; font-size: 13px; }
+.gbtn:hover { background: var(--bg-elevated); }
+
+/* layout */
+.grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.spec { grid-row: 1; grid-column: 1; border-right: 1px solid var(--border-subtle); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; gap: 10px; }
+.spec textarea { width: 100%; resize: vertical; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 8px 10px; font: 13px/1.55 var(--font-mono); color: var(--text-secondary); }
+.presets { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border-subtle); }
+.presets li { border-bottom: 1px solid var(--border-subtle); }
+.presets button { width: 100%; background: none; border: 0; text-align: left; display: flex; justify-content: space-between; padding: 5px 0; min-height: 28px; font-size: 13px; color: var(--text-secondary); }
+.presets button[aria-current="true"] { color: var(--text-primary); }
+.presets button[aria-current="true"]::after { content: "cargado"; font: 11px var(--font-mono); color: var(--text-secondary); }
+.actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.cancel { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-surface); border: 1px solid var(--status-err); color: var(--status-err); border-radius: var(--radius-sm); min-height: 34px; padding: 0 12px; font-weight: 600; font-size: 13px; }
+.cancel:hover { background: var(--bg-elevated); }
+.run { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius-sm); min-height: 34px; padding: 0 14px; font-weight: 600; font-size: 13px; }
+
+/* instrument */
+.instr { grid-row: 1; grid-column: 2; padding: var(--space-4) var(--space-5) var(--space-3); }
+.summary { display: grid; grid-template-columns: repeat(6, auto); justify-content: start; column-gap: 36px; margin: 0 0 var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+.summary div { display: flex; flex-direction: column-reverse; }
+.summary dt { font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.summary dd { margin: 0; font: 500 18px var(--font-mono); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+.summary dd small { font-size: 12px; color: var(--text-secondary); font-weight: 400; }
+.st { display: inline-flex; align-items: center; gap: 6px; }
+.st svg { width: 10px; height: 10px; flex: none; }
+.st.ok svg { color: var(--status-ok); } .st.run svg { color: var(--status-run); } .st.warn svg { color: var(--status-warn); }
+.st.err svg { color: var(--status-err); } .st.pend svg { color: var(--text-secondary); }
+
+.wf { display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; column-gap: 16px; }
+.wf-cap { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.wf-cap p:last-child { font-size: 12.5px; color: var(--text-secondary); margin: 0; }
+.legend { display: inline-flex; gap: 14px; align-items: center; }
+.legend i { display: inline-block; width: 18px; height: 8px; vertical-align: 0; margin-right: 4px; }
+.legend .lg-med { border-top: 2px dashed var(--text-secondary); height: 0; }
+.axis { grid-column: 2; position: relative; height: 34px; border-bottom: 1px solid var(--border-strong); font: 11px var(--font-mono); color: var(--text-secondary); }
+.axis span { position: absolute; bottom: 4px; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+.axis span.end { transform: translateX(-100%); }
+.wf-row { display: contents; }
+.wf-row > * { border-bottom: 1px solid var(--border-subtle); min-height: 44px; display: flex; align-items: center; }
+.wf .name { gap: 10px; font-size: 13.5px; }
+.wf .name .i { font: 12px var(--font-mono); color: var(--text-secondary); width: 14px; }
+.track { position: relative; background-image: repeating-linear-gradient(to right, var(--border-subtle) 0 1px, transparent 1px 12.5%); }
+.bar { position: absolute; top: 14px; height: 16px; }
+.bar.ok { background: var(--status-ok); }
+.bar.run { background: repeating-linear-gradient(135deg, var(--status-run) 0 6px, var(--bg-canvas) 6px 9px); }
+.bar.ghost { border: 1px dashed var(--text-secondary); background: transparent; }
+.bar.warn { background: var(--status-warn); }
+.med { position: absolute; top: 9px; height: 26px; border-left: 2px solid var(--text-secondary); }
+.now { position: absolute; top: 0; bottom: -1px; border-left: 2px solid var(--accent); z-index: 2; pointer-events: none; }
+.axis .nowlbl { top: 0; bottom: auto; transform: translateX(-50%); font-weight: 600; color: var(--accent); white-space: nowrap; }
+.axis .nowlbl::after { content: ""; position: absolute; left: 50%; top: 15px; height: 19px; border-left: 2px solid var(--accent); }
+.wf .val { justify-content: flex-end; flex-direction: column; align-items: flex-end; font: 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+.wf .val small { font-size: 11.5px; color: var(--text-secondary); }
+
+/* bottom split */
+.bottom { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) 620px; border-top: 1px solid var(--border-strong); min-height: 0; }
+.panel-h { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-5); height: 40px; border-bottom: 1px solid var(--border-subtle); }
+.panel-h h2 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.panel-h .r { margin-left: auto; display: flex; align-items: center; gap: 10px; font: 12px var(--font-mono); color: var(--text-secondary); }
+.out { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border-subtle); }
+.stepsel { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.stepsel button { background: none; border: 0; min-height: 26px; padding: 0 9px; font: 12px var(--font-mono); color: var(--text-secondary); }
+.stepsel button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); }
+.out pre { flex: 1; margin: 0; background: var(--bg-code); padding: 12px var(--space-5); font: 12.5px/1.6 var(--font-mono); overflow: auto; max-height: 430px; }
+.c2 { color: var(--text-secondary); }
+.cursor { display: inline-block; width: 7px; height: 14px; background: var(--status-run); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.hist { min-width: 0; display: flex; flex-direction: column; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+caption { text-align: left; }
+th { font: 600 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+td { padding: 0 10px; height: 38px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+th:first-child, td:first-child { padding-left: var(--space-5); }
+th.n, td.n { text-align: right; }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+td .sub { display: block; font: 11.5px var(--font-mono); color: var(--text-secondary); line-height: 1.2; }
+td .t1 { display: block; line-height: 1.25; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg-elevated); }
+tbody tr[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--accent); }
+td a { color: inherit; text-decoration: none; }
+td a:hover { text-decoration: underline; }
+.mini { display: flex; gap: 1px; width: 120px; height: 8px; background: var(--bg-elevated); }
+.mini i { display: block; height: 100%; background: var(--text-secondary); }
+.mini i.warn { background: var(--status-warn); } .mini i.err { background: var(--status-err); }
+.findings { border-top: 1px solid var(--border-strong); }
+.findings td { white-space: normal; height: auto; padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
+.findings code { font: 12px var(--font-mono); background: var(--bg-elevated); padding: 0 3px; border-radius: 3px; }
+.sev { font: 600 11px var(--font-mono); text-transform: uppercase; }
+.sev.med { color: var(--status-warn); }
+.scrollnote { display: none; font-size: 12px; color: var(--text-secondary); padding: 6px var(--space-5); }
+
+@media (max-width: 1180px) {
+  .grid { grid-template-columns: 1fr; }
+  .spec { grid-column: 1; grid-row: 1; border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .instr { grid-column: 1; grid-row: 2; }
+  .bottom { grid-column: 1; grid-template-columns: 1fr; }
+  .out { border-right: 0; border-bottom: 1px solid var(--border-strong); }
+  .summary { grid-template-columns: repeat(3, auto); row-gap: 10px; }
+}
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; height: auto; padding: 8px 16px; gap: 8px 16px; }
+  .top .r { margin-left: 0; flex-wrap: wrap; }
+  .spec, .instr { padding-left: 16px; padding-right: 16px; }
+  .wf { grid-template-columns: 1fr 96px; }
+  .axis { grid-column: 1 / 3; }
+  .wf-row .name { grid-column: 1 / 3; border-bottom: 0; min-height: 28px; }
+  .summary { grid-template-columns: repeat(2, auto); }
+  .scrollnote { display: block; }
+  button, select { min-height: 44px; }
+  .presets button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#instr">Saltar a la corrida en curso</a>
+<header class="top">
+  <span class="brand">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="1" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="15" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>
+    Orkestra
+  </span>
+  <div class="seg" role="group" aria-label="Modo de ejecución" aria-describedby="lock">
+    <button type="button" aria-pressed="true" disabled>Pipeline</button>
+    <button type="button" aria-pressed="false" disabled>Agente</button>
+  </div>
+  <label class="f" for="pipe">Pipeline <select id="pipe" disabled aria-describedby="lock"><option>Pipeline de Desarrollo (Código → Tests → Review)</option></select></label>
+  <label class="f" for="model">Modelo <select id="model" disabled aria-describedby="lock"><option>llama3.2:3b</option><option>qwen2.5-coder:7b</option><option>deepseek-coder-v2:16b</option></select></label>
+  <div class="r">
+    <span class="note" id="lock">Selectores bloqueados durante la corrida</span>
+    <button type="button" class="gbtn" id="scheme" aria-label="Cambiar a tema claro">Claro</button>
+  </div>
+</header>
+
+<div class="grid">
+  <section class="spec" aria-labelledby="spec-h">
+    <h2 class="lbl" id="spec-h">Especificación</h2>
+    <label for="prompt" class="vh">Especificación para el pipeline</label>
+    <textarea id="prompt" rows="4" readonly aria-describedby="spec-hint">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</textarea>
+    <p class="note" id="spec-hint" style="margin:0">Solo lectura mientras corre. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ejecuta.</p>
+    <h3 class="lbl" style="margin-top:6px">Ejemplos</h3>
+    <ul class="presets">
+      <li><button type="button" aria-current="true" disabled>Clase Money inmutable</button></li>
+      <li><button type="button" disabled>Validador de CUIT</button></li>
+      <li><button type="button" disabled>RateLimiter en memoria</button></li>
+    </ul>
+    <div class="actions">
+      <button type="button" class="cancel" id="cancel"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="currentColor"/></svg>Cancelar corrida</button>
+      <span class="note"><kbd>Esc</kbd></span>
+    </div>
+  </section>
+
+  <main class="instr" id="instr" tabindex="-1" aria-labelledby="run-h">
+    <h1 class="vh" id="run-h">Corrida en curso: Pipeline de Desarrollo</h1>
+    <dl class="summary">
+      <div><dt>Estado</dt><dd id="sum-st"><span class="st run"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>En curso</span></dd></div>
+      <div><dt>Transcurrido</dt><dd>13.6 <small>s</small></dd></div>
+      <div><dt>Etapa</dt><dd id="sum-step">2 <small>/ 3</small></dd></div>
+      <div><dt>Mediana prevista</dt><dd>27.83 <small>s</small></dd></div>
+      <div><dt>Inicio</dt><dd>18:52:04</dd></div>
+      <div><dt>Modelo</dt><dd>llama3.2:3b</dd></div>
+    </dl>
+
+    <div class="wf-cap">
+      <p class="lbl" id="wf-h">Latencia por etapa · eje 0–32 s</p>
+      <p class="legend" aria-hidden="true"><span><i style="background:var(--status-ok)"></i>completada</span><span><i style="background:var(--status-run)"></i>en curso</span><span><i class="lg-med"></i>prevista</span><span><i style="border-left:2px solid var(--text-secondary);width:2px"></i>mediana (#0041, #0042, #0046)</span></p>
+    </div>
+    <div class="wf" role="table" aria-labelledby="wf-h">
+      <div class="axis" aria-hidden="true"><span style="left:0">0 s</span><span style="left:12.5%">4</span><span style="left:25%">8</span><span style="left:37.5%">12</span><span style="left:50%">16</span><span style="left:62.5%">20</span><span style="left:75%">24</span><span style="left:87.5%">28</span><span class="end" style="left:100%">32 s</span><span class="nowlbl" style="left:42.5%" id="nowlbl">ahora 13.6 s</span></div>
+
+      <div class="wf-row" role="row">
+        <div class="name" role="rowheader"><span class="i">1</span>Generador de código</div>
+        <div class="track" role="cell" aria-label="De 0 a 8.41 s; mediana 8.10 s"><span class="bar ok" style="left:0;width:26.29%"></span><span class="med" style="left:25.32%"></span><span class="now" style="left:42.5%"></span></div>
+        <div class="val" role="cell"><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>8 412 ms</span><small>+310 ms vs mediana</small></div>
+      </div>
+      <div class="wf-row" role="row">
+        <div class="name" role="rowheader"><span class="i">2</span>Generador de tests JUnit</div>
+        <div class="track" role="cell" aria-label="Desde 8.41 s, en curso hace 5.2 s; mediana 11.95 s" id="tr2"><span class="bar run" id="b2" style="left:26.29%;width:16.21%"></span><span class="bar ghost" id="g2" style="left:42.5%;width:21.12%"></span><span class="med" style="left:63.62%"></span><span class="now" style="left:42.5%"></span></div>
+        <div class="val" role="cell" id="v2"><span class="st run"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>5.2 s</span><small>transcurrido · mediana 11 945 ms</small></div>
+      </div>
+      <div class="wf-row" role="row">
+        <div class="name" role="rowheader"><span class="i">3</span>Revisor de código</div>
+        <div class="track" role="cell" aria-label="Pendiente; prevista desde 20.4 s hasta 28.1 s" id="tr3"><span class="bar ghost" id="g3" style="left:63.62%;width:24.33%"></span><span class="now" style="left:42.5%"></span></div>
+        <div class="val" role="cell" id="v3"><span class="st pend"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>pendiente</span><small>mediana 7 786 ms</small></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="bottom">
+    <section class="out" aria-labelledby="out-h">
+      <div class="panel-h">
+        <h2 id="out-h">Salida · Generador de tests JUnit</h2>
+        <div class="stepsel" role="group" aria-label="Ver salida de la etapa">
+          <button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="true">2</button><button type="button" aria-pressed="false" disabled title="Sin salida todavía">3</button>
+        </div>
+        <span class="r"><span class="tabular">31 líneas</span><button type="button" class="gbtn" aria-label="Copiar salida de Generador de tests JUnit">Copiar</button></span>
+      </div>
+      <pre tabindex="0" aria-label="Salida en vivo del Generador de tests JUnit" aria-busy="true" id="pre2"><code><span class="c2">package com.orkestra.demo;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import java.math.BigDecimal;
+import static org.junit.jupiter.api.Assertions.*;</span>
+
+class MoneyTest {
+
+    @Test
+    @DisplayName("suma dos montos de la misma moneda")
+    void plusSameCurrency() {
+        Money a = Money.of("10.50", "ARS");
+        Money b = Money.of("4.25", "ARS");
+        assertEquals(Money.of("14.75", "ARS"), a.plus(b));
+    }
+
+    @Test
+    @DisplayName("rechaza sumar monedas distintas")
+    void plusDifferentCurrencyThrows() {
+        Money ars = Money.of("10", "ARS");
+        Money usd = Money.of("10", "USD");
+        IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class, () -&gt; ars.plus(usd));
+        assertTrue(ex.getMessage().contains("Moneda distinta"));
+    }
+
+    @Test
+    @DisplayName("normaliza la escala según la moneda")
+    void normalizesScale() {
+        assertEquals(new BigDecimal("3.00"), Money.of("3", "USD").amount()<span class="cursor" id="cur" aria-hidden="true"></span></code></pre>
+    </section>
+
+    <section class="hist" aria-labelledby="hist-h">
+      <div class="panel-h"><h2 id="hist-h">Historial</h2><span class="r"><span class="tabular">8 corridas · H2</span><button type="button" class="gbtn">Actualizar</button></span></div>
+      <p class="scrollnote">La tabla se desplaza horizontalmente: duración y fecha a la derecha.</p>
+      <div class="tablewrap" tabindex="0" role="region" aria-labelledby="hist-h">
+        <table>
+          <caption class="vh">Corridas guardadas: identificador, objetivo y modelo, estado, reparto de duración por etapa, total en milisegundos y hora.</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Objetivo · modelo</th><th scope="col">Estado</th><th scope="col">Etapas (escala 32 s)</th><th scope="col" class="n">Total ms</th><th scope="col" class="n">Hora</th></tr></thead>
+          <tbody>
+            <tr aria-selected="true"><td class="num"><a href="#">0046</a></td><td><span class="t1">Pipeline de Desarrollo</span><span class="sub">llama3.2:3b</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="8 102, 11 945 y 7 786 ms"><i style="width:25.32%"></i><i style="width:37.33%"></i><i style="width:24.33%"></i></span></td><td class="n">27 833</td><td class="n num">18:41</td></tr>
+            <tr><td class="num"><a href="#">0045</a></td><td><span class="t1">Pipeline de Desarrollo</span><span class="sub">qwen2.5-coder:7b</span></td><td><span class="st warn"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="currentColor"/></svg>Cancelado · 2/3</span></td><td><span class="mini" role="img" aria-label="9 870 ms; etapa 2 cancelada a los 5 340 ms"><i style="width:30.84%"></i><i class="warn" style="width:16.69%"></i></span></td><td class="n">15 210</td><td class="n num">18:30</td></tr>
+            <tr><td class="num"><a href="#">0044</a></td><td><span class="t1">Revisor de código</span><span class="sub">llama3.2:3b · agente</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="6 940 ms"><i style="width:21.69%"></i></span></td><td class="n">6 940</td><td class="n num">17:58</td></tr>
+            <tr><td class="num"><a href="#">0043</a></td><td><span class="t1">Pipeline de Desarrollo</span><span class="sub">deepseek-coder-v2:16b</span></td><td><span class="st err"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2"/></svg>Error · 1/3</span><span class="sub">memoria insuficiente</span></td><td><span class="mini" role="img" aria-label="Falló la etapa 1 a los 1 320 ms"><i class="err" style="width:4.13%"></i></span></td><td class="n">1 320</td><td class="n num">17:50</td></tr>
+            <tr><td class="num"><a href="#">0042</a></td><td><span class="t1">Pipeline de Desarrollo</span><span class="sub">llama3.2:3b</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="10 214, 12 630 y 8 616 ms"><i style="width:31.92%"></i><i style="width:39.47%"></i><i style="width:26.93%"></i></span></td><td class="n">31 460</td><td class="n num">13 may</td></tr>
+            <tr><td class="num"><a href="#">0041</a></td><td><span class="t1">Pipeline de Desarrollo</span><span class="sub">llama3.2:3b</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="7 904, 9 433 y 6 683 ms"><i style="width:24.7%"></i><i style="width:29.48%"></i><i style="width:20.88%"></i></span></td><td class="n">24 020</td><td class="n num">13 may</td></tr>
+            <tr><td class="num"><a href="#">0040</a></td><td><span class="t1">Generador de código</span><span class="sub">qwen2.5-coder:7b · agente</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="4 380 ms"><i style="width:13.69%"></i></span></td><td class="n">4 380</td><td class="n num">13 may</td></tr>
+            <tr><td class="num"><a href="#">0039</a></td><td><span class="t1">Traductor de textos al español</span><span class="sub">llama3.2:3b · agente</span></td><td><span class="st ok"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span></td><td><span class="mini" role="img" aria-label="862 ms"><i style="width:2.69%"></i></span></td><td class="n">862</td><td class="n num">13 may</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="findings">
+        <div class="panel-h"><h2 id="fd-h">Hallazgos del revisor · #0046</h2><span class="r">misma especificación</span></div>
+        <table aria-labelledby="fd-h">
+          <thead><tr><th scope="col">Sev.</th><th scope="col">Ubicación</th><th scope="col">Hallazgo</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sev med">Media</span></td><td class="num">Money.java:13</td><td><code>setScale(…, HALF_EVEN)</code> redondea en silencio montos como 10.005; usar <code>UNNECESSARY</code>.</td></tr>
+            <tr><td><span class="sev">Baja</span></td><td class="num">Money.java:17</td><td><code>of(String, String)</code> propaga <code>NumberFormatException</code> sin el valor recibido.</td></tr>
+            <tr><td><span class="sev" style="color:var(--text-secondary)">Info</span></td><td class="num">MoneyTest.java</td><td>Falta un caso para <code>minus</code> con resultado negativo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="vh" aria-live="polite" id="live">Iniciando paso 2: Generador de tests JUnit.</p>
+
+<script>
+(function () {
+  var scheme = document.getElementById('scheme');
+  scheme.addEventListener('click', function () {
+    var light = document.documentElement.dataset.scheme === 'light';
+    document.documentElement.dataset.scheme = light ? '' : 'light';
+    scheme.textContent = light ? 'Claro' : 'Oscuro';
+    scheme.setAttribute('aria-label', light ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+  });
+  function cancel() {
+    var btn = document.getElementById('cancel');
+    if (!btn) return;
+    var cur = document.getElementById('cur'); if (cur) cur.remove();
+    document.getElementById('pre2').removeAttribute('aria-busy');
+    document.getElementById('b2').className = 'bar warn';
+    document.getElementById('g2').remove();
+    document.getElementById('g3').remove();
+    document.getElementById('tr2').setAttribute('aria-label', 'Desde 8.41 s, cancelada a los 5.2 s');
+    document.getElementById('tr3').setAttribute('aria-label', 'No ejecutada');
+    document.getElementById('v2').innerHTML = '<span class="st warn"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="currentColor"/></svg>5 188 ms</span><small>cancelada · salida parcial</small>';
+    document.getElementById('v3').innerHTML = '<span class="st pend">no ejecutada</span><small>&nbsp;</small>';
+    document.getElementById('sum-st').innerHTML = '<span class="st warn"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="currentColor"/></svg>Cancelado</span>';
+    document.getElementById('nowlbl').textContent = 'cancelada 13.6 s';
+    document.getElementById('prompt').removeAttribute('readonly');
+    var run = document.createElement('button');
+    run.type = 'button'; run.className = 'run'; run.textContent = 'Ejecutar pipeline';
+    btn.replaceWith(run); run.focus();
+    document.getElementById('live').textContent = 'Corrida cancelada en la etapa 2 a los 13.6 s. Salida parcial guardada.';
+  }
+  document.getElementById('cancel').addEventListener('click', cancel);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cancel(); });
+})();
+</script>
+</body>
+</html>

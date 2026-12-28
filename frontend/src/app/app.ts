@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Composer } from './components/composer/composer';
 import { HistoryPanel } from './components/history-panel/history-panel';
+import { OutputPanel } from './components/output-panel/output-panel';
 import { PipelineStage } from './components/pipeline-stage/pipeline-stage';
 import { Topbar } from './components/topbar/topbar';
 import { WorkbenchHeader } from './components/workbench-header/workbench-header';
@@ -16,7 +17,7 @@ export type { PromptPreset } from './core/state/workbench.store';
  */
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, Topbar, HistoryPanel, WorkbenchHeader, Composer, PipelineStage],
+  imports: [FormsModule, Topbar, HistoryPanel, WorkbenchHeader, Composer, PipelineStage, OutputPanel],
   providers: [WorkbenchStore],
   templateUrl: './app.html',
   styleUrl: './app.css',
