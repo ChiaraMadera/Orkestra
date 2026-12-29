@@ -19,7 +19,7 @@ sources:
   - frontend/src/app/core/utils/stage-row.ts
   - design/orkestra-conceptos/**
   - odd/tasks/observatorio.md
-verified: 03ee780
+verified: bea759a
 status: current
 ---
 

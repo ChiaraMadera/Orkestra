@@ -22,7 +22,7 @@ sources:
   - frontend/src/app/components/observatory-race/**
   - frontend/src/styles.css
   - frontend/src/app/core/utils/observatory.ts
-verified: 03ee780
+verified: bea759a
 status: current
 ---
 

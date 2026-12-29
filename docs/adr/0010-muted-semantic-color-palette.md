@@ -10,7 +10,7 @@ sources:
   - frontend/src/app/components/observatory-log/status-mark.ts
   - design/system.md
   - odd/tasks/observatorio.md
-verified: 03ee780
+verified: bea759a
 status: current
 ---
 
