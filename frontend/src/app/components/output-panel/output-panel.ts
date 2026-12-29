@@ -1,10 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
-import { WorkbenchStore } from '../../core/state/workbench.store';
+import { RUN_VIEW } from '../../core/state/run-view';
 import { StageOutput } from '../stage-output/stage-output';
 
 /**
  * Secondary output panel under the run instrument (design 03): the output of the stage selected in the
- * waterfall, or of every stage with the show-all toggle.
+ * waterfall, or of every stage with the show-all toggle. Reads the run from `RUN_VIEW` (live or saved).
  */
 @Component({
   selector: 'section[app-output-panel]',
@@ -14,10 +14,10 @@ import { StageOutput } from '../stage-output/stage-output';
   host: { class: 'output-dock', 'aria-labelledby': 'output-heading' },
 })
 export class OutputPanel {
-  readonly store = inject(WorkbenchStore);
+  readonly view = inject(RUN_VIEW);
 
   readonly heading = computed(() => {
-    const visible = this.store.visibleSteps();
+    const visible = this.view.visibleSteps();
     if (visible.length === 0) {
       return 'Salida';
     }

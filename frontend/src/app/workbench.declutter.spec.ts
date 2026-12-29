@@ -228,19 +228,19 @@ describe('Decluttered console (S6)', () => {
       expect(text(outputPanel())).toContain('record Money() {}');
     });
 
-    it('appears when a saved run is selected and hides again for a new run', async () => {
+    it('appears for a saved run on its page and stays hidden in the idle workbench', async () => {
       await render([RUN_A]);
-      // Saved runs are opened from the history page (S1) and show in the workbench.
+      // Saved runs are opened from the history page (S1) on their own page (S2).
       await goTo('/historial');
-      history().querySelector<HTMLButtonElement>('tbody th[scope="row"] button')!.click();
+      history().querySelector<HTMLAnchorElement>('tbody th[scope="row"] a')!.click();
       await settle();
       http.expectOne('/api/runs/run-a').flush(DETAIL_A);
       await settle();
       expect(outputPanel()).not.toBeNull();
       expect(text(root.querySelector('#output-heading'))).toBe('Salida · Generar código');
 
-      button('Nueva ejecución')!.click();
-      await settle();
+      // Back in the workbench, nothing of the saved run is shown.
+      await goTo('/');
       expect(outputPanel()).toBeNull();
     });
   });

@@ -1,6 +1,4 @@
-<a [attr.href]="'#' + mainHeadingId()" class="skip-link visually-hidden" (click)="skipToMain($event)">{{
-  mainHeadingId() === 'history-page-heading' ? 'Saltar al historial' : 'Saltar al área de trabajo'
-}}</a>
+<a [attr.href]="'#' + mainHeadingId()" class="skip-link visually-hidden" (click)="skipToMain($event)">{{ skipLabel() }}</a>
 
 <header app-topbar></header>
 

@@ -57,7 +57,7 @@
     class="history-link"
     routerLink="/historial"
     routerLinkActive="active"
-    ariaCurrentWhenActive="page"
+    [ariaCurrentWhenActive]="historyCurrent()"
     [attr.aria-label]="historyLinkLabel()"
   >
     <span>Historial</span>

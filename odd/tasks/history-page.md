@@ -12,9 +12,10 @@ Branch: `feat/history-page` (stacked on `chore/self-host-fonts` @ `de808bd`) | R
 ## Tasks
 
 - [x] **T1** (`S1`, `S3`) — route: `gentle-ai-worker` — Router, `/` workbench full width, `/historial` page, top-bar access, saved notice, tests. Risk: none | Commit: see L2
-- [ ] **T2** (`S2`, `S3`) — route: `gentle-ai-worker` — `/historial/:id` detail page, workbench state preserved, not-found state, tests. Risk: none | Commit: —
+- [x] **T2** (`S2`, `S3`) — route: `gentle-ai-worker` — `/historial/:id` detail page, workbench state preserved, not-found state, tests. Risk: none | Commit: see L3
 
 ## Log
 
 - **L1:** User, verbatim: "que te pareceria separar el historial y ponerlo en una nueva pagina y dejar mas espacio para lo principal? No lo hagas, estamos charlando. Hagamos algo piolax" → "Que harias vos?" → "empecemos entonces". Order: self-host fonts (done, `de808bd`; native review approved, verifier met all 6 points), then this feature (steps 1–2), then the Observatorio design in the canvas (step 3), and comparing two runs later.
 - **L2:** T1: router (`/`, `/historial`, `**`), workbench full width, top-bar "Historial · N" link, saved notice plus announcement, focus and title on navigation, shared ErrorBanner. 99/99 green, rendered at 1440/760 against the real backend. The initial bundle is 415 kB (was 288 kB; router plus the bundled font CSS). The saved notice was not rendered live (it needs a real LLM run).
+- **L3:** T2: `/historial/:id` detail page with page-local `SavedRunView` via the `RUN_VIEW` token (the workbench store is untouched), rows as routerLinks, not-found and error states, "Usar esta especificación". The workbench saved-run mode was removed. 107/107 green, deep link and reload rendered against the real backend. Follow-up pending: the duplicated heading on /historial (h1 "Historial de ejecuciones" plus h2 "Historial").

@@ -108,7 +108,8 @@ describe('Catalog display names (S6, L14)', () => {
 
   const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
   const groupLabels = () => Array.from(history().querySelectorAll('tbody th[scope="rowgroup"]')).map(text);
-  const openers = () => Array.from(history().querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button'));
+  // S2: the row headers are links to each run's page.
+  const openers = () => Array.from(history().querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a'));
 
   it('shows the catalog display name in the composer select, under the "Pipeline" label', async () => {
     await render([]);

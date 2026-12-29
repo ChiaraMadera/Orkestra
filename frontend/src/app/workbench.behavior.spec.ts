@@ -182,9 +182,17 @@ describe('Workbench behavior', () => {
   // The run summary pill has no ARIA hook; it is the only status pill outside the step panels.
   const runSummary = () => text(root.querySelector('.run-summary'));
 
-  function historyEntries(): HTMLButtonElement[] {
+  /** S2: each history row header is a link to the run's own page. */
+  function historyEntries(): HTMLAnchorElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
+    return panel ? Array.from(panel.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a')) : [];
+  }
+
+  /** The entry opens its run's detail page. */
+  const linksToDetail = (a: HTMLAnchorElement) => /^\/historial\/[^/]+$/.test(a.getAttribute('href') ?? '');
+
+  function link(name: string): HTMLAnchorElement | null {
+    return Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) => text(a) === name) ?? null;
   }
 
   async function typePrompt(value: string): Promise<void> {
@@ -226,7 +234,7 @@ describe('Workbench behavior', () => {
     expect(prompt().disabled).toBe(false);
     expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(false);
     expect(button('Agente')?.disabled).toBe(false);
-    await onHistoryPage(() => expect(historyEntries().every((b) => !b.disabled)).toBe(true));
+    await onHistoryPage(() => expect(historyEntries().every(linksToDetail)).toBe(true));
   }
 
   // ---- (a) streaming ----
@@ -251,7 +259,8 @@ describe('Workbench behavior', () => {
     expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(true);
     expect(byLabel<HTMLSelectElement>('Modelo').disabled).toBe(true);
     expect(button('Agente')?.disabled).toBe(true);
-    await onHistoryPage(() => expect(historyEntries().every((b) => b.disabled)).toBe(true));
+    // S2: viewing a saved run never touches the workbench, so the entries stay available during a run.
+    await onHistoryPage(() => expect(historyEntries().every(linksToDetail)).toBe(true));
     const progress = byLabel<HTMLProgressElement>('Progreso de ejecución');
     expect(progress.value).toBe(0);
     expect(progress.max).toBe(2);
@@ -414,8 +423,9 @@ describe('Workbench behavior', () => {
     expect(text(entries[1].closest('tr'))).toContain('Pipeline de Desarrollo');
     expect(text(entries[1].closest('tr'))).toContain('Error');
 
-    // Open the older saved run from the list.
+    // Open the older saved run from the list, on its own page (S2).
     await clickAndSettle(entries[1]);
+    expect(TestBed.inject(Router).url).toBe('/historial/run-1');
     http.expectOne('/api/runs/run-1').flush({
       id: 'run-1',
       pipelineId: 'code-dev-pipeline',
@@ -453,11 +463,9 @@ describe('Workbench behavior', () => {
     });
     await settle();
 
-    // The saved run opens in the workbench (S1).
-    expect(TestBed.inject(Router).url).toBe('/');
     expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
     expect(document.title).toBe('Pipeline de Desarrollo — Historial | Orkestra');
-    expect(prompt().value).toBe('Implementa un CuitValidator');
+    expect(text(root.querySelector('[aria-labelledby="run-spec-heading"]'))).toContain('Implementa un CuitValidator');
     expect(runSummary()).toContain('Error');
     expect(runSummary()).toContain('800 ms');
     expect(text(stage('Generar código'))).toContain('Completado');
@@ -468,17 +476,18 @@ describe('Workbench behavior', () => {
     expect(stage('Code review').getAttribute('aria-current')).toBe('step');
     expect(alerts()).toEqual(['Ollama timeout']);
 
-    // "Nueva ejecución" leaves the saved run and resets the editor.
-    await clickAndSettle(button('Nueva ejecución'));
-    expect(button('Nueva ejecución')).toBeNull();
+    // Leaving the saved run: back to the table, and the workbench still holds its own run (S2).
+    await clickAndSettle(link('Volver al historial'));
+    expect(TestBed.inject(Router).url).toBe('/historial');
+    await goTo('/');
     expect(text(root)).not.toContain('Inspeccionando corrida guardada');
-    expect(prompt().value).toBe('');
-    expect(runSummary()).toBe('');
-    expect(stages().map((s) => text(s).includes('Pendiente'))).toEqual([true, true]);
+    expect(prompt().value).toBe(PROMPT);
+    expect(runSummary()).toContain('Completado');
+    expect(stages().map((s) => text(s).includes('Completado'))).toEqual([true, true]);
     expect(alerts()).toEqual([]);
   });
 
-  it('shows an alert when a saved run cannot be loaded and keeps the history usable', async () => {
+  it('shows a not-found state when a saved run cannot be loaded and keeps the history usable', async () => {
     await render();
     await goTo('/historial');
 
@@ -488,10 +497,12 @@ describe('Workbench behavior', () => {
       .flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
 
-    // The alert shows on the history page, which stays (S1).
-    expect(TestBed.inject(Router).url).toBe('/historial');
-    expect(alerts()).toEqual(['Error: No se pudo cargar el detalle de la ejecución seleccionada.']);
-    expect(historyEntries()[0].disabled).toBe(false);
+    // S2: the run's page shows a not-found state with a link back (no workbench alert).
+    expect(TestBed.inject(Router).url).toBe('/historial/run-1');
+    expect(text(root.querySelector('main h1'))).toBe('Ejecución no encontrada');
+    expect(alerts()).toEqual([]);
+    await clickAndSettle(link('Volver al historial'));
+    expect(historyEntries().every(linksToDetail)).toBe(true);
 
     await clickAndSettle(button('Actualizar historial de ejecuciones'));
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
@@ -616,7 +627,7 @@ describe('Workbench behavior', () => {
     expect(prompt().disabled).toBe(false);
     await goTo('/historial');
     expect(historyEntries()).toHaveLength(1);
-    expect(historyEntries()[0].disabled).toBe(false);
+    expect(linksToDetail(historyEntries()[0])).toBe(true);
     await clickAndSettle(button('Actualizar historial de ejecuciones'));
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
     await settle();

@@ -142,9 +142,10 @@ describe('Workbench robustness', () => {
   const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
   const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
 
-  function historyEntries(): HTMLButtonElement[] {
+  function historyEntries(): HTMLAnchorElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
+    // S2: the row headers are links to each run's page.
+    return panel ? Array.from(panel.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a')) : [];
   }
 
   async function typePrompt(value: string): Promise<void> {
@@ -307,7 +308,7 @@ describe('Workbench robustness', () => {
     expect(entries).toHaveLength(2);
     expect(text(entries[0])).toContain('Pipeline de Desarrollo');
     expect(text(entries[1])).toContain('qwen2.5:7b');
-    expect(entries.every((b) => !b.disabled)).toBe(true);
+    expect(entries.every((a) => /^\/historial\/[^/]+$/.test(a.getAttribute('href') ?? ''))).toBe(true);
   });
 
   it('keeps the loaded history when a later history refresh fails', async () => {

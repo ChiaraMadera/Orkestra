@@ -257,9 +257,9 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
 
     it('renders prose stages as wrapped text and code stages as a code block, both copyable and accessible', async () => {
       await render([BUGFIX_RUN]);
-      // Saved runs are opened from the history page (S1); they show in the workbench.
+      // Saved runs are opened from the history page (S1) on their own page (S2).
       await goTo('/historial');
-      root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!.click();
+      root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!.click();
       await settle();
       http.expectOne('/api/runs/run-bug').flush(BUGFIX_DETAIL);
       await settle();

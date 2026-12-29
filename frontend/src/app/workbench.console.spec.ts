@@ -170,9 +170,9 @@ describe('Workbench instrument console', () => {
     await render();
     expect(root.querySelector('.run-summary')).toBeNull();
 
-    // Saved runs are opened from the history page (S1); the summary shows in the workbench.
+    // Saved runs are opened from the history page (S1) on their own page (S2).
     await goTo('/historial');
-    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
+    const entry = root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(OLD_RUN_DETAIL);
@@ -182,8 +182,13 @@ describe('Workbench instrument console', () => {
     expect(summary).toBeTruthy();
     const terms = Array.from(summary!.querySelectorAll('dt')).map(text);
     const values = Array.from(summary!.querySelectorAll('dd')).map(text);
-    expect(terms).toEqual(['Estado', 'Total']);
-    expect(values).toEqual(['Error', '800 ms']);
+    // S2: the saved run's page adds its model and date to the status and total.
+    expect(terms).toEqual(['Estado', 'Total', 'Modelo', 'Fecha']);
+    expect(values.slice(0, 3)).toEqual(['Error', '800 ms', OLD_RUN_DETAIL.model]);
+    expect(summary!.querySelectorAll('dd')[3].querySelector('time')?.getAttribute('datetime')).toBe(OLD_RUN_DETAIL.createdAt);
+    // The workbench's own summary stays empty: viewing a saved run does not load it there.
+    await goTo('/');
+    expect(root.querySelector('.run-summary')).toBeNull();
   });
 
   it('explains in the top bar that selectors are locked only while a run is in progress', async () => {

@@ -138,7 +138,8 @@ describe('Routes: workbench and history page (S1, S3)', () => {
   }
 
   const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]');
-  const openers = () => Array.from(history()?.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button') ?? []);
+  // S2: the row headers are links to each run's page.
+  const openers = () => Array.from(history()?.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a') ?? []);
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input');
   const heading = () => root.querySelector<HTMLElement>('main h1');
   const topbarLink = () => root.querySelector<HTMLAnchorElement>('header a[href="/historial"]');
@@ -348,38 +349,33 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(prompt()!.value).toBe(PROMPT);
     });
 
-    it('opens a saved run from the history page in the workbench and "Nueva ejecución" returns to it', async () => {
-      await render([NEW_RUN, OLD_RUN], '/historial');
+    it('opens a saved run from the history page on its own route and leaves the workbench prompt', async () => {
+      await render([NEW_RUN, OLD_RUN]);
+      await typePrompt(PROMPT);
+      await go('/historial');
 
       await clickAndSettle(openers()[1]);
       http.expectOne('/api/runs/run-1').flush(OLD_DETAIL);
       await settle();
 
-      expect(router.url).toBe('/');
-      expect(prompt()!.value).toBe('Implementa un CuitValidator');
+      // S2: the run has its own page; the workbench is not overwritten.
+      expect(router.url).toBe('/historial/run-1');
       expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
-      // The workbench offers its own way out of the saved run.
-      expect(button('Nueva ejecución')).not.toBeNull();
-
-      await go('/historial');
-      expect(openers()[1].getAttribute('aria-current')).toBe('true');
-      await clickAndSettle(button('Nueva ejecución'));
-      expect(router.url).toBe('/');
+      await go('/');
+      expect(prompt()!.value).toBe(PROMPT);
       expect(text(root)).not.toContain('Inspeccionando corrida guardada');
-      expect(prompt()!.value).toBe('');
     });
 
-    it('stays on the history page when a saved run cannot be loaded and shows the alert there', async () => {
+    it('shows a not-found state on the run route when a saved run cannot be loaded', async () => {
       await render([OLD_RUN], '/historial');
 
       await clickAndSettle(openers()[0]);
       http.expectOne('/api/runs/run-1').flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
       await settle();
 
-      expect(router.url).toBe('/historial');
-      expect(Array.from(root.querySelectorAll('[role="alert"]')).map(text)).toEqual([
-        'Error: No se pudo cargar el detalle de la ejecución seleccionada.',
-      ]);
+      expect(router.url).toBe('/historial/run-1');
+      expect(text(heading())).toBe('Ejecución no encontrada');
+      expect(Array.from(root.querySelectorAll('[role="alert"]')).map(text)).toEqual([]);
     });
   });
 });

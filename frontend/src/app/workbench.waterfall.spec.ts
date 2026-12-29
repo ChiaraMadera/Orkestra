@@ -330,9 +330,9 @@ describe('Workbench latency waterfall', () => {
 
   it('shows a saved run in the waterfall and selects a stage to show its output in the bottom panel', async () => {
     await render([SAVED_SUMMARY, ...HISTORY]);
-    // Saved runs are opened from the history page (S1) and show in the workbench.
+    // Saved runs are opened from the history page (S1) on their own page (S2).
     await goTo('/historial');
-    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
+    const entry = root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(SAVED_DETAIL);
@@ -345,10 +345,9 @@ describe('Workbench latency waterfall', () => {
     expect(waterfall().querySelectorAll('.bar-measured').length).toBe(2);
 
     const panel = outputPanel()!;
-    const main = root.querySelector('main')!;
-    expect(main.contains(panel)).toBe(false);
-    // S1: the output panel follows the instrument; the history is no longer next to it.
-    expect(main.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // S2: on the run's page the output panel follows the waterfall; the history is not next to it.
+    expect(waterfall().compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(waterfall().contains(panel)).toBe(false);
     expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
     expect(text(root.querySelector('#output-heading'))).toBe('Salida · Generar código');
     expect(output('Generar código')).toBe('class CuitValidator {}');

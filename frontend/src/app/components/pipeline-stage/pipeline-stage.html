@@ -3,11 +3,11 @@
 @if (!domain()) {
   <p class="wf-note">Todavía no hay latencias.</p>
 }
-@if (store.steps().length > 0 && !hasMedian()) {
+@if (view.steps().length > 0 && !hasMedian()) {
   <p class="wf-note">Sin corridas anteriores para comparar.</p>
 }
 
-@if (store.steps().length > 0) {
+@if (view.steps().length > 0) {
   <div class="wf" [style.--wf-intervals]="domain() ? domain()!.ticks.length - 1 : null">
     @if (domain(); as d) {
       <div class="wf-axis" aria-hidden="true">
@@ -36,7 +36,7 @@
             [class.selected]="row.selected"
             [attr.data-status]="row.step.status"
             [attr.aria-current]="row.selected ? 'step' : null"
-            (click)="store.selectStep(row.index)"
+            (click)="view.selectStep(row.index)"
           >
             <span class="wf-name">
               <span class="wf-index tabular">{{ row.index + 1 }}</span>

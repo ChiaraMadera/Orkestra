@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Topbar } from './components/topbar/topbar';
+import { RUN_VIEW } from './core/state/run-view';
 import { PromptPreset, WorkbenchStore } from './core/state/workbench.store';
 import { ThemeService } from './core/services/theme.service';
 
@@ -10,10 +11,12 @@ export type { PromptPreset } from './core/state/workbench.store';
 
 /** Heading the skip link targets on each route (the page's `h1`, focusable with tabindex=-1). */
 const HISTORY_HEADING_ID = 'history-page-heading';
+const RUN_DETAIL_HEADING_ID = 'run-detail-heading';
 const WORKBENCH_HEADING_ID = 'workbench-heading';
 
 /**
- * App shell: top bar, skip link, the routed page (`/` workbench, `/historial` history) and the
+ * App shell: top bar, skip link, the routed page (`/` workbench, `/historial` history,
+ * `/historial/:id` saved run) and the
  * single live-region announcer. Workbench state lives in {@link WorkbenchStore}, provided here once
  * so it is shared by every page and survives navigation. On each navigation after the first, focus
  * moves to the new page's heading.
@@ -21,7 +24,8 @@ const WORKBENCH_HEADING_ID = 'workbench-heading';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, Topbar],
-  providers: [WorkbenchStore],
+  // The workbench's live run is the default RUN_VIEW; the run detail page provides its own.
+  providers: [WorkbenchStore, { provide: RUN_VIEW, useExisting: WorkbenchStore }],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -45,9 +49,24 @@ export class App implements OnInit {
   );
 
   /** Id of the current page's heading, the skip link's target. */
-  readonly mainHeadingId = computed(() =>
-    this.#url().split(/[?#]/)[0].startsWith('/historial') ? HISTORY_HEADING_ID : WORKBENCH_HEADING_ID,
-  );
+  readonly mainHeadingId = computed(() => {
+    const path = this.#url().split(/[?#]/)[0];
+    if (path.startsWith('/historial/')) {
+      return RUN_DETAIL_HEADING_ID;
+    }
+    return path === '/historial' ? HISTORY_HEADING_ID : WORKBENCH_HEADING_ID;
+  });
+
+  readonly skipLabel = computed(() => {
+    switch (this.mainHeadingId()) {
+      case HISTORY_HEADING_ID:
+        return 'Saltar al historial';
+      case RUN_DETAIL_HEADING_ID:
+        return 'Saltar a la ejecución';
+      default:
+        return 'Saltar al área de trabajo';
+    }
+  });
 
   /** Examples of the selected target (see `WorkbenchStore.presets`). */
   get presets(): readonly PromptPreset[] {

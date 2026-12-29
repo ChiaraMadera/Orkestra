@@ -1,5 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
@@ -40,10 +40,12 @@ export interface HistoryGroup {
  * the same target grouped under one name, and per row only what differs: date (and model when it
  * differs), status, a stacked bar with each stage's share of the total, and the total in seconds.
  * The per-stage durations are in the row's accessible text and in the run detail. Loading, empty
- * and error states; each row opens the saved run in the workbench (route `/`).
+ * and error states; each row links to the saved run's own page (`/historial/:id`), which never
+ * touches the workbench, so the rows stay available during a run.
  */
 @Component({
   selector: 'section[app-history-panel]',
+  imports: [RouterLink],
   templateUrl: './history-panel.html',
   styleUrl: './history-panel.css',
   host: {
@@ -107,26 +109,13 @@ export class HistoryPanel {
     this.#resizeTick.update((tick) => tick + 1);
   }
 
-  /** Pointer convenience: a click anywhere on the row opens it; the row-header button is the keyboard path. */
+  /** Pointer convenience: a click anywhere on the row opens it; the row-header link is the keyboard path. */
   openFromRow(event: MouseEvent, runId: string): void {
     const target = event.target as Element | null;
-    if (target?.closest('button') || this.store.isRunning()) {
+    if (target?.closest('a, button')) {
       return;
     }
-    void this.open(runId);
-  }
-
-  /** Loads the saved run into the workbench and shows it there; on failure the alert stays on this page. */
-  async open(runId: string): Promise<void> {
-    if (await this.store.openHistoryRun(runId)) {
-      await this.router.navigateByUrl('/');
-    }
-  }
-
-  /** Leaves the saved run and goes back to an empty workbench. */
-  startNewRun(): void {
-    this.store.startNewRun();
-    void this.router.navigateByUrl('/');
+    void this.router.navigate(['/historial', runId]);
   }
 
   shortDate(iso: string): string {

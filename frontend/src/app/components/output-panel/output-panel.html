@@ -1,19 +1,19 @@
 <div class="panel-h">
   <h2 id="output-heading" class="section-label">{{ heading() }}</h2>
-  @if (store.steps().length > 1) {
+  @if (view.steps().length > 1) {
     <button
       type="button"
       class="ghost-btn"
-      [attr.aria-pressed]="store.showAllSteps()"
-      (click)="store.toggleAllSteps()"
+      [attr.aria-pressed]="view.showAllSteps()"
+      (click)="view.toggleAllSteps()"
     >
-      {{ store.showAllSteps() ? 'Ver etapa activa' : 'Ver las ' + store.steps().length + ' etapas' }}
+      {{ view.showAllSteps() ? 'Ver etapa activa' : 'Ver las ' + view.steps().length + ' etapas' }}
     </button>
   }
 </div>
 
 <div class="outputs-stack">
-  @for (entry of store.visibleSteps(); track entry.step.stepId) {
+  @for (entry of view.visibleSteps(); track entry.step.stepId) {
     <article app-stage-output [step]="entry.step" [index]="entry.index"></article>
   } @empty {
     <p class="output-empty">Sin etapas para mostrar: elegí un pipeline o un agente.</p>
