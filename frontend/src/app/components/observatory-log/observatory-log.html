@@ -1,7 +1,7 @@
-<div class="tscroll" tabindex="0" role="region" aria-label="Tabla de observaciones, desplazable">
+<div class="tscroll" tabindex="0" role="region" aria-label="Bitácora, desplazable">
   <table>
     <caption class="visually-hidden">
-      Últimas observaciones, de la más reciente a la más antigua. Equivalente en texto de la carta; cada fila abre su ejecución en el historial.
+      Últimas observaciones, de la más reciente a la más antigua. Cada ejecución abre su detalle en el historial.
     </caption>
     <thead>
       <tr>
@@ -14,13 +14,7 @@
       </tr>
     </thead>
     <tbody>
-      @if (loading()) {
-        @for (i of skeleton; track i) {
-          <tr aria-hidden="true">
-            <td colspan="6"><div class="skel"></div></td>
-          </tr>
-        }
-      } @else if (message()) {
+      @if (message()) {
         <tr>
           <td colspan="6" class="sec">{{ message() }}</td>
         </tr>

@@ -5,95 +5,87 @@
   [attr.height]="vm.h"
   [attr.viewBox]="'0 0 ' + vm.w + ' ' + vm.h"
   role="group"
-  [attr.aria-label]="name()"
+  [attr.aria-label]="vm.aria"
 >
-  @for (band of vm.bands; track band.stage.stepId) {
-    <g class="band-g" [attr.data-si]="band.index" role="group" [attr.aria-label]="band.aria">
-      @if (band.index > 0) {
-        <line class="band" x1="0" [attr.x2]="vm.w" [attr.y1]="band.y0" [attr.y2]="band.y0" />
-      }
-      @for (t of band.yTicks; track t.ms) {
-        <line class="grid" [attr.x1]="vm.gl" [attr.x2]="vm.x1 + 14" [attr.y1]="t.y" [attr.y2]="t.y" />
-        <text class="ytick" [attr.x]="vm.gl - 6" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
-      }
-      @if (band.selected) {
-        <rect class="sbar" x="0" [attr.y]="band.y0 + 1" width="2" [attr.height]="band.height - 1" />
-      }
+  @for (t of vm.yTicks; track t.ms) {
+    <line class="grid" [attr.x1]="vm.gl" [attr.x2]="vm.gridX2" [attr.y1]="t.y" [attr.y2]="t.y" />
+    <text class="ytick" [attr.x]="vm.gl - 6" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+  }
 
-      <g class="bl" (click)="stageSelect.emit(band.stage.stepId)">
-        <title>{{ band.stageFull }}</title>
-        <rect class="blhit" x="0" [attr.y]="band.y0" [attr.width]="vm.narrow ? vm.w : vm.gl - 40" [attr.height]="vm.narrow ? 24 : band.height" />
-        @if (vm.narrow) {
-          <text [attr.x]="vm.gl + 4" [attr.y]="band.y0 + 17">
-            <tspan class="stage">{{ band.index + 1 }}. {{ band.stage.name }}</tspan>
-            <tspan class="best" dx="8" [attr.data-m]="band.bestSlot">{{ band.best }}</tspan>
+  @if (vm.byModel) {
+    @for (c of vm.columns; track c.model) {
+      <g class="col" [attr.data-model]="c.model">
+        @if (!c.first) {
+          <line class="colsep" [attr.x1]="c.x0" [attr.x2]="c.x0" y1="16" [attr.y2]="vm.axisY + 4" />
+        }
+        @if (c.bar; as bar) {
+          <line class="mb" [attr.data-m]="c.slot" [attr.x1]="bar.x1" [attr.x2]="bar.x2" [attr.y1]="bar.y" [attr.y2]="bar.y" stroke="currentColor" stroke-width="2.5">
+            <title>{{ bar.title }}</title>
+          </line>
+          @if (bar.label) {
+            <text class="ml" [attr.x]="bar.labelX" [attr.y]="bar.y + 4">{{ bar.label }}</text>
+          }
+        }
+        @if (c.tag; as tag) {
+          <text class="tag" [class.mej]="tag.best" [attr.x]="c.cx" y="13" text-anchor="middle">
+            @if (!tag.best) {
+              <title>{{ tag.title }}</title>
+            }
+            <tspan>{{ tag.text }}</tspan>
           </text>
-        } @else {
-          <text class="stage" x="12" [attr.y]="band.y0 + 26">{{ band.stageLabel }}</text>
-          <text class="best" [attr.data-m]="band.bestSlot" x="12" [attr.y]="band.y0 + 46">{{ band.best }}</text>
-          @if (band.bestStat) {
-            <text class="num stat" x="12" [attr.y]="band.y0 + 64">{{ band.bestStat }}</text>
-          }
         }
+        <text class="cn" [class.sel]="c.selected" [attr.data-m]="c.slot" [attr.x]="c.cx" [attr.y]="vm.axisY + 18" text-anchor="middle">{{ c.model }}</text>
+        <text class="nn" [attr.x]="c.cx" [attr.y]="vm.axisY + 33" text-anchor="middle">{{ c.nText }}</text>
       </g>
-
-      @for (m of band.marks; track m.id) {
-        <g
-          class="mk"
-          role="button"
-          [attr.data-k]="m.id"
-          [attr.data-m]="m.slot"
-          [attr.data-st]="m.status"
-          [attr.tabindex]="m.tabindex"
-          [attr.aria-pressed]="m.pressed"
-          [attr.aria-label]="m.label"
-          (click)="markSelect.emit(m.id)"
-          (focus)="markSelect.emit(m.id)"
-          (keydown)="onKeydown($event, band.index, m.id)"
-        >
-          <title>{{ m.label }}</title>
-          <rect class="hit" [attr.x]="m.x - m.hit / 2" [attr.y]="m.y - m.hit / 2" [attr.width]="m.hit" [attr.height]="m.hit" />
-          <rect class="cur" [attr.x]="m.x - 8.5" [attr.y]="m.y - 8.5" width="17" height="17" rx="3" />
-          <rect class="ring" [attr.x]="m.x - 10" [attr.y]="m.y - 10" width="20" height="20" rx="3" />
-          @if (m.status === 'F') {
-            <path class="x" [attr.d]="'M' + (m.x - 4.5) + ' ' + (m.y - 4.5) + 'l9 9m0-9l-9 9'" fill="none" stroke="currentColor" stroke-width="2" />
-          } @else if (m.status === 'X') {
-            <rect class="glyph" [attr.x]="m.x - 4.5" [attr.y]="m.y - 4.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" />
-          } @else if (m.slot === 0) {
-            <circle class="glyph" [attr.cx]="m.x" [attr.cy]="m.y" r="4.6" fill="currentColor" />
-          } @else if (m.slot === 1) {
-            <rect class="glyph" [attr.x]="m.x - 4.6" [attr.y]="m.y - 4.6" width="9.2" height="9.2" fill="currentColor" />
-          } @else {
-            <path class="glyph" [attr.d]="m.triangle" fill="currentColor" />
-          }
-        </g>
-      }
-
-      @for (t of band.medians; track t.model) {
-        <line
-          class="tk"
-          [attr.data-m]="t.slot"
-          [attr.x1]="vm.x1 + 4"
-          [attr.x2]="vm.x1 + 4 + vm.tickLen"
-          [attr.y1]="t.y"
-          [attr.y2]="t.y"
-          stroke="currentColor"
-          stroke-width="2.5"
-        >
-          <title>{{ t.title }}</title>
-        </line>
-        @if (t.selected) {
-          <line class="tkb" [attr.x1]="vm.x1 + 4" [attr.x2]="vm.x1 + 4 + vm.tickLen" [attr.y1]="t.y + 5" [attr.y2]="t.y + 5" />
-        }
+    }
+    <line class="ax" [attr.x1]="vm.gl" [attr.x2]="vm.x1" [attr.y1]="vm.axisY" [attr.y2]="vm.axisY" />
+  } @else {
+    <g class="xaxis">
+      <line class="ax" [attr.x1]="vm.gl" [attr.x2]="vm.x1" [attr.y1]="vm.axisY" [attr.y2]="vm.axisY" />
+      @for (t of vm.xTicks; track t.x) {
+        <line class="ax" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="vm.axisY" [attr.y2]="vm.axisY + 4" />
+        <text class="xtick" [attr.x]="t.x" [attr.y]="vm.axisY + 18" [attr.text-anchor]="t.anchor">{{ t.label }}</text>
       }
     </g>
   }
 
-  <g class="xaxis">
-    <line class="ax" [attr.x1]="vm.gl" [attr.x2]="vm.x1 + 14" [attr.y1]="vm.axisY" [attr.y2]="vm.axisY" />
-    @for (t of vm.xTicks; track t.x) {
-      <line class="ax" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="vm.axisY" [attr.y2]="vm.axisY + 4" />
-      <text class="xtick" [attr.x]="t.x" [attr.y]="vm.axisY + 19" [attr.text-anchor]="t.anchor">{{ t.label }}</text>
-    }
-  </g>
+  @for (m of vm.marks; track m.id) {
+    <g
+      class="mk"
+      [class.dim]="m.hollow && m.status === 'C'"
+      role="button"
+      [attr.data-k]="m.id"
+      [attr.data-m]="m.slot"
+      [attr.data-st]="m.status"
+      [attr.tabindex]="m.tabindex"
+      [attr.aria-pressed]="m.pressed"
+      [attr.aria-label]="m.label"
+      (mouseenter)="markEnter.emit(m.id)"
+      (mouseleave)="markLeave.emit(m.id)"
+      (focus)="markFocus.emit(m.id)"
+      (click)="markClick.emit(m.id)"
+      (keydown)="markKeydown.emit({ event: $event, key: m.id })"
+    >
+      <rect class="hit" [attr.x]="m.x - m.hit / 2" [attr.y]="m.y - m.hit / 2" [attr.width]="m.hit" [attr.height]="m.hit" />
+      <rect class="cur" [attr.x]="m.x - 8.5" [attr.y]="m.y - 8.5" width="17" height="17" rx="3" />
+      <rect class="ring" [attr.x]="m.x - 10" [attr.y]="m.y - 10" width="20" height="20" rx="3" />
+      @if (m.status === 'F') {
+        <path class="x" [attr.d]="'M' + (m.x - 4.5) + ' ' + (m.y - 4.5) + 'l9 9m0-9l-9 9'" fill="none" stroke="currentColor" stroke-width="2" />
+      } @else if (m.status === 'X') {
+        <rect class="glyph" [attr.x]="m.x - 4.5" [attr.y]="m.y - 4.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" />
+      } @else if (m.slot === 0) {
+        <circle class="glyph" [attr.cx]="m.x" [attr.cy]="m.y" r="4.6" [attr.fill]="m.hollow ? 'none' : 'currentColor'" [attr.stroke]="m.hollow ? 'currentColor' : null" stroke-width="1.6" />
+      } @else if (m.slot === 1) {
+        <rect class="glyph" [attr.x]="m.x - 4.6" [attr.y]="m.y - 4.6" width="9.2" height="9.2" [attr.fill]="m.hollow ? 'none' : 'currentColor'" [attr.stroke]="m.hollow ? 'currentColor' : null" stroke-width="1.6" />
+      } @else {
+        <path class="glyph" [attr.d]="m.triangle" [attr.fill]="m.hollow ? 'none' : 'currentColor'" [attr.stroke]="m.hollow ? 'currentColor' : null" stroke-width="1.6" />
+      }
+    </g>
+  }
+
+  @for (t of vm.ticks; track t.model) {
+    <line class="tk" [attr.data-m]="t.slot" [attr.x1]="t.x1" [attr.x2]="t.x2" [attr.y1]="t.y" [attr.y2]="t.y" stroke="currentColor" stroke-width="2.5">
+      <title>{{ t.title }}</title>
+    </line>
+  }
 </svg>

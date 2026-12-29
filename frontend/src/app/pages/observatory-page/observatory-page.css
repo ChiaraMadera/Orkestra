@@ -1,88 +1,63 @@
 /*
- * Observatorio (diseño 01): panel "Instrumentos" 240px | carta | panel "Lectura" 300px, y debajo la
- * Bitácora con su línea de estado. Bordes finos, sin sombras ni degradados. Bajo 1100px los paneles
- * laterales pasan debajo de la carta; bajo 760px, en una sola columna.
+ * Observatorio (diseño 04, "por modelo"): una fila de herramientas, una banda a todo el ancho por
+ * etapa con su frase y su gráfico, "Ver datos" plegado debajo y una línea de estado. Bordes finos,
+ * sin sombras ni degradados, sin paneles laterales.
  */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 41px);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
-.obs {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  height: calc(100vh - 41px);
-  min-height: 560px;
-}
-
-.work {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 300px;
-  grid-template-areas: 'ins carta lec';
-  min-height: 0;
-}
-
-#ins {
-  grid-area: ins;
-  border-right: 1px solid var(--border-subtle);
-}
-
-#lec {
-  grid-area: lec;
-  border-left: 1px solid var(--border-subtle);
-}
-
-#carta {
-  grid-area: carta;
+main {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  background: var(--bg-canvas);
 }
 
-#carta:focus-visible {
-  outline-offset: -2px;
+main:focus {
+  outline: none;
 }
 
-.panel {
-  background: var(--bg-surface);
-  min-height: 0;
-  overflow: auto;
+.tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 h1,
-h2,
-h3 {
+h2 {
   margin: 0;
-  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
 }
 
-.ph {
-  min-height: 32px;
+h1 {
+  font-size: 1.125rem;
+  margin-right: 4px;
+}
+
+h2 {
+  font-size: 0.875rem;
+}
+
+.bands {
+  position: relative;
+  flex: 1 1 auto;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  flex-direction: column;
+  min-height: 0;
 }
 
-#carta .ph {
-  min-height: 40px;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 4px 16px;
-  background: var(--bg-surface);
-}
-
-.label {
-  font-size: 0.75rem;
+.sec {
   color: var(--text-secondary);
-  white-space: nowrap;
 }
 
 .num {
@@ -90,50 +65,24 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-.sec {
-  color: var(--text-secondary);
-}
-
-.er {
-  color: var(--status-err);
-}
-
-.note {
-  margin: 0;
-  padding: 6px 12px;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-}
-
-/* El área del gráfico: ocupa lo que sobra; el SVG se dimensiona a ella. */
-.plot {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
+/* Estados: cargando, error, sin ejecuciones y período vacío (la banda no existe todavía). */
 .skel {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: repeat(3, 1fr) 28px;
-}
-
-.skel div {
-  border-bottom: 1px solid var(--border-subtle);
+  inset: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
 }
 
 .state {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 0 24px;
-  max-width: 520px;
+  padding: 56px 12px 24px;
+  max-width: 560px;
 }
 
 .state p {
@@ -146,48 +95,10 @@ h3 {
   text-decoration: none;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  min-height: 28px;
-  padding: 2px 12px;
-  border-top: 1px solid var(--border-subtle);
+.stale {
+  margin: 0;
+  padding: 4px 12px;
   font-size: 0.75rem;
-  color: var(--text-secondary);
-}
-
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend .er {
-  color: var(--status-err);
-}
-
-.legend .stale {
-  margin-left: auto;
-}
-
-/* Pie: la Bitácora y la línea de estado. */
-.foot {
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.bit {
-  min-width: 0;
-}
-
-.bit .ph {
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.bit:focus-visible {
-  outline-offset: -2px;
 }
 
 .status {
@@ -196,6 +107,7 @@ h3 {
   min-height: 24px;
   padding: 0 12px;
   border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
@@ -207,58 +119,14 @@ h3 {
   white-space: nowrap;
 }
 
-@media (max-width: 1099px) {
-  .obs {
-    display: block;
-    height: auto;
-    min-height: 0;
-  }
-
-  .work {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'carta carta'
-      'ins lec';
-  }
-
-  #carta {
-    height: 520px;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  #ins {
-    border-right: 1px solid var(--border-subtle);
-  }
-
-  #lec {
-    border-left: 0;
-  }
-
-  .panel {
-    overflow: visible;
-  }
-}
-
 @media (max-width: 759px) {
-  #carta .ph {
-    padding: 6px 12px;
+  .tool {
+    gap: 4px 8px;
+    padding: 8px 12px;
   }
 
-  .work {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'carta'
-      'ins'
-      'lec';
-  }
-
-  #carta {
-    height: 600px;
-  }
-
-  #ins {
-    border-right: 0;
-    border-bottom: 1px solid var(--border-subtle);
+  h1 {
+    flex-basis: 100%;
   }
 
   .status {

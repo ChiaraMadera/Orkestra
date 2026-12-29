@@ -1,0 +1,95 @@
+:host {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.band {
+  flex: 1 1 0;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.bh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 8px 12px 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.verdict.none {
+  color: var(--text-secondary);
+}
+
+.vm {
+  white-space: nowrap;
+  color: var(--hue, var(--text-primary));
+}
+
+.vm[data-m='0'] {
+  --hue: var(--model-1);
+}
+
+.vm[data-m='1'] {
+  --hue: var(--model-2);
+}
+
+.vm[data-m='2'] {
+  --hue: var(--model-3);
+}
+
+.vm app-model-glyph {
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-right: 5px;
+}
+
+/* Lo que se aclara de la frase (un modelo más rápido quedó fuera): gris y sin negrita. */
+.excl {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.plot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 759px) {
+  .band {
+    min-height: 340px;
+  }
+
+  .verdict {
+    flex-basis: 100%;
+  }
+}

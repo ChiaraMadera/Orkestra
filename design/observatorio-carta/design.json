@@ -23,6 +23,13 @@
       "tradeoff": "Tabla semántica agrupada por pipeline con una barra apilada en tonos de verde (claro, medio, oscuro) para etapas completadas, rojo para la que falló y contorno hueco para la que no se ejecutó. Es más escaneable por color, pero con 57 filas hay que desplazarse y en pantallas angostas la tabla se desplaza en horizontal.",
       "width": 1440,
       "height": 900
+    },
+    {
+      "file": "04-observatorio-por-modelo.html",
+      "title": "04 · Observatorio por modelo",
+      "tradeoff": "Orden de lectura para quien llega por primera vez: la respuesta por etapa en una frase («Más rápido: modelo · mediana · n»), el gráfico a ancho completo como evidencia (un modelo por columna, cada ejecución un punto), el detalle en un tooltip y los números y la Bitácora plegados en «Ver datos»; a cambio, el detalle ya no está siempre a la vista y comparar la evolución en el tiempo exige cambiar a la vista «En el tiempo».",
+      "width": 1440,
+      "height": 900
     }
   ]
 }

@@ -19,34 +19,34 @@ text {
 
 .ytick,
 .xtick,
-.num {
+.nn,
+.ml {
   font-family: var(--font-mono);
 }
 
-.stage {
+.cn {
+  fill: currentColor;
+}
+
+.ml {
   fill: var(--text-primary);
-  font-size: 13px;
+}
+
+.tag.mej {
+  fill: var(--accent);
   font-weight: 600;
 }
 
-.best {
-  fill: var(--text-primary);
-}
-
-.best[data-m='0'] {
-  fill: var(--model-1);
-}
-
-.best[data-m='1'] {
-  fill: var(--model-2);
-}
-
-.best[data-m='2'] {
-  fill: var(--model-3);
+.cn.sel {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .grid,
-.band {
+.colsep {
   stroke: var(--border-subtle);
   stroke-width: 1;
 }
@@ -56,37 +56,23 @@ text {
   stroke-width: 1;
 }
 
-.bl {
-  cursor: pointer;
-}
-
-.blhit {
-  fill: transparent;
-}
-
-.sbar {
-  fill: var(--accent);
-}
-
-/* Marcas: el matiz y la forma identifican al modelo; error = ✕ rojo, cancelado = □ hueco. */
-.mk {
-  cursor: pointer;
-  outline: none;
-}
-
-.mk[data-m='0'],
-.tk[data-m='0'] {
+/* Matiz por modelo: columna, barra de mediana, marca y marca de mediana del eje de tiempo. */
+[data-m='0'] {
   color: var(--model-1);
 }
 
-.mk[data-m='1'],
-.tk[data-m='1'] {
+[data-m='1'] {
   color: var(--model-2);
 }
 
-.mk[data-m='2'],
-.tk[data-m='2'] {
+[data-m='2'] {
   color: var(--model-3);
+}
+
+/* Marcas: la forma y el matiz identifican al modelo; error = ✕ rojo, cancelado = □ hueco. */
+.mk {
+  cursor: pointer;
+  outline: none;
 }
 
 .mk[data-st='F'] {
@@ -95,6 +81,10 @@ text {
 
 .mk[data-st='X'] {
   color: var(--text-secondary);
+}
+
+.mk.dim {
+  opacity: 0.75;
 }
 
 .hit {
@@ -132,11 +122,6 @@ text {
 
 .mk[aria-pressed='true']:hover .cur {
   stroke: var(--accent);
-}
-
-.tkb {
-  stroke: var(--accent);
-  stroke-width: 2;
 }
 
 @media (forced-colors: active) {

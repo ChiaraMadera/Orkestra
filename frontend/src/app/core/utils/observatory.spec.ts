@@ -1,24 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { ExecutionStatus, RunSummaryDto } from '../models/api.models';
 import {
+  bestSentence,
   bitacora,
   buildObservatory,
   cellStats,
   durationDomain,
   durationTicks,
   eligible,
+  fasterExcluded,
   filterObservations,
   formatDateTime,
   formatDay,
   formatDayYear,
   formatPercent,
+  formatSecondsPlain,
+  formatSecondsRange,
   lastObservationAt,
   modelIndex,
   modelList,
   noBestText,
   observationKey,
+  orderMarks,
   pickBest,
+  placeTooltip,
   shortRunId,
+  spreadOffsets,
   stageList,
   timeDomain,
   timeTicks,
@@ -636,5 +643,108 @@ describe('display helpers of the page', () => {
     expect(shortRunId('run-0001')).toBe('run-0001');
     expect(shortRunId('3f2a9c1e-77aa-4b1d-9d0e-aaaaaaaaaaaa')).toBe('3f2a9c1e');
     expect(shortRunId('l1')).toBe('l1');
+  });
+});
+
+describe('answer sentence of a stage (S9, L15)', () => {
+  const cell = (model: string, specs: StepSpec[]) => cellOf(model, specs);
+  const slow = cell('gemma3:4b', [C(15000), C(15600), C(16000), C(15500)]); // eligible, median 15.55 s
+  const fast = cell('llama3.2:3b', [C(11000), C(11600), C(12000), ['F', 500]]); // n=3, 75 % → excluded, median 11.6 s
+
+  it('says "Mejor" with the median and n of the winner, and no clause when nobody faster was excluded', () => {
+    const cells = [slow, cell('qwen3:8b', [C(20000), C(21000), C(22000)])];
+    const s = bestSentence(pickBest(cells), cells);
+    expect(s).toMatchObject({ kind: 'best', model: 'gemma3:4b', median: '15.6 s', n: 4, excluded: null });
+    expect(s.text).toBe('Mejor: gemma3:4b · 15.6 s · n=4');
+  });
+
+  it('adds the gray clause when a faster model with n ≥ 3 was excluded for completing under 80 %', () => {
+    const cells = [slow, fast];
+    expect(fasterExcluded(cells, slow)).toBe(fast);
+    const s = bestSentence(pickBest(cells), cells);
+    expect(s).toMatchObject({ kind: 'best', model: 'gemma3:4b', excluded: { model: 'llama3.2:3b', text: 'llama3.2:3b es más rápido, pero completa <80 %' } });
+    expect(s.text).toBe('Mejor: gemma3:4b · 15.6 s · n=4 · llama3.2:3b es más rápido, pero completa <80 %');
+  });
+
+  it('ignores excluded models that are slower, or that have n < 3', () => {
+    const slower = cell('qwen3:8b', [C(30000), C(31000), C(32000), ['F', 500]]); // n=3, 75 %, but slower
+    const tiny = cell('tiny', [C(1000), C(1100)]); // faster but n=2
+    expect(fasterExcluded([slow, slower, tiny], slow)).toBeNull();
+  });
+
+  it('names the fastest excluded model when several qualify', () => {
+    const other = cell('qwen3:8b', [C(9000), C(9500), C(9800), ['F', 500]]); // median 9.5 s
+    expect(fasterExcluded([slow, fast, other], slow)?.model).toBe('qwen3:8b');
+  });
+
+  it('words the two "no winner" cases', () => {
+    const few = [cell('a', [C(1000), C(2000)]), cell('b', [C(1000)])];
+    expect(bestSentence(pickBest(few), few)).toEqual({ kind: 'none', text: 'Sin ganador: pocas ejecuciones (n<3)' });
+    const low = [fast];
+    expect(bestSentence(pickBest(low), low)).toEqual({ kind: 'none', text: 'Sin ganador: ninguno llega a 80 % completadas' });
+    expect(bestSentence({ kind: 'none', reason: 'no-data' }, [])).toEqual({ kind: 'none', text: 'Sin datos' });
+  });
+
+  it('formats seconds without unit (one decimal) and ranges with an en dash', () => {
+    expect(formatSecondsPlain(13_640)).toBe('13.6');
+    expect(formatSecondsPlain(862)).toBe('0.9');
+    expect(formatSecondsPlain(null)).toBe('—');
+    expect(formatSecondsRange(10_500, 14_240)).toBe('10.5–14.2');
+    expect(formatSecondsRange(null, 14_240)).toBe('—');
+  });
+});
+
+describe('column jitter, mark order and tooltip placement (S9)', () => {
+  it('spreads points deterministically inside ±half and never uses randomness', () => {
+    const ys = [100, 101, 102, 103, 150, 151, 200];
+    const a = spreadOffsets(ys, 40, 12);
+    expect(spreadOffsets(ys, 40, 12)).toEqual(a);
+    expect(a).toHaveLength(ys.length);
+    expect(a.every((x) => Math.abs(x) <= 40)).toBe(true);
+    // The offsets depend on the index only, not on the call history.
+    expect(spreadOffsets(ys.slice(0, 3), 40, 12)).toEqual(a.slice(0, 3));
+  });
+
+  it('keeps close points apart when there is room, and returns [] for no points', () => {
+    const ys = [100, 100, 100, 100];
+    const xs = spreadOffsets(ys, 60, 12);
+    for (let i = 0; i < xs.length; i++) {
+      for (let j = i + 1; j < xs.length; j++) {
+        expect(Math.abs(xs[i] - xs[j])).toBeGreaterThanOrEqual(12);
+      }
+    }
+    expect(spreadOffsets([], 40, 12)).toEqual([]);
+  });
+
+  const mk = (id: string, model: string, at: number) =>
+    toObservations([run(id, model, at, [['C', 1000, 'gen']])])[0];
+  const sample = [mk('r3', 'b', NOW - DAY), mk('r1', 'a', NOW - 3 * DAY), mk('r2', 'b', NOW - 2 * DAY), mk('r4', 'a', NOW)];
+
+  it('orders marks by column (shown model order) then time in "model" view', () => {
+    expect(orderMarks(sample, ['a', 'b'], 'model').map((o) => o.runId)).toEqual(['r1', 'r4', 'r2', 'r3']);
+    expect(orderMarks(sample, ['b', 'a'], 'model').map((o) => o.runId)).toEqual(['r2', 'r3', 'r1', 'r4']);
+  });
+
+  it('orders marks by time in the "time" view and leaves out models that are not shown', () => {
+    expect(orderMarks(sample, ['a', 'b'], 'time').map((o) => o.runId)).toEqual(['r1', 'r2', 'r3', 'r4']);
+    expect(orderMarks(sample, ['b'], 'time').map((o) => o.runId)).toEqual(['r2', 'r3']);
+  });
+
+  const viewport = { width: 1000, height: 600 };
+  const size = { width: 200, height: 80 };
+  const anchor = (left: number, top: number) => ({ left, top, right: left + 10, bottom: top + 10 });
+
+  it('places the tooltip above the mark, centred, when there is room', () => {
+    expect(placeTooltip(anchor(500, 300), size, viewport)).toEqual({ x: 405, y: 214, placement: 'above' });
+  });
+
+  it('flips below the mark near the top edge', () => {
+    expect(placeTooltip(anchor(500, 40), size, viewport)).toEqual({ x: 405, y: 56, placement: 'below' });
+  });
+
+  it('keeps the tooltip inside the viewport horizontally and vertically', () => {
+    expect(placeTooltip(anchor(2, 300), size, viewport).x).toBe(8);
+    expect(placeTooltip(anchor(990, 300), size, viewport).x).toBe(1000 - 200 - 8);
+    expect(placeTooltip(anchor(500, 590), size, viewport).y).toBeLessThanOrEqual(600 - 80 - 8);
   });
 });

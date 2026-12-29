@@ -343,6 +343,127 @@ export function bitacora(obs: readonly Observation[], limit: number): Observatio
     .slice(0, Math.max(0, limit));
 }
 
+/**
+ * The fastest model of the stage that has n ≥ 3 and a lower median than `best` but was left out of
+ * "Mejor" because it completes under 80 %. `null` when there is none (L15: the sentence says
+ * "Mejor", not "Más rápido", and only mentions such a model).
+ */
+export function fasterExcluded(cells: readonly CellStats[], best: CellStats): CellStats | null {
+  const faster = cells
+    .filter((c) => c.model !== best.model && c.n >= MIN_SAMPLES && !eligible(c) && c.median !== null && c.median < best.median!)
+    .sort((a, b) => a.median! - b.median! || compareText(a.model, b.model));
+  return faster[0] ?? null;
+}
+
+export type BestSentence =
+  | {
+      kind: 'best';
+      model: string;
+      /** `"13.6 s"`. */
+      median: string;
+      n: number;
+      excluded: { model: string; text: string } | null;
+      /** Plain text of the whole sentence (accessible names, announcements). */
+      text: string;
+    }
+  | { kind: 'none'; text: string };
+
+/**
+ * The answer of a stage as one short sentence: `Mejor: <modelo> · <mediana> · n=<n>`, plus a gray
+ * clause when a faster model was excluded by the 80 % rule; or why there is no winner.
+ */
+export function bestSentence(best: BestResult, cells: readonly CellStats[]): BestSentence {
+  if (best.kind === 'none') {
+    const text =
+      best.reason === 'insufficient'
+        ? 'Sin ganador: pocas ejecuciones (n<3)'
+        : best.reason === 'low-completion'
+          ? 'Sin ganador: ninguno llega a 80 % completadas'
+          : 'Sin datos';
+    return { kind: 'none', text };
+  }
+  const median = formatDuration(best.cell.median);
+  const faster = fasterExcluded(cells, best.cell);
+  const excluded = faster ? { model: faster.model, text: `${faster.model} es más rápido, pero completa <80 %` } : null;
+  const base = `Mejor: ${best.model} · ${median} · n=${best.cell.n}`;
+  return { kind: 'best', model: best.model, median, n: best.cell.n, excluded, text: excluded ? `${base} · ${excluded.text}` : base };
+}
+
+/** Seconds with one decimal and no unit (`13640` → `"13.6"`), for tables whose header carries the unit. */
+export function formatSecondsPlain(ms: number | null): string {
+  return ms === null ? '—' : (ms / 1000).toFixed(1);
+}
+
+/** `"10.5–14.2"` (seconds, one decimal); `"—"` when either end is missing. */
+export function formatSecondsRange(from: number | null, to: number | null): string {
+  return from === null || to === null ? '—' : `${formatSecondsPlain(from)}–${formatSecondsPlain(to)}`;
+}
+
+/**
+ * Horizontal offsets (px, within ±`half`) that keep the points of one column apart. Deterministic:
+ * the candidate offsets come from the point's INDEX (golden-ratio sequence), never from randomness,
+ * so a render is stable. Each point takes the first candidate at least `minDistance` from the
+ * earlier points (`ys` are their vertical positions), else the farthest one found.
+ */
+export function spreadOffsets(ys: readonly number[], half: number, minDistance: number): number[] {
+  const placed: { x: number; y: number }[] = [];
+  return ys.map((y, i) => {
+    let best: { x: number; gap: number } | null = null;
+    for (let t = 0; t < 16; t++) {
+      const x = (((i * 0.61803398875 + t * 0.381966) % 1) * 2 - 1) * half;
+      const gap = placed.reduce((min, p) => Math.min(min, Math.hypot(p.x - x, p.y - y)), Infinity);
+      if (best === null || gap > best.gap) {
+        best = { x, gap };
+      }
+      if (gap >= minDistance) {
+        best = { x, gap };
+        break;
+      }
+    }
+    placed.push({ x: best!.x, y });
+    return best!.x;
+  });
+}
+
+export type BandView = 'model' | 'time';
+
+/**
+ * The marks of one band in reading order: by column (the order of `shown`) and then by time in
+ * "model" view, by time (then column) in "time" view. Models not in `shown` are left out.
+ */
+export function orderMarks(obs: readonly Observation[], shown: readonly string[], view: BandView): Observation[] {
+  const column = (o: Observation) => shown.indexOf(o.model);
+  const byTime = (a: Observation, b: Observation) => a.createdAt - b.createdAt || compareText(a.runId, b.runId);
+  return obs
+    .filter((o) => column(o) >= 0)
+    .sort((a, b) => (view === 'model' ? column(a) - column(b) || byTime(a, b) : byTime(a, b) || column(a) - column(b)));
+}
+
+export interface TooltipPlacement {
+  x: number;
+  y: number;
+  placement: 'above' | 'below';
+}
+
+/**
+ * Position of the tooltip (fixed, viewport px): centred above the mark, flipped below when it would
+ * leave the top edge, and always clamped inside the viewport with an 8 px margin.
+ */
+export function placeTooltip(
+  anchor: { left: number; top: number; right: number; bottom: number },
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+  gap = 6,
+  margin = 8,
+): TooltipPlacement {
+  const above = anchor.top - size.height - gap;
+  const placement = above < margin ? 'below' : 'above';
+  const y = placement === 'above' ? above : anchor.bottom + gap;
+  const centre = (anchor.left + anchor.right) / 2;
+  const x = Math.max(margin, Math.min(centre - size.width / 2, viewport.width - size.width - margin));
+  return { x, y: Math.max(margin, Math.min(y, viewport.height - size.height - margin)), placement };
+}
+
 export type ObservatoryEmpty = 'no-runs' | 'no-period-data' | 'ok';
 
 export interface ObservatoryModel {

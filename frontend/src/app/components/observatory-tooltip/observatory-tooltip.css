@@ -1,0 +1,74 @@
+:host {
+  position: fixed;
+  z-index: 20;
+  display: block;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  background: var(--bg-surface);
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  /* Hasta medirlo y colocarlo no se ve (evita un destello en la esquina). */
+  visibility: hidden;
+}
+
+:host(.placed) {
+  visibility: visible;
+}
+
+.tt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.mn[data-m='0'] {
+  color: var(--model-1);
+}
+
+.mn[data-m='1'] {
+  color: var(--model-2);
+}
+
+.mn[data-m='2'] {
+  color: var(--model-3);
+}
+
+.stage {
+  font-weight: 400;
+}
+
+.tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.tr .num,
+.tr a {
+  color: var(--text-primary);
+}
+
+.sec {
+  color: var(--text-secondary);
+}
+
+a {
+  text-underline-offset: 2px;
+}
+
+.dur {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

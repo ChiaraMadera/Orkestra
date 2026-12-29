@@ -1,22 +1,15 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ObservatoryChart } from '../../components/observatory-chart/observatory-chart';
-import { ObservatoryFilters, PipelineOption } from '../../components/observatory-filters/observatory-filters';
-import { ObservatoryInstruments, VisibilityChange } from '../../components/observatory-instruments/observatory-instruments';
-import { ObservatoryLog } from '../../components/observatory-log/observatory-log';
-import { ObservatoryReadout } from '../../components/observatory-readout/observatory-readout';
+import { ObservatoryBands } from '../../components/observatory-bands/observatory-bands';
+import { ObservatoryData } from '../../components/observatory-data/observatory-data';
+import {
+  ObservatoryFilters,
+  PipelineOption,
+  VisibilityChange,
+} from '../../components/observatory-filters/observatory-filters';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
-import {
-  DEFAULT_BITACORA_LIMIT,
-  Observation,
-  Period,
-  bitacora,
-  buildObservatory,
-  formatDay,
-  formatDayYear,
-  observationKey,
-} from '../../core/utils/observatory';
+import { BandView, Period, buildObservatory, formatDay, formatDayYear } from '../../core/utils/observatory';
 
 const PERIOD_TEXT: Record<Period, string> = {
   '7d': 'los últimos 7 días',
@@ -24,26 +17,20 @@ const PERIOD_TEXT: Record<Period, string> = {
   all: 'todo el historial',
 };
 
-/** What the chart area shows. */
+/** What the bands area shows. */
 type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-empty' | 'ok';
 
 /**
- * Route `/observatorio`: the Observatorio (S1). Every persisted step of a run is an observation,
+ * Route `/observatorio`: the Observatorio, chart first (S9, L15). A toolbar row (title, pipeline,
+ * period, the model legend and the view toggle), one band per stage with its answer sentence and
+ * the chart, and "Ver datos" folded under them. Every persisted step of a run is an observation,
  * every model an instrument, every stage a band. The page owns the selection (pipeline, period,
- * stage, model, mark, hidden models) and passes it to the filters, the instruments, the chart, the
- * readout and the Bitácora. Data comes from the store's already loaded history (`GET /api/runs`).
- * Its document title comes from the route (`Observatorio | Orkestra`).
+ * view, selected and hidden models); the data comes from the store's already loaded history
+ * (`GET /api/runs`). Its document title comes from the route (`Observatorio | Orkestra`).
  */
 @Component({
   selector: 'app-observatory-page',
-  imports: [
-    RouterLink,
-    ObservatoryFilters,
-    ObservatoryInstruments,
-    ObservatoryChart,
-    ObservatoryReadout,
-    ObservatoryLog,
-  ],
+  imports: [RouterLink, ObservatoryFilters, ObservatoryBands, ObservatoryData],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './observatory-page.html',
   styleUrl: './observatory-page.css',
@@ -51,13 +38,12 @@ type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-em
 export class ObservatoryPage {
   readonly store = inject(WorkbenchStore);
   private readonly clock = inject(CLOCK);
-  private readonly carta = viewChild.required<ElementRef<HTMLElement>>('carta');
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
   readonly #pipelineChoice = signal<string | null>(null);
   readonly period = signal<Period>('30d');
-  readonly #stageChoice = signal<string | null>(null);
+  readonly viewMode = signal<BandView>('model');
   readonly #modelChoice = signal<string | null>(null);
-  readonly selectedId = signal<string | null>(null);
   readonly hidden = signal<ReadonlySet<string>>(new Set());
 
   /** Pipelines of the catalog plus any other (non-agent) target found in the history. */
@@ -109,67 +95,34 @@ export class ObservatoryPage {
 
   readonly ready = computed(() => this.state() === 'ok');
   readonly periodText = computed(() => PERIOD_TEXT[this.period()]);
-  readonly count = computed(() => (this.ready() ? this.view().counts.observations : null));
 
-  /** Selected stage: the chosen one if the view has it, else the first. */
-  readonly stageId = computed(() => {
-    const stages = this.view().stages;
-    const choice = this.#stageChoice();
-    return stages.find((s) => s.stepId === choice)?.stepId ?? stages[0]?.stepId ?? null;
-  });
+  /** Legend order: the stable model order (sorted names, so ○ □ △ always read in the same order). */
+  readonly legendModels = computed(() => [...this.view().models].sort((a, b) => a.index - b.index));
 
-  /** Selected model: the chosen one if the view has it, else the one with most observations. */
-  readonly model = computed(() => {
-    const models = this.view().models;
+  /** The selected model (underlined in the legend), if the current view still has it. */
+  readonly selectedModel = computed(() => {
     const choice = this.#modelChoice();
-    return models.find((m) => m.model === choice)?.model ?? models[0]?.model ?? null;
+    return this.view().models.some((m) => m.model === choice) ? choice : null;
   });
 
-  /** The cells of the selected stage, aligned with `view().models` (for the instruments). */
-  readonly stageCells = computed(() => this.view().rows.find((r) => r.stage.stepId === this.stageId())?.cells ?? []);
-
-  readonly selectedObservation = computed<Observation | null>(() => {
-    const id = this.selectedId();
-    const o = id === null ? undefined : this.view().observations.find((x) => observationKey(x) === id);
-    return o && !this.hidden().has(o.model) ? o : null;
-  });
-
-  private readonly visibleObservations = computed(() => this.view().observations.filter((o) => !this.hidden().has(o.model)));
-  readonly logRows = computed(() => bitacora(this.visibleObservations(), DEFAULT_BITACORA_LIMIT));
-  readonly logTotal = computed(() => this.visibleObservations().length);
-
-  readonly logMessage = computed<string | null>(() => {
+  /** What "Ver datos" says instead of its tables when there is nothing to tabulate. */
+  readonly dataMessage = computed<string | null>(() => {
     switch (this.state()) {
+      case 'loading':
+        return 'Cargando…';
       case 'error':
-        return 'No se pudo cargar la bitácora. Reintentá desde la carta.';
+        return 'No se pudieron cargar los datos.';
       case 'no-runs':
       case 'pipeline-empty':
         return 'Sin observaciones.';
       case 'period-empty':
         return `Sin observaciones en ${this.periodText()}.`;
-      case 'ok':
-        return this.logTotal() === 0 ? 'Todos los modelos están ocultos. Activá uno en Instrumentos.' : null;
       default:
         return null;
     }
   });
 
-  readonly readoutNote = computed<string | null>(() => {
-    switch (this.state()) {
-      case 'loading':
-        return 'Cargando…';
-      case 'error':
-        return 'Sin datos: la consulta falló.';
-      case 'period-empty':
-        return 'Sin observaciones en este período.';
-      case 'ok':
-        return null;
-      default:
-        return 'Sin observaciones.';
-    }
-  });
-
-  /** Footer status line: the span of the period's runs and how many there are. */
+  /** Status line: the span of the period's runs, how many runs and observations. */
   readonly statusLine = computed(() => {
     switch (this.state()) {
       case 'loading':
@@ -179,7 +132,7 @@ export class ObservatoryPage {
       case 'ok': {
         const view = this.view();
         const times = view.observations.map((o) => o.createdAt);
-        return `${formatDay(Math.min(...times))} – ${formatDay(Math.max(...times))} · ${view.counts.runs} ejec.`;
+        return `${formatDay(Math.min(...times))} – ${formatDay(Math.max(...times))} · ${view.counts.runs} ejec. · ${view.counts.observations} obs.`;
       }
       default:
         return '0 ejec.';
@@ -201,46 +154,40 @@ export class ObservatoryPage {
 
   selectPipeline(id: string): void {
     this.#pipelineChoice.set(id);
-    this.#stageChoice.set(null);
-    this.selectedId.set(null);
     this.announceFilter();
   }
 
   selectPeriod(period: Period): void {
     this.period.set(period);
-    this.selectedId.set(null);
     this.announceFilter();
+  }
+
+  setView(view: BandView): void {
+    if (view === this.viewMode()) {
+      return;
+    }
+    this.viewMode.set(view);
+    this.store.announce(view === 'model' ? 'Vista por modelo.' : 'Vista en el tiempo.');
   }
 
   widen(): void {
     this.selectPeriod(this.widerPeriod().period);
-    this.carta().nativeElement.focus({ preventScroll: true });
+    this.main().nativeElement.focus({ preventScroll: true });
   }
 
   retry(): void {
     void this.store.refreshHistory();
-    this.carta().nativeElement.focus({ preventScroll: true });
+    this.main().nativeElement.focus({ preventScroll: true });
   }
 
+  /** A click on a model's name in the legend selects it; a second click clears the selection. */
+  toggleModel(model: string): void {
+    this.#modelChoice.set(this.selectedModel() === model ? null : model);
+  }
+
+  /** A mark was focused or pinned: its model becomes the selected one. */
   selectModel(model: string): void {
     this.#modelChoice.set(model);
-    this.#dropMarkOutside(this.stageId(), model);
-  }
-
-  selectStage(stageId: string): void {
-    this.#stageChoice.set(stageId);
-    this.#dropMarkOutside(stageId, this.model());
-  }
-
-  /** A mark was clicked or focused: its stage, model and observation become the selection. */
-  selectMark(id: string): void {
-    const o = this.view().observations.find((x) => observationKey(x) === id);
-    if (!o || this.selectedId() === id) {
-      return;
-    }
-    this.selectedId.set(id);
-    this.#stageChoice.set(o.stepId);
-    this.#modelChoice.set(o.model);
   }
 
   setVisibility(change: VisibilityChange): void {
@@ -252,14 +199,6 @@ export class ObservatoryPage {
     }
     this.hidden.set(next);
     this.store.announce(`${change.model} ${change.visible ? 'visible' : 'oculto'} en la carta.`);
-  }
-
-  /** Changing the stage or the model leaves the selected mark when it no longer belongs to them. */
-  #dropMarkOutside(stageId: string | null, model: string | null): void {
-    const o = this.selectedObservation();
-    if (o && (o.stepId !== stageId || o.model !== model)) {
-      this.selectedId.set(null);
-    }
   }
 
   private announceFilter(): void {

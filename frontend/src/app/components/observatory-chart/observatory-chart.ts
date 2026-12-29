@@ -12,29 +12,31 @@ import {
 } from '@angular/core';
 import { statusLabel } from '../../core/utils/formatters';
 import {
+  BandView,
+  MIN_RATE,
   MIN_SAMPLES,
+  MODEL_SLOTS,
   Observation,
   Observatory,
-  Stage,
+  ObservatoryRow,
+  bestSentence,
   durationDomain,
   durationTicks,
   formatDateTime,
   formatDay,
   formatDuration,
-  noBestText,
   observationKey,
+  orderMarks,
+  spreadOffsets,
   timeTicks,
 } from '../../core/utils/observatory';
 
-/** Chart size used until the host is measured (and where nothing can be measured, as in tests). */
-const FALLBACK = { w: 960, h: 480 };
-/** Axis band under the last stage (px). */
-const AXIS_H = 28;
+/** Plot size used until the host is measured (and where nothing can be measured, as in tests). */
+const FALLBACK = { w: 960, h: 240 };
 
-/** `"1. Nombre"`, cut with an ellipsis beyond 22 characters (the full text goes in a `title`). */
-function stageLabel(index: number, name: string): string {
-  const full = `${index + 1}. ${name}`;
-  return full.length > 22 ? `${full.slice(0, 20)}…` : full;
+export interface MarkKey {
+  event: KeyboardEvent;
+  key: string;
 }
 
 interface MarkVm {
@@ -45,6 +47,8 @@ interface MarkVm {
   /** 0..2: hue and shape of the model (`index % 3`). */
   slot: number;
   status: 'C' | 'F' | 'X';
+  /** A model with n < 3 is drawn hollow. */
+  hollow: boolean;
   label: string;
   hit: number;
   tabindex: 0 | -1;
@@ -52,52 +56,53 @@ interface MarkVm {
   triangle: string;
 }
 
-interface MedianVm {
+interface ColumnVm {
   model: string;
-  y: number;
   slot: number;
+  cx: number;
+  /** Left edge of the column (a separator is drawn when it is not the first one). */
+  x0: number;
+  first: boolean;
+  nText: string;
   selected: boolean;
+  tag: { text: string; title: string; best: boolean } | null;
+  bar: { x1: number; x2: number; y: number; labelX: number; label: string; title: string } | null;
+}
+
+interface TickVm {
+  model: string;
+  slot: number;
+  x1: number;
+  x2: number;
+  y: number;
   title: string;
 }
 
-interface BandVm {
-  stage: Stage;
-  index: number;
-  y0: number;
-  height: number;
-  /** Stage label as the wide layout draws it (cut so it never reaches the axis labels). */
-  stageLabel: string;
-  stageFull: string;
-  aria: string;
-  best: string;
-  /** Slot of the best model (hue), or `null` when the stage has no "Mejor". */
-  bestSlot: number | null;
-  bestStat: string | null;
-  selected: boolean;
-  yTicks: { y: number; label: string; ms: number }[];
-  marks: MarkVm[];
-  medians: MedianVm[];
-}
-
-interface ChartVm {
+interface PlotVm {
   w: number;
   h: number;
   narrow: boolean;
-  /** Plot left edge (where the stage labels end) and right edge of the time axis. */
+  byModel: boolean;
+  /** Plot left edge (where the Y labels end), right edge of the grid and baseline. */
   gl: number;
   x1: number;
+  gridX2: number;
   axisY: number;
-  tickLen: number;
-  bands: BandVm[];
+  aria: string;
+  yTicks: { y: number; label: string; ms: number }[];
   xTicks: { x: number; label: string; anchor: 'middle' | 'end' }[];
+  columns: ColumnVm[];
+  ticks: TickVm[];
+  marks: MarkVm[];
 }
 
 /**
- * The carta: one band per stage on a shared time axis, duration on Y, one mark per observed step
- * (hue and shape by model, ✕ red = failed, hollow □ = cancelled), a short median tick per model and
- * an amber ring on the selected mark. Inline SVG sized to its host. Keyboard: roving tabindex inside
- * a band (←/→/Home/End), ↑/↓ jump to the closest observation of the neighbouring band. A hidden
- * model is not drawn; "Mejor" still counts it (it comes from the view).
+ * One band of the Observatorio: the plot of one stage, an inline SVG sized to its host. "Por modelo":
+ * the models are columns, every observation a point with a deterministic jitter, a median bar per
+ * model (n ≥ 3) with its value, "Mejor" on the winner, the name and `n=` under each column, models
+ * with n < 3 hollow and dim. "En el tiempo": the time scatter with a median tick per model at the
+ * right. ✕ red = failed, hollow □ = cancelled, in both. Each mark is a button (roving tabindex);
+ * hover, focus, click and keys are reported to the parent, which owns the tooltip and the navigation.
  */
 @Component({
   selector: 'app-observatory-chart',
@@ -107,13 +112,21 @@ interface ChartVm {
 })
 export class ObservatoryChart {
   readonly view = input.required<Observatory>();
-  readonly pipelineName = input.required<string>();
+  readonly row = input.required<ObservatoryRow>();
+  readonly index = input.required<number>();
+  readonly mode = input.required<BandView>();
   readonly hidden = input.required<ReadonlySet<string>>();
-  readonly stageId = input<string | null>(null);
-  readonly model = input<string | null>(null);
-  readonly selectedId = input<string | null>(null);
-  readonly markSelect = output<string>();
-  readonly stageSelect = output<string>();
+  readonly selectedModel = input<string | null>(null);
+  /** The mark whose detail is pinned (`aria-pressed`). */
+  readonly pinnedKey = input<string | null>(null);
+  /** The mark that holds the band's tab stop; the newest one when absent from the band. */
+  readonly currentKey = input<string | null>(null);
+
+  readonly markEnter = output<string>();
+  readonly markLeave = output<string>();
+  readonly markFocus = output<string>();
+  readonly markClick = output<string>();
+  readonly markKeydown = output<MarkKey>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly #size = signal<{ w: number; h: number }>(FALLBACK);
@@ -138,155 +151,155 @@ export class ObservatoryChart {
     });
   }
 
-  /** Visible observations (hidden models removed). */
-  private readonly visible = computed(() => this.view().observations.filter((o) => !this.hidden().has(o.model)));
-
-  readonly name = computed(
-    () =>
-      `Carta de observación: duración de cada paso observado, por etapa de ${this.pipelineName()} a lo largo del tiempo, ` +
-      `${this.visible().length} observaciones. Flechas: moverse entre marcas de una etapa; arriba y abajo, entre etapas. ` +
-      'La Bitácora, debajo, es su equivalente en texto.',
-  );
-
-  readonly layout = computed<ChartVm>(() => {
+  readonly layout = computed<PlotVm>(() => {
     const { w, h } = this.#size();
     const view = this.view();
-    const narrow = w < 760;
-    const gl = narrow ? 42 : 208;
-    const gr = narrow ? 24 : 36;
-    const padTop = narrow ? 28 : 12;
-    const padBottom = 8;
-    const count = Math.max(1, view.stages.length);
-    const bandH = (h - AXIS_H) / count;
-    const x0 = gl + 10;
+    const row = this.row();
+    const byModel = this.mode() === 'model';
+    const narrow = w < 560;
+    const gl = narrow ? 38 : 50;
+    const gr = byModel ? (narrow ? 8 : 16) : narrow ? 42 : 50;
+    const top = 22;
+    const bot = h - (byModel ? (narrow ? 40 : 38) : 24);
     const x1 = w - gr;
-    const time = view.time ?? { fromMs: 0, toMs: 1 };
-    const X = (t: number) => x0 + ((t - time.fromMs) / (time.toMs - time.fromMs)) * (x1 - x0);
-    const inner = Math.max(1, bandH - padTop - padBottom);
-    const duration = durationDomain(view.observations, Math.max(2, Math.floor(inner / 30)));
-    // The unit only on the top tick (less text); the rest are bare numbers.
-    const ticks = duration
-      ? durationTicks(duration).map((t) => ({ ...t, label: t.ms === duration.maxMs ? t.label : t.label.replace(/ (s|ms)$/, '') }))
+
+    // One duration scale per band, shared by every model (hidden ones too, so it does not jump).
+    const stageObs = view.observations.filter((o) => o.stepId === row.stage.stepId);
+    const domain = durationDomain(stageObs, Math.max(2, Math.min(4, Math.floor((bot - top) / 30))));
+    const ticks = domain
+      ? durationTicks(domain).map((t) => ({ ...t, label: t.ms === domain.maxMs ? t.label : t.label.replace(/ (s|ms)$/, '') }))
       : [];
-    const selectedId = this.selectedId();
-    const hitSize = narrow ? 44 : 24;
+    const Y = (ms: number) => (domain ? bot - (ms / domain.maxMs) * (bot - top) : bot);
 
-    const bands = view.rows.map<BandVm>((row, index) => {
-      const y0 = index * bandH;
-      const top = y0 + padTop;
-      const bottom = y0 + bandH - padBottom;
-      const Y = (ms: number) => (duration ? bottom - (ms / duration.maxMs) * (bottom - top) : bottom);
-      const mine = view.observations
-        .filter((o) => o.stepId === row.stage.stepId && !this.hidden().has(o.model))
-        .sort((a, b) => a.createdAt - b.createdAt || this.slotIndex(a.model) - this.slotIndex(b.model));
-      const current = mine.find((o) => observationKey(o) === selectedId) ?? mine[mine.length - 1];
-      const best = row.best;
-      const bestText = best.kind === 'best' ? `Mejor: ${best.model}` : noBestText(best.reason);
+    // Columns and legend follow the stable model order (by sorted name: ○ □ △), not the observation count.
+    const shown = view.models.filter((m) => !this.hidden().has(m.model)).sort((a, b) => a.index - b.index);
+    const ordered = orderMarks(stageObs, shown.map((m) => m.model), this.mode());
+    const sentence = bestSentence(row.best, row.cells);
+    const cellOf = (model: string) => row.cells[view.models.findIndex((m) => m.model === model)];
+    const slotOf = (model: string) => (view.models.find((m) => m.model === model)?.index ?? 0) % MODEL_SLOTS;
+
+    const newest = ordered.reduce<Observation | null>((n, o) => (n === null || o.createdAt >= n.createdAt ? o : n), null);
+    const current = ordered.find((o) => observationKey(o) === this.currentKey()) ?? newest;
+    const pinned = this.pinnedKey();
+    const hit = narrow ? 44 : 24;
+
+    const markVm = (o: Observation, x: number): MarkVm => {
+      const id = observationKey(o);
+      const y = Y(o.durationMs);
       return {
-        stage: row.stage,
-        index,
-        y0,
-        height: bandH,
-        stageLabel: stageLabel(index, row.stage.name),
-        stageFull: `${index + 1}. ${row.stage.name}`,
-        aria: `Etapa ${index + 1}, ${row.stage.name}. ${bestText}`,
-        best: bestText,
-        bestSlot: best.kind === 'best' ? this.slotIndex(best.model) % 3 : null,
-        bestStat: best.kind === 'best' ? `${formatDuration(best.cell.median)} · n=${best.cell.n}` : null,
-        selected: row.stage.stepId === this.stageId(),
-        yTicks: ticks.map((t) => ({ y: Y(t.ms), label: t.label, ms: t.ms })),
-        marks: mine.map<MarkVm>((o) => {
-          const id = observationKey(o);
-          const x = X(o.createdAt);
-          const y = Y(o.durationMs);
-          return {
-            id,
-            obs: o,
-            x,
-            y,
-            slot: this.slotIndex(o.model) % 3,
-            status: o.status === 'COMPLETED' ? 'C' : o.status === 'FAILED' ? 'F' : 'X',
-            label:
-              `${o.model}, ${o.displayName}, ${formatDateTime(o.createdAt)}, ${formatDuration(o.durationMs)}, ` +
-              `${statusLabel(o.status).toLowerCase()}, ejecución ${o.runId}`,
-            hit: hitSize,
-            tabindex: current && observationKey(current) === id ? 0 : -1,
-            pressed: id === selectedId,
-            triangle: `M${x} ${y - 5.52}L${x + 5.29} ${y + 3.91}L${x - 5.29} ${y + 3.91}Z`,
-          };
-        }),
-        medians: row.cells.flatMap<MedianVm>((cell, i) => {
-          const model = view.models[i];
-          if (this.hidden().has(model.model) || cell.n < MIN_SAMPLES || cell.median === null) {
-            return [];
-          }
-          return [
-            {
-              model: model.model,
-              y: Y(cell.median),
-              slot: model.index % 3,
-              selected: model.model === this.model(),
-              title: `Mediana de ${model.model} en ${row.stage.name}: ${formatDuration(cell.median)}, n=${cell.n}`,
-            },
-          ];
-        }),
+        id,
+        obs: o,
+        x,
+        y,
+        slot: slotOf(o.model),
+        status: o.status === 'COMPLETED' ? 'C' : o.status === 'FAILED' ? 'F' : 'X',
+        hollow: (cellOf(o.model)?.n ?? 0) < MIN_SAMPLES,
+        label:
+          `${o.model}, ${o.displayName}, ${formatDateTime(o.createdAt)}, ${formatDuration(o.durationMs)}, ` +
+          `${statusLabel(o.status).toLowerCase()}, ejecución ${o.runId}`,
+        hit,
+        tabindex: current && observationKey(current) === id ? 0 : -1,
+        pressed: id === pinned,
+        triangle: `M${x} ${y - 5.52}L${x + 5.29} ${y + 3.91}L${x - 5.29} ${y + 3.91}Z`,
       };
-    });
+    };
 
-    const target = Math.max(2, Math.floor((x1 - x0) / (narrow ? 62 : 84)));
-    const xTicks = (view.time ? timeTicks(view.time, target) : []).map((t) => ({
-      x: X(t),
-      label: formatDay(t),
-      anchor: (X(t) > w - 30 ? 'end' : 'middle') as 'middle' | 'end',
-    }));
-    return { w, h, narrow, gl, x1, axisY: h - AXIS_H, tickLen: narrow ? 14 : 24, bands, xTicks };
-  });
+    let marks: MarkVm[] = [];
+    let columns: ColumnVm[] = [];
+    let tickVms: TickVm[] = [];
+    let xTicks: PlotVm['xTicks'] = [];
 
-  private slotIndex(model: string): number {
-    return this.view().models.find((m) => m.model === model)?.index ?? 0;
-  }
-
-  onKeydown(event: KeyboardEvent, bandIndex: number, id: string): void {
-    const bands = this.layout().bands;
-    const ids = bands[bandIndex].marks.map((m) => m.id);
-    const at = ids.indexOf(id);
-    let target: string | undefined;
-    switch (event.key) {
-      case 'ArrowRight':
-        target = ids[Math.min(ids.length - 1, at + 1)];
-        break;
-      case 'ArrowLeft':
-        target = ids[Math.max(0, at - 1)];
-        break;
-      case 'Home':
-        target = ids[0];
-        break;
-      case 'End':
-        target = ids[ids.length - 1];
-        break;
-      case 'ArrowDown':
-      case 'ArrowUp': {
-        const dir = event.key === 'ArrowDown' ? 1 : -1;
-        const from = bands[bandIndex].marks[at]?.obs.createdAt ?? 0;
-        for (let i = bandIndex + dir; i >= 0 && i < bands.length && !target; i += dir) {
-          let best: { d: number; id: string } | null = null;
-          for (const m of bands[i].marks) {
-            const d = Math.abs(m.obs.createdAt - from);
-            if (best === null || d < best.d) {
-              best = { d, id: m.id };
-            }
-          }
-          target = best?.id;
+    if (byModel) {
+      const cw = (x1 - gl) / Math.max(1, shown.length);
+      const barHalf = narrow ? cw * 0.36 : Math.min(90, cw * 0.28);
+      const half = Math.max(6, barHalf - (narrow ? 8 : 10));
+      const minD = narrow ? 10 : 12;
+      shown.forEach((m, ci) => {
+        const cx = gl + cw * ci + cw / 2;
+        const cell = cellOf(m.model);
+        const mine = ordered.filter((o) => o.model === m.model);
+        const offsets = spreadOffsets(mine.map((o) => Y(o.durationMs)), half, minD);
+        marks = marks.concat(mine.map((o, i) => markVm(o, cx + offsets[i])));
+        const enough = cell.n >= MIN_SAMPLES && cell.median !== null;
+        let tag: ColumnVm['tag'] = null;
+        if (!enough) {
+          tag = { text: 'n<3', title: 'Menos de 3 pasos completados: sin mediana ni «Mejor»', best: false };
+        } else if (sentence.kind === 'best' && sentence.model === m.model) {
+          tag = { text: 'Mejor', title: 'Mejor', best: true };
+        } else if (cell.rate < MIN_RATE) {
+          tag = { text: '<80 %', title: 'Menos de 80 % de pasos completados: no compite por «Mejor»', best: false };
         }
-        break;
-      }
-      default:
-        return;
+        const median = formatDuration(cell.median);
+        columns.push({
+          model: m.model,
+          slot: m.index % MODEL_SLOTS,
+          cx,
+          x0: gl + cw * ci,
+          first: ci === 0,
+          nText: `n=${cell.n}${narrow && enough ? ` · ${median}` : ''}`,
+          selected: this.selectedModel() === m.model,
+          tag,
+          bar: enough
+            ? {
+                x1: cx - barHalf,
+                x2: cx + barHalf,
+                y: Y(cell.median!),
+                labelX: cx + barHalf + 6,
+                label: narrow ? '' : median,
+                title: `Mediana de ${m.model} en ${row.stage.name}: ${median}, n=${cell.n}`,
+              }
+            : null,
+        });
+      });
+    } else {
+      const time = view.time ?? { fromMs: 0, toMs: 1 };
+      const x0 = gl + 10;
+      const xe = x1 - 6;
+      const X = (t: number) => x0 + ((t - time.fromMs) / (time.toMs - time.fromMs)) * (xe - x0);
+      marks = ordered.map((o) => markVm(o, X(o.createdAt)));
+      const target = Math.max(2, Math.floor((xe - x0) / (narrow ? 64 : 96)));
+      xTicks = (view.time ? timeTicks(view.time, target) : []).map((t) => ({
+        x: X(t),
+        label: formatDay(t),
+        anchor: (X(t) > w - 24 ? 'end' : 'middle') as 'middle' | 'end',
+      }));
+      const slot = narrow ? 11 : 14;
+      const width = narrow ? 9 : 11;
+      shown.forEach((m, i) => {
+        const cell = cellOf(m.model);
+        if (cell.n < MIN_SAMPLES || cell.median === null) {
+          return;
+        }
+        const xa = x1 + 6 + i * slot;
+        tickVms.push({
+          model: m.model,
+          slot: m.index % MODEL_SLOTS,
+          x1: xa,
+          x2: xa + width,
+          y: Y(cell.median),
+          title: `Mediana de ${m.model} en ${row.stage.name}: ${formatDuration(cell.median)}, n=${cell.n}`,
+        });
+      });
     }
-    event.preventDefault();
-    if (target) {
-      const el = Array.from(this.host.querySelectorAll<SVGGElement>('g.mk')).find((g) => g.getAttribute('data-k') === target);
-      el?.focus();
-    }
-  }
+
+    return {
+      w,
+      h,
+      narrow,
+      byModel,
+      gl,
+      x1,
+      gridX2: byModel ? x1 : w - 4,
+      axisY: bot,
+      aria:
+        `Etapa ${this.index() + 1}, ${row.stage.name}: duración en segundos de cada paso observado, ` +
+        `${byModel ? 'por modelo' : 'a lo largo del tiempo'}. ${sentence.text}. ` +
+        'Flechas: moverse entre puntos. Debajo, «Ver datos» es su equivalente en texto.',
+      yTicks: ticks.map((t) => ({ y: Y(t.ms), label: t.label, ms: t.ms })),
+      xTicks,
+      columns,
+      ticks: tickVms,
+      marks,
+    };
+  });
 }

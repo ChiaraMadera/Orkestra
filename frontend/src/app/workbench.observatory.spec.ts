@@ -7,12 +7,12 @@ import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
-import { formatDayYear } from './core/utils/observatory';
+import { formatDateTime, formatDay, formatDayYear } from './core/utils/observatory';
 
 /**
- * T4 (S1, S4, S6, S8): the `/observatorio` page. Bands per stage, marks per observation, the
- * "Mejor" rule with its reasons, filters, hidden models, selection, keyboard navigation, the
- * Bitácora (text equivalent with links) and the loading / error / empty states.
+ * T8 (S4, S6, S8, S9, L15): the `/observatorio` page, chart first. One band per stage with the
+ * answer sentence, the "Por modelo" and "En el tiempo" views, the tooltip, "Ver datos" (tables and
+ * Bitácora folded under a `<details>`), keyboard navigation and the loading / error / empty states.
  */
 
 const DAY = 86_400_000;
@@ -161,23 +161,25 @@ describe('Observatorio page', () => {
   const heading = () => root.querySelector<HTMLElement>('h1');
   const pipelineSelect = () => root.querySelector<HTMLSelectElement>('#obs-pipeline')!;
   const periodSelect = () => root.querySelector<HTMLSelectElement>('#obs-period')!;
-  const chart = () => root.querySelector<SVGElement>('svg.chart');
-  const bands = () => Array.from(root.querySelectorAll<SVGGElement>('svg.chart g.band-g'));
+  const bands = () => Array.from(root.querySelectorAll<HTMLElement>('section.band'));
+  const charts = () => Array.from(root.querySelectorAll<SVGElement>('svg.chart'));
   const marks = (band?: number) =>
     Array.from((band === undefined ? root : bands()[band]).querySelectorAll<SVGGElement>('g.mk'));
   const mark = (key: string) => root.querySelector<SVGGElement>(`g.mk[data-k="${key}"]`)!;
   const keys = (band: number) => marks(band).map((m) => m.getAttribute('data-k'));
-  const bandBest = (band: number) => text(bands()[band].querySelector('.best'));
-  const readout = () => root.querySelector<HTMLElement>('aside[aria-labelledby="h-lec"]')!;
-  const readoutValues = () =>
-    Object.fromEntries(
-      Array.from(readout().querySelectorAll('dl .d')).map((d) => [text(d.querySelector('dt')), text(d.querySelector('dd'))]),
-    );
-  const instruments = () => root.querySelector<HTMLElement>('aside[aria-labelledby="h-ins"]')!;
-  const instrumentRows = () => Array.from(instruments().querySelectorAll<HTMLTableRowElement>('tbody tr'));
-  const logRows = () => Array.from(root.querySelectorAll<HTMLTableRowElement>('section.bit tbody tr'));
-  const logLinks = () => Array.from(root.querySelectorAll<HTMLAnchorElement>('section.bit tbody a'));
-  const count = () => text(root.querySelector('.count'));
+  const markX = (m: Element) => Number(m.querySelector('rect.hit')!.getAttribute('x'));
+  const verdict = (band: number) => text(bands()[band].querySelector('.verdict'));
+  const cols = (band: number) => Array.from(bands()[band].querySelectorAll<SVGGElement>('g.col'));
+  const legend = () => root.querySelector<HTMLElement>('.legend')!;
+  const legendItems = () => Array.from(legend().querySelectorAll<HTMLElement>('.lg'));
+  const toggle = (name: string) =>
+    Array.from(root.querySelectorAll<HTMLButtonElement>('.seg button')).find((b) => text(b) === name)!;
+  const tip = () => root.querySelector<HTMLElement>('.tip');
+  const status = () => text(root.querySelector('footer.status'));
+  const details = () => root.querySelector<HTMLDetailsElement>('details.data')!;
+  const dataTables = () => Array.from(details().querySelectorAll<HTMLTableElement>('.dgrid table'));
+  const logRows = () => Array.from(root.querySelectorAll<HTMLTableRowElement>('.dbit tbody tr'));
+  const logLinks = () => Array.from(root.querySelectorAll<HTMLAnchorElement>('.dbit tbody a'));
   const liveRegion = () => root.querySelector<HTMLElement>('[aria-live]')!;
   const button = (name: string) =>
     Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
@@ -185,17 +187,32 @@ describe('Observatorio page', () => {
     ) ?? null;
   const press = (el: Element, key: string) =>
     el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const hover = async (key: string) => {
+    mark(key).dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+  };
+  const click = async (el: Element) => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+  };
+  async function showTime(): Promise<void> {
+    toggle('En el tiempo').click();
+    await wait(80);
+    await settle();
+  }
 
   describe('route', () => {
-    it('renders with its title, a visually hidden h1 and the skip link on it', async () => {
+    it('renders with its title, a visible h1 in the toolbar and the skip link on it', async () => {
       await render();
 
       expect(router.url).toBe('/observatorio');
       expect(document.title).toBe('Observatorio | Orkestra');
       expect(text(heading())).toBe('Observatorio');
-      expect(heading()!.classList.contains('visually-hidden')).toBe(true);
+      expect(heading()!.classList.contains('visually-hidden')).toBe(false);
       expect(heading()!.getAttribute('tabindex')).toBe('-1');
       expect(root.querySelectorAll('h1')).toHaveLength(1);
+      expect(root.querySelector('.tool')!.contains(heading())).toBe(true);
       const skip = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
       expect(root.querySelector(skip.getAttribute('href')!)).toBe(heading());
       expect(heading()!.id).toBe('observatory-heading');
@@ -217,98 +234,32 @@ describe('Observatorio page', () => {
       expect(link.getAttribute('aria-current')).toBe('page');
     });
 
-    it("has exactly one live region (the app's) and a labelled heading for each area", async () => {
+    it('has exactly one live region (the app\'s), also with the tooltip open and after toggling the view', async () => {
       await render();
       expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
       expect(root.querySelector('[role="status"], [role="alert"]')).toBeNull();
-      expect(text(root.querySelector('#h-ins'))).toBe('Instrumentos');
-      expect(text(root.querySelector('#h-carta'))).toBe('Carta de observación');
-      expect(text(root.querySelector('#h-lec'))).toBe('Lectura');
-      expect(text(root.querySelector('#h-bit'))).toBe('Bitácora');
+      await showTime();
+      await click(mark('l1:generate-code'));
+      expect(tip()).not.toBeNull();
+      expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
+      expect(root.querySelector('[role="status"], [role="alert"]')).toBeNull();
     });
 
-    it('has the chart main, two side panels and a footer holding the Bitácora, filters inside the chart header', async () => {
+    it('has no side panels: the toolbar, the bands, "Ver datos" and a status line, all inside the main', async () => {
       await render();
-      expect(root.querySelector('main#carta')).not.toBeNull();
-      expect(root.querySelectorAll('aside')).toHaveLength(2);
-      expect(root.querySelector('footer section.bit')).not.toBeNull();
-      expect(root.querySelector('main')!.contains(periodSelect())).toBe(true);
-      expect(root.querySelector('main')!.contains(pipelineSelect())).toBe(true);
-    });
-  });
-
-  describe('chart', () => {
-    it('draws one band per stage with the stage names and an accessible name', async () => {
-      await render();
-
-      expect(bands()).toHaveLength(2);
-      expect(bands().map((b) => text(b.querySelector('.stage')))).toEqual(['1. Generar código', '2. Code review']);
-      expect(chart()!.getAttribute('role')).toBe('group');
-      const name = chart()!.getAttribute('aria-label')!;
-      expect(name).toContain('Pipeline de Desarrollo');
-      expect(name).toContain('14 observaciones');
-      expect(name).toContain('Bitácora');
-    });
-
-    it('draws one mark per observation, with the shape of its model, ✕ for failed and a hollow □ for cancelled', async () => {
-      await render();
-
-      expect(marks()).toHaveLength(14);
-      expect(marks(0)).toHaveLength(7);
-      expect(marks(1)).toHaveLength(7);
-      // llama sorts first → hue 1 and ○; qwen second → hue 2 and □.
-      expect(mark('l1:generate-code').getAttribute('data-m')).toBe('0');
-      expect(mark('l1:generate-code').querySelector('circle')).not.toBeNull();
-      expect(mark('q1:generate-code').getAttribute('data-m')).toBe('1');
-      expect(mark('q1:generate-code').querySelector('rect.glyph')).not.toBeNull();
-      expect(mark('l3:review-code').getAttribute('data-st')).toBe('F');
-      expect(mark('l3:review-code').querySelector('path')).not.toBeNull();
-      expect(mark('l0:review-code').getAttribute('data-st')).toBe('X');
-      expect(mark('l0:review-code').querySelector('rect.glyph')!.getAttribute('fill')).toBe('none');
-    });
-
-    it('names each mark with model, stage, duration, status and run', async () => {
-      await render();
-      const label = mark('l3:review-code').getAttribute('aria-label')!;
-      expect(label).toContain('llama3.2:3b');
-      expect(label).toContain('Code review');
-      expect(label).toContain('100 ms');
-      expect(label).toContain('error');
-      expect(label).toContain('ejecución l3');
-      expect(mark('l1:generate-code').getAttribute('role')).toBe('button');
-    });
-
-    it('draws a median tick per model that qualifies (n ≥ 3), with a text title', async () => {
-      await render();
-      const ticks = bands()[0].querySelectorAll('line.tk');
-      expect(ticks).toHaveLength(2);
-      expect(text(ticks[0].querySelector('title'))).toBe('Mediana de llama3.2:3b en Generar código: 1.8 s, n=4');
-      // Review stage: nobody has n ≥ 3 → no ticks.
-      expect(bands()[1].querySelectorAll('line.tk')).toHaveLength(0);
-    });
-
-    it('draws a shared time axis and a duration axis per band', async () => {
-      await render();
-      expect(chart()!.querySelectorAll('.xaxis text').length).toBeGreaterThan(1);
-      for (const band of bands()) {
-        expect(band.querySelectorAll('text.ytick').length).toBeGreaterThan(1);
+      expect(root.querySelectorAll('aside')).toHaveLength(0);
+      const main = root.querySelector('main')!;
+      expect(main.getAttribute('aria-labelledby')).toBe('observatory-heading');
+      for (const el of [pipelineSelect(), periodSelect(), legend(), toggle('Por modelo'), details()]) {
+        expect(main.contains(el)).toBe(true);
       }
-    });
-
-    it('shows "Mejor" per stage with its reasons', async () => {
-      await render();
-      expect(bandBest(0)).toBe('Mejor: llama3.2:3b');
-      expect(bandBest(1)).toBe('n<3: insuficiente');
-      expect(bands()[0].getAttribute('aria-label')).toContain('Mejor: llama3.2:3b');
-
-      await choose(pipelineSelect(), 'bug');
-      expect(bandBest(0)).toBe('Ninguno llega a 80 %');
-      expect(Array.from(readout().querySelectorAll('.stages li')).map(text)[0]).toContain('Ninguno llega a 80 %');
+      expect(root.querySelector('footer.status')).not.toBeNull();
+      expect(root.querySelector('#h-ins, #h-lec, #h-carta')).toBeNull();
     });
   });
 
-  describe('filters', () => {
-    it('lists the pipelines, defaults to the one with the latest run and 30 days', async () => {
+  describe('toolbar', () => {
+    it('lists the pipelines, defaults to the one with the latest run, 30 days and the "Por modelo" view', async () => {
       await render();
       expect(Array.from(pipelineSelect().options).map((o) => o.textContent!.trim())).toEqual([
         'Pipeline de Desarrollo',
@@ -316,9 +267,14 @@ describe('Observatorio page', () => {
       ]);
       expect(pipelineSelect().value).toBe('dev');
       expect(periodSelect().value).toBe('30d');
-      expect(Array.from(periodSelect().options).map((o) => o.value)).toEqual(['7d', '30d', 'all']);
-      expect(count()).toBe('14 obs.');
-      expect(root.querySelector('.count')!.getAttribute('aria-label')).toBe('14 observaciones');
+      expect(Array.from(periodSelect().options).map((o) => [o.value, o.textContent!.trim()])).toEqual([
+        ['7d', '7 días'],
+        ['30d', '30 días'],
+        ['all', 'Todo'],
+      ]);
+      expect(toggle('Por modelo').getAttribute('aria-pressed')).toBe('true');
+      expect(toggle('En el tiempo').getAttribute('aria-pressed')).toBe('false');
+      expect(root.querySelector('.seg')!.getAttribute('aria-label')).toBe('Vista');
     });
 
     it('gives both selects an accessible name', async () => {
@@ -327,20 +283,24 @@ describe('Observatorio page', () => {
       expect(text(periodSelect().labels![0])).toBe('Período');
     });
 
-    it('recomputes marks, count, instruments and "Mejor" when the period changes', async () => {
+    it('shows the observation count and the span of the period in the status line', async () => {
+      await render();
+      expect(status()).toBe(`${formatDay(NOW - 15 * DAY)} – ${formatDay(NOW - DAY)} · 7 ejec. · 14 obs.`);
+    });
+
+    it('recomputes marks, status line, legend and sentences when the period changes', async () => {
       await render();
 
       await choose(periodSelect(), '7d');
       expect(marks()).toHaveLength(12);
-      expect(count()).toBe('12 obs.');
-      expect(instrumentRows().map((r) => text(r.querySelector('.mname')))).toEqual([L, Q]);
-      expect(text(instrumentRows()[0].querySelector('td.n'))).toBe('3');
+      expect(status()).toContain('6 ejec. · 12 obs.');
+      expect(legendItems().map((i) => text(i))).toEqual([L, Q]);
 
       await choose(periodSelect(), 'all');
       expect(marks()).toHaveLength(16);
-      expect(count()).toBe('16 obs.');
-      // q0 gives qwen n=3 in the review stage, but 3 of its 4 steps completed (75 %): no "Mejor".
-      expect(bandBest(1)).toBe('Ninguno llega a 80 %');
+      expect(status()).toContain('8 ejec. · 16 obs.');
+      // q0 gives qwen n=3 in the review stage, but 3 of its 4 steps completed (75 %): no winner.
+      expect(verdict(1)).toBe('Sin ganador: ninguno llega a 80 % completadas');
     });
 
     it('recomputes everything when the pipeline changes', async () => {
@@ -349,8 +309,8 @@ describe('Observatorio page', () => {
 
       expect(bands()).toHaveLength(1);
       expect(marks()).toHaveLength(4);
-      expect(count()).toBe('4 obs.');
-      expect(instrumentRows().map((r) => text(r.querySelector('.mname')))).toEqual([L]);
+      expect(status()).toContain('4 obs.');
+      expect(legendItems().map((i) => text(i))).toEqual([L]);
       expect(marks().filter((m) => m.getAttribute('data-st') === 'F')).toHaveLength(1);
     });
 
@@ -366,117 +326,381 @@ describe('Observatorio page', () => {
     });
   });
 
-  describe('instruments', () => {
-    it('lists each model with its shape, n, median and completion for the selected stage', async () => {
+  describe('legend', () => {
+    it('draws a checkbox per model with its shape and hue, the name and an accessible name', async () => {
       await render();
 
-      expect(instrumentRows()).toHaveLength(2);
-      const [llama, qwen] = instrumentRows();
-      expect(llama.querySelector('.mname')!.getAttribute('aria-pressed')).toBe('true');
-      expect(qwen.querySelector('.mname')!.getAttribute('aria-pressed')).toBe('false');
-      expect(llama.classList.contains('sel')).toBe(true);
+      expect(legend().getAttribute('role')).toBe('group');
+      expect(legend().getAttribute('aria-label')).toBe('Modelos');
+      expect(legendItems()).toHaveLength(2);
+      const [llama, qwen] = legendItems();
+      expect(llama.getAttribute('data-m')).toBe('0');
+      expect(qwen.getAttribute('data-m')).toBe('1');
       expect(llama.querySelector('svg circle')).not.toBeNull();
       expect(qwen.querySelector('svg rect')).not.toBeNull();
-      expect(Array.from(llama.cells).slice(2).map(text)).toEqual(['4', '1.8 s', '100 %']);
-      expect(Array.from(qwen.cells).slice(2).map(text)).toEqual(['3', '5.0 s', '100 %']);
-      expect(llama.querySelector<HTMLInputElement>('input[type="checkbox"]')!.getAttribute('aria-label')).toBe(
-        'Mostrar llama3.2:3b en la carta',
-      );
+      const box = llama.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      expect(box.checked).toBe(true);
+      expect(box.getAttribute('aria-label')).toBe('Mostrar llama3.2:3b');
     });
 
-    it('selecting a model updates the readout and the table', async () => {
+    it('underlines the selected model (toggling on click) and selects the model of a clicked mark', async () => {
       await render();
-      instrumentRows()[1].querySelector<HTMLButtonElement>('.mname')!.click();
+      const names = () => Array.from(legend().querySelectorAll<HTMLButtonElement>('button.mname'));
+      expect(names().every((n) => !n.classList.contains('sel'))).toBe(true);
+
+      names()[1].click();
       await settle();
+      expect(names()[1].classList.contains('sel')).toBe(true);
+      expect(names()[1].getAttribute('aria-pressed')).toBe('true');
+      expect(names()[0].classList.contains('sel')).toBe(false);
+      expect(cols(0).find((c) => c.getAttribute('data-model') === Q)!.querySelector('.cn')!.classList.contains('sel')).toBe(true);
 
-      expect(instrumentRows()[1].classList.contains('sel')).toBe(true);
-      expect(instrumentRows()[0].classList.contains('sel')).toBe(false);
-      expect(text(readout().querySelector('.ctx'))).toContain('Generar código · qwen3:8b');
-      expect(readoutValues()['Mediana']).toBe('5.0 s');
-      expect(readoutValues()['n']).toBe('3/3');
+      names()[1].click();
+      await settle();
+      expect(names()[1].classList.contains('sel')).toBe(false);
+
+      await click(mark('l2:generate-code'));
+      expect(names()[0].classList.contains('sel')).toBe(true);
     });
 
-    it('hiding a model removes its marks but keeps counting for "Mejor"', async () => {
+    it('hiding a model removes its marks and column but keeps counting for "Mejor", and says nothing new about it', async () => {
       await render();
-      const box = instrumentRows()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      const box = legendItems()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!;
       box.click();
       await wait(80);
       await settle();
 
       expect(box.checked).toBe(false);
-      expect(instrumentRows()[0].classList.contains('off')).toBe(true);
+      expect(legendItems()[0].classList.contains('off')).toBe(true);
       expect(marks().filter((m) => m.getAttribute('data-m') === '0')).toHaveLength(0);
       expect(marks()).toHaveLength(6);
-      expect(bands()[0].querySelectorAll('line.tk')).toHaveLength(1);
-      // The hidden model still wins the stage (S4), and still shows its statistics.
-      expect(bandBest(0)).toBe('Mejor: llama3.2:3b');
-      expect(text(instrumentRows()[0].cells[2])).toBe('4');
-      // The Bitácora lists only visible observations.
+      expect(cols(0).map((c) => c.getAttribute('data-model'))).toEqual([Q]);
+      // The hidden model still wins the stage (S4), and the sentence is the same.
+      expect(verdict(0)).toBe('Mejor: llama3.2:3b · 1.8 s · n=4');
+      // The Bitácora lists only visible observations; the stage tables keep every model.
       expect(logRows().every((r) => !text(r).includes(L))).toBe(true);
+      expect(text(dataTables()[0].querySelector('tbody tr'))).toContain(L);
       expect(text(liveRegion())).toContain('llama3.2:3b oculto');
+    });
+
+    it('closes the pinned tooltip of a mark whose model gets hidden', async () => {
+      await render();
+      await click(mark('l1:generate-code'));
+      expect(tip()).not.toBeNull();
+      legendItems()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      await wait(80);
+      await settle();
+      expect(tip()).toBeNull();
+    });
+
+    it('says so in the Bitácora when every model is hidden', async () => {
+      await render();
+      for (const item of legendItems()) {
+        item.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      }
+      await wait(80);
+      await settle();
+      expect(marks()).toHaveLength(0);
+      expect(text(root.querySelector('.dbit tbody'))).toContain('Todos los modelos están ocultos. Activá uno en la leyenda.');
     });
   });
 
-  describe('readout', () => {
-    it('shows the selected stage and model, the rule and "Mejor por etapa", without an observation block', async () => {
+  describe('answer sentence', () => {
+    it('reads "Mejor: <modelo> · <mediana> · n=<n>" per stage, or why there is no winner', async () => {
       await render();
-
-      expect(text(readout().querySelector('.ctx'))).toContain('Generar código · llama3.2:3b');
-      expect(Object.keys(readoutValues())).toEqual(['Mediana', 'p25–p75', 'n', '% comp.', 'Elegible']);
-      expect(readoutValues()).toMatchObject({ Mediana: '1.8 s', n: '4/4', '% comp.': '100 %' });
-      expect(readoutValues()['Elegible']).toContain('Sí');
-      expect(text(readout().querySelector('.rule'))).toBe('Mejor = menor mediana · n ≥ 3 · ≥ 80 % comp.');
-      const stages = Array.from(readout().querySelectorAll('.stages li')).map(text);
-      expect(stages[0]).toContain('1. Generar código');
-      expect(stages[0]).toContain('llama3.2:3b');
-      expect(stages[0]).toContain('n=4');
-      expect(stages[1]).toContain('n<3: insuficiente');
-      expect(readout().querySelector('a[href^="/historial/"]')).toBeNull();
-      expect(text(readout())).not.toContain('Observación');
+      expect(verdict(0)).toBe('Mejor: llama3.2:3b · 1.8 s · n=4');
+      expect(verdict(1)).toBe('Sin ganador: pocas ejecuciones (n<3)');
+      expect(bands()[0].querySelector('.verdict')!.textContent).not.toContain('Más rápido');
     });
 
-    it('shows a dash with n when a model has fewer than 3 completed steps in the stage', async () => {
+    it('says "Sin ganador: ninguno llega a 80 % completadas" when some model has n ≥ 3 but none completes 80 %', async () => {
       await render();
-      readout().querySelectorAll<HTMLButtonElement>('.stages button')[1].click();
-      await settle();
-      expect(text(readout().querySelector('.ctx'))).toContain('Code review · llama3.2:3b');
-      expect(readoutValues()['Mediana']).toBe('—');
-      expect(readoutValues()['n']).toBe('2/4');
-      expect(readoutValues()['Elegible']).toContain('n<3');
-      expect(readout().querySelector('.stages button[aria-current="true"]')!.textContent).toContain('Code review');
+      await choose(pipelineSelect(), 'bug');
+      expect(verdict(0)).toBe('Sin ganador: ninguno llega a 80 % completadas');
     });
 
-    it('clicking a mark selects it and fills the observation block with a link to the run', async () => {
-      await render();
-      mark('q2:generate-code').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      await settle();
-
-      expect(mark('q2:generate-code').getAttribute('aria-pressed')).toBe('true');
-      expect(text(readout().querySelector('.ctx'))).toContain('Generar código · qwen3:8b');
-      expect(instrumentRows()[1].classList.contains('sel')).toBe(true);
-      expect(readout().querySelector<HTMLAnchorElement>('a[href="/historial/q2"]')).not.toBeNull();
-      expect(text(readout())).toContain('Observación');
-      expect(text(readout())).toContain('5.0 s');
-      expect(text(readout())).toContain('Completado');
+    it('adds a gray clause when a faster model with n ≥ 3 was excluded for completing under 80 %', async () => {
+      await render([
+        run('c1', 'dev', L, 1, [['C', 1000], ['C', 500]]),
+        run('c2', 'dev', L, 2, [['C', 1100], ['C', 500]]),
+        run('c3', 'dev', L, 3, [['C', 1200], ['C', 500]]),
+        run('c4', 'dev', L, 4, [['F', 300], ['C', 500]]),
+        run('k1', 'dev', Q, 5, [['C', 2000], ['C', 600]]),
+        run('k2', 'dev', Q, 6, [['C', 2100], ['C', 600]]),
+        run('k3', 'dev', Q, 7, [['C', 2200], ['C', 600]]),
+      ]);
+      expect(verdict(0)).toBe('Mejor: qwen3:8b · 2.1 s · n=3 · llama3.2:3b es más rápido, pero completa <80 %');
+      const clause = bands()[0].querySelector('.verdict .excl')!;
+      expect(text(clause)).toContain('llama3.2:3b es más rápido, pero completa <80 %');
+      // Review stage: llama is faster and eligible, so it simply wins, with no clause.
+      expect(verdict(1)).toBe('Mejor: llama3.2:3b · 500 ms · n=4');
     });
 
-    it('focusing a mark selects it too', async () => {
+    it('is part of the accessible name of each chart', async () => {
       await render();
-      mark('l3:review-code').focus();
-      await settle();
-      expect(text(readout().querySelector('.ctx'))).toContain('Code review · llama3.2:3b');
-      expect(readout().querySelector('a[href="/historial/l3"]')).not.toBeNull();
-      expect(text(readout())).toContain('Error');
+      expect(charts()[0].getAttribute('aria-label')).toContain('Etapa 1, Generar código');
+      expect(charts()[0].getAttribute('aria-label')).toContain('Mejor: llama3.2:3b · 1.8 s · n=4');
+      expect(charts()[0].getAttribute('role')).toBe('group');
+    });
+  });
+
+  describe('view "Por modelo"', () => {
+    it('draws one full-width band per stage with its h2 and a chart', async () => {
+      await render();
+      expect(bands()).toHaveLength(2);
+      expect(bands().map((b) => text(b.querySelector('h2')))).toEqual(['1. Generar código', '2. Code review']);
+      expect(bands().every((b) => b.getAttribute('aria-labelledby') === b.querySelector('h2')!.id)).toBe(true);
+      expect(charts()).toHaveLength(2);
     });
 
-    it('drops the observation block when its model gets hidden', async () => {
+    it('draws a column per model with its name, n under it and the shared Y axis (unit only on the top tick)', async () => {
       await render();
-      mark('l1:generate-code').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(cols(0).map((c) => [text(c.querySelector('.cn')), text(c.querySelector('.nn'))])).toEqual([
+        [L, 'n=4'],
+        [Q, 'n=3'],
+      ]);
+      const ticks = Array.from(bands()[0].querySelectorAll('text.ytick')).map(text);
+      expect(ticks.length).toBeGreaterThan(2);
+      expect(ticks.filter((t) => /s$/.test(t))).toHaveLength(1);
+      expect(ticks[ticks.length - 1]).toMatch(/ s$/);
+    });
+
+    it('draws one mark per observation: shape of its model, ✕ for failed and a hollow □ for cancelled', async () => {
+      await render();
+
+      expect(marks()).toHaveLength(14);
+      expect(marks(0)).toHaveLength(7);
+      expect(marks(1)).toHaveLength(7);
+      expect(mark('l1:generate-code').getAttribute('data-m')).toBe('0');
+      expect(mark('l1:generate-code').querySelector('circle')).not.toBeNull();
+      expect(mark('q1:generate-code').getAttribute('data-m')).toBe('1');
+      expect(mark('q1:generate-code').querySelector('rect.glyph')).not.toBeNull();
+      expect(mark('l3:review-code').getAttribute('data-st')).toBe('F');
+      expect(mark('l3:review-code').querySelector('path')).not.toBeNull();
+      expect(mark('l0:review-code').getAttribute('data-st')).toBe('X');
+      expect(mark('l0:review-code').querySelector('rect.glyph')!.getAttribute('fill')).toBe('none');
+    });
+
+    it('keeps every point inside the column of its model, with a jitter that is stable between renders', async () => {
+      await render();
+      const xs = () => Object.fromEntries(marks(0).map((m) => [m.getAttribute('data-k'), markX(m)]));
+      const first = xs();
+      const llama = marks(0).filter((m) => m.getAttribute('data-m') === '0').map(markX);
+      const qwen = marks(0).filter((m) => m.getAttribute('data-m') === '1').map(markX);
+      expect(Math.max(...llama)).toBeLessThan(Math.min(...qwen));
+      expect(new Set(llama).size).toBeGreaterThan(1);
+
+      await showTime();
+      toggle('Por modelo').click();
+      await wait(80);
       await settle();
-      expect(readout().querySelector('a[href="/historial/l1"]')).not.toBeNull();
-      instrumentRows()[0].querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      expect(xs()).toEqual(first);
+    });
+
+    it('names each mark with model, stage, date, duration, status and run', async () => {
+      await render();
+      const label = mark('l3:review-code').getAttribute('aria-label')!;
+      expect(label).toContain('llama3.2:3b');
+      expect(label).toContain('Code review');
+      expect(label).toContain('100 ms');
+      expect(label).toContain('error');
+      expect(label).toContain('ejecución l3');
+      expect(mark('l1:generate-code').getAttribute('role')).toBe('button');
+    });
+
+    it('draws a median bar with its value for each model with n ≥ 3, and the amber "Mejor" label on the winner only', async () => {
+      await render();
+      const bars = bands()[0].querySelectorAll('line.mb');
+      expect(bars).toHaveLength(2);
+      expect(text(bars[0].querySelector('title'))).toBe('Mediana de llama3.2:3b en Generar código: 1.8 s, n=4');
+      expect(Array.from(bands()[0].querySelectorAll('text.ml')).map(text)).toEqual(['1.8 s', '5.0 s']);
+      expect(Array.from(bands()[0].querySelectorAll('text.mej')).map(text)).toEqual(['Mejor']);
+      expect(text(cols(0)[0].querySelector('.tag tspan'))).toBe('Mejor');
+      expect(text(cols(0)[1].querySelector('.tag tspan'))).toBe('');
+    });
+
+    it('draws models with n < 3 hollow and dim with an "n<3" label, and no median bar', async () => {
+      await render();
+      expect(bands()[1].querySelectorAll('line.mb')).toHaveLength(0);
+      expect(cols(1).map((c) => text(c.querySelector('.tag tspan')))).toEqual(['n<3', 'n<3']);
+      const done = mark('l1:review-code');
+      expect(done.classList.contains('dim')).toBe(true);
+      expect(done.querySelector('circle')!.getAttribute('fill')).toBe('none');
+      // A model with n ≥ 3 keeps solid marks.
+      expect(mark('l1:generate-code').classList.contains('dim')).toBe(false);
+      expect(mark('l1:generate-code').querySelector('circle')!.getAttribute('fill')).toBe('currentColor');
+    });
+
+    it('labels a model with n ≥ 3 but under 80 % completion with a gray "<80 %"', async () => {
+      await render();
+      await choose(periodSelect(), 'all');
+      // review stage, qwen: n=3 of 4 (75 %); llama n=2.
+      expect(cols(1).map((c) => text(c.querySelector('.tag tspan')))).toEqual(['n<3', '<80 %']);
+      expect(bands()[1].querySelectorAll('text.mej')).toHaveLength(0);
+    });
+  });
+
+  describe('view "En el tiempo"', () => {
+    it('switches in place, keeps the marks and the sentences, and announces the change', async () => {
+      await render();
+      const before = marks().map((m) => m.getAttribute('data-k'));
+      await showTime();
+
+      expect(toggle('En el tiempo').getAttribute('aria-pressed')).toBe('true');
+      expect(toggle('Por modelo').getAttribute('aria-pressed')).toBe('false');
+      expect(bands()).toHaveLength(2);
+      expect(marks()).toHaveLength(14);
+      expect(marks().map((m) => m.getAttribute('data-k')).sort()).toEqual([...before].sort());
+      expect(root.querySelectorAll('g.col')).toHaveLength(0);
+      expect(verdict(0)).toBe('Mejor: llama3.2:3b · 1.8 s · n=4');
+      expect(text(liveRegion())).toBe('Vista en el tiempo.');
+      expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
+      expect(charts()[0].getAttribute('aria-label')).toContain('a lo largo del tiempo');
+
+      toggle('Por modelo').click();
+      await wait(80);
       await settle();
-      expect(readout().querySelector('a[href="/historial/l1"]')).toBeNull();
+      expect(text(liveRegion())).toBe('Vista por modelo.');
+      expect(cols(0)).toHaveLength(2);
+    });
+
+    it('draws a time axis, a median tick per model with n ≥ 3 at the right, and orders marks by time', async () => {
+      await render();
+      await showTime();
+      expect(bands()[0].querySelectorAll('.xaxis text').length).toBeGreaterThan(1);
+      const ticks = bands()[0].querySelectorAll('line.tk');
+      expect(ticks).toHaveLength(2);
+      expect(text(ticks[0].querySelector('title'))).toBe('Mediana de llama3.2:3b en Generar código: 1.8 s, n=4');
+      expect(bands()[1].querySelectorAll('line.tk')).toHaveLength(0);
+      expect(keys(0)).toEqual([
+        'l0:generate-code',
+        'q3:generate-code',
+        'q2:generate-code',
+        'q1:generate-code',
+        'l3:generate-code',
+        'l2:generate-code',
+        'l1:generate-code',
+      ]);
+      // Older observations are further left.
+      expect(markX(mark('l0:generate-code'))).toBeLessThan(markX(mark('l1:generate-code')));
+    });
+  });
+
+  describe('tooltip', () => {
+    it('opens on hover with model, stage, run link, date and time, duration and status', async () => {
+      await render();
+      expect(tip()).toBeNull();
+      await hover('l3:review-code');
+
+      const box = tip()!;
+      expect(box.getAttribute('role')).toBe('group');
+      expect(box.getAttribute('aria-label')).toBe('Detalle de la observación');
+      const content = text(box);
+      expect(content).toContain('llama3.2:3b');
+      expect(content).toContain('Code review');
+      expect(content).toContain('100 ms');
+      expect(content).toContain('✕');
+      expect(content).toContain('Error');
+      expect(content).toContain(formatDateTime(NOW - 3 * DAY));
+      const link = box.querySelector<HTMLAnchorElement>('a')!;
+      expect(link.getAttribute('href')).toBe('/historial/l3');
+      expect(text(link)).toBe('#l3');
+      // Completed and cancelled use ✓ and □ with the word.
+      await hover('l1:generate-code');
+      expect(text(tip())).toContain('✓');
+      expect(text(tip())).toContain('Completado');
+      await hover('l0:review-code');
+      expect(text(tip())).toContain('□');
+      expect(text(tip())).toContain('Cancelado');
+    });
+
+    it('opens on keyboard focus too, right after the plot of its band so Tab reaches its link', async () => {
+      await render();
+      mark('l2:generate-code').focus();
+      await settle();
+      expect(tip()).not.toBeNull();
+      expect(tip()!.previousElementSibling).toBe(bands()[0].querySelector('.plot'));
+      expect(tip()!.querySelector('a')!.getAttribute('tabindex')).not.toBe('-1');
+      expect(text(tip())).toContain('2.0 s');
+    });
+
+    it('closes when the pointer leaves and nothing else holds it', async () => {
+      await render();
+      await hover('l1:generate-code');
+      mark('l1:generate-code').dispatchEvent(new MouseEvent('mouseleave'));
+      await wait(250);
+      await settle();
+      expect(tip()).toBeNull();
+    });
+
+    it('is placed above the mark when there is room and below near the top edge, inside the viewport', async () => {
+      await render();
+      const m = mark('l1:generate-code');
+      vi.spyOn(m, 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 300, 10, 10));
+      await hover('l1:generate-code');
+      await settle();
+      expect(tip()!.classList.contains('above')).toBe(true);
+      expect(tip()!.classList.contains('below')).toBe(false);
+
+      const high = mark('l2:generate-code');
+      vi.spyOn(high, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 10, 10));
+      await hover('l2:generate-code');
+      await settle();
+      expect(tip()!.classList.contains('below')).toBe(true);
+      expect(tip()!.classList.contains('above')).toBe(false);
+      expect(parseFloat(tip()!.style.left)).toBeGreaterThanOrEqual(8);
+      expect(parseFloat(tip()!.style.top)).toBeGreaterThanOrEqual(8);
+    });
+
+    it('Enter pins it (aria-pressed) and it stays after the pointer or focus leave; Escape closes it', async () => {
+      await render();
+      const m = mark('l1:generate-code');
+      m.focus();
+      await settle();
+      press(m, 'Enter');
+      await settle();
+      expect(m.getAttribute('aria-pressed')).toBe('true');
+
+      m.dispatchEvent(new MouseEvent('mouseleave'));
+      m.blur();
+      await wait(250);
+      await settle();
+      expect(tip()).not.toBeNull();
+
+      escape();
+      await settle();
+      expect(tip()).toBeNull();
+      expect(m.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('Escape from inside the tooltip returns focus to the mark', async () => {
+      await render();
+      const m = mark('l2:generate-code');
+      m.focus();
+      await settle();
+      tip()!.querySelector<HTMLAnchorElement>('a')!.focus();
+      await settle();
+      expect(tip()).not.toBeNull();
+
+      escape();
+      await settle();
+      expect(tip()).toBeNull();
+      expect(document.activeElement).toBe(m);
+    });
+
+    it('a click outside unpins it', async () => {
+      await render();
+      await click(mark('l1:generate-code'));
+      expect(tip()).not.toBeNull();
+      await click(root.querySelector('footer.status')!);
+      expect(tip()).toBeNull();
+    });
+
+    it('has no tooltip in the empty period', async () => {
+      await render();
+      await choose(pipelineSelect(), 'bug');
+      await choose(periodSelect(), '7d');
+      expect(tip()).toBeNull();
     });
   });
 
@@ -488,12 +712,12 @@ describe('Observatorio page', () => {
       }
       expect(keys(0)).toEqual([
         'l0:generate-code',
-        'q3:generate-code',
-        'q2:generate-code',
-        'q1:generate-code',
         'l3:generate-code',
         'l2:generate-code',
         'l1:generate-code',
+        'q3:generate-code',
+        'q2:generate-code',
+        'q1:generate-code',
       ]);
       expect(mark('l1:generate-code').getAttribute('tabindex')).toBe('0');
     });
@@ -519,11 +743,11 @@ describe('Observatorio page', () => {
 
       press(document.activeElement!, 'End');
       await settle();
-      expect(document.activeElement).toBe(mark('l1:generate-code'));
+      expect(document.activeElement).toBe(mark('q1:generate-code'));
 
       press(document.activeElement!, 'ArrowRight');
       await settle();
-      expect(document.activeElement).toBe(mark('l1:generate-code'));
+      expect(document.activeElement).toBe(mark('q1:generate-code'));
     });
 
     it('jumps between bands with Up/Down to the closest observation in time', async () => {
@@ -534,7 +758,7 @@ describe('Observatorio page', () => {
       press(document.activeElement!, 'ArrowDown');
       await settle();
       expect(document.activeElement).toBe(mark('q2:review-code'));
-      expect(text(readout().querySelector('.ctx'))).toContain('Code review · qwen3:8b');
+      expect(text(tip())).toContain('Code review');
 
       press(document.activeElement!, 'ArrowDown');
       await settle();
@@ -543,6 +767,19 @@ describe('Observatorio page', () => {
       press(document.activeElement!, 'ArrowUp');
       await settle();
       expect(document.activeElement).toBe(mark('q2:generate-code'));
+    });
+
+    it('navigates the same way in the "En el tiempo" view', async () => {
+      await render();
+      await showTime();
+      mark('l1:generate-code').focus();
+      await settle();
+      press(document.activeElement!, 'ArrowLeft');
+      await settle();
+      expect(document.activeElement).toBe(mark('l2:generate-code'));
+      press(document.activeElement!, 'End');
+      await settle();
+      expect(document.activeElement).toBe(mark('l1:generate-code'));
     });
 
     it('ignores other keys', async () => {
@@ -554,8 +791,41 @@ describe('Observatorio page', () => {
     });
   });
 
-  describe('Bitácora', () => {
-    it('lists the 7 latest observations as links to their run, with a caption and the count', async () => {
+  describe('"Ver datos"', () => {
+    it('is a real <details>, closed by default, under the bands', async () => {
+      await render();
+      expect(details().open).toBe(false);
+      expect(text(details().querySelector('summary'))).toBe('Ver datos');
+      expect(root.querySelector('.bands')!.compareDocumentPosition(details())).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+
+    it('has one table per stage with model, n, median, quartiles, range and completion, units in the header', async () => {
+      await render();
+      expect(dataTables().map((t) => text(t.querySelector('caption')))).toEqual(['1. Generar código', '2. Code review']);
+      expect(Array.from(dataTables()[0].querySelectorAll('thead th')).map(text)).toEqual([
+        'Modelo',
+        'n',
+        'Mediana (s)',
+        'p25–p75 (s)',
+        'mín–máx (s)',
+        '% completadas',
+      ]);
+      const rows = (i: number) =>
+        Array.from(dataTables()[i].querySelectorAll('tbody tr')).map((r) => Array.from((r as HTMLTableRowElement).cells).map(text));
+      expect(rows(0)).toEqual([
+        [L, '4', '1.8', '1.4–2.3', '1.0–3.0', '100 %'],
+        [Q, '3', '5.0', '4.5–5.5', '4.0–6.0', '100 %'],
+      ]);
+      // n < 3: dashes instead of statistics, the completion stays.
+      expect(rows(1)).toEqual([
+        [L, '2', '—', '—', '—', '50 %'],
+        [Q, '2', '—', '—', '—', '67 %'],
+      ]);
+    });
+
+    it('lists the 7 latest observations in the Bitácora as links to their run, with a caption and the count', async () => {
       await render();
 
       expect(logRows()).toHaveLength(7);
@@ -568,7 +838,7 @@ describe('Observatorio page', () => {
         '/historial/l3',
         '/historial/q1',
       ]);
-      const table = root.querySelector('section.bit table')!;
+      const table = root.querySelector('.dbit table')!;
       expect(text(table.querySelector('caption'))).toContain('Últimas observaciones');
       expect(Array.from(table.querySelectorAll('thead th')).map(text)).toEqual([
         'Fecha',
@@ -578,7 +848,8 @@ describe('Observatorio page', () => {
         'Duración',
         'Estado',
       ]);
-      expect(text(root.querySelector('section.bit .label'))).toBe('7 de 14');
+      expect(text(root.querySelector('.dbit h2'))).toBe('Bitácora');
+      expect(text(root.querySelector('.dbit .count'))).toBe('7 de 14');
       // Newest first: the review stage of the newest run comes before its generation stage.
       expect(text(logRows()[0])).toContain('Code review');
       expect(text(logRows()[0])).toContain('800 ms');
@@ -591,39 +862,41 @@ describe('Observatorio page', () => {
   describe('states', () => {
     it('shows a loading state while the history is on its way', async () => {
       await render('pending');
-      expect(text(root.querySelector('.plot'))).toContain('Cargando observaciones…');
-      expect(chart()).toBeNull();
-      expect(count()).toBe('— obs.');
+      expect(text(root.querySelector('.bands'))).toContain('Cargando observaciones…');
+      expect(root.querySelector('.bands')!.getAttribute('aria-busy')).toBe('true');
+      expect(charts()).toHaveLength(0);
+      expect(status()).toBe('Cargando…');
+      expect(text(details())).toContain('Cargando…');
       http.expectOne('/api/runs').flush(RUNS);
       await settle();
-      expect(chart()).not.toBeNull();
+      expect(charts()).toHaveLength(2);
     });
 
     it('shows an error with a retry that asks the store to refresh again', async () => {
       await render('error');
-      expect(text(root.querySelector('.plot'))).toContain('No se pudieron cargar las observaciones');
-      expect(chart()).toBeNull();
+      expect(text(root.querySelector('.bands'))).toContain('No se pudieron cargar las observaciones');
+      expect(charts()).toHaveLength(0);
 
       button('Reintentar')!.click();
       await settle();
       http.expectOne('/api/runs').flush(RUNS);
       await settle();
 
-      expect(text(root.querySelector('.plot'))).not.toContain('No se pudieron');
+      expect(text(root.querySelector('.bands'))).not.toContain('No se pudieron');
       expect(marks()).toHaveLength(14);
     });
 
     it('shows "Todavía no hay ejecuciones" with a link to the workbench when there are no runs at all', async () => {
       await render([]);
-      expect(text(root.querySelector('.plot'))).toContain('Todavía no hay ejecuciones');
-      expect(root.querySelector<HTMLAnchorElement>('.plot a')!.getAttribute('href')).toBe('/');
-      expect(chart()).toBeNull();
-      expect(count()).toBe('— obs.');
+      expect(text(root.querySelector('.bands'))).toContain('Todavía no hay ejecuciones');
+      expect(root.querySelector<HTMLAnchorElement>('.bands a')!.getAttribute('href')).toBe('/');
+      expect(charts()).toHaveLength(0);
+      expect(status()).toBe('0 ejec.');
     });
 
     it('treats runs without steps as having no observations', async () => {
       await render([{ ...RUNS[0], steps: undefined }]);
-      expect(text(root.querySelector('.plot'))).toContain('Todavía no hay ejecuciones');
+      expect(text(root.querySelector('.bands'))).toContain('Todavía no hay ejecuciones');
     });
 
     it('shows the empty period state with the date of the last run and a way to widen it', async () => {
@@ -631,13 +904,11 @@ describe('Observatorio page', () => {
       await choose(pipelineSelect(), 'bug');
       await choose(periodSelect(), '7d');
 
-      expect(chart()).toBeNull();
-      const plot = text(root.querySelector('.plot'));
+      expect(charts()).toHaveLength(0);
+      const plot = text(root.querySelector('.bands'));
       expect(plot).toContain('Sin ejecuciones de Corrección de bugs en los últimos 7 días');
       expect(plot).toContain(`La última fue el ${formatDayYear(NOW - 10 * DAY)}`);
-      expect(count()).toBe('— obs.');
-      expect(text(root.querySelector('section.bit tbody'))).toContain('Sin observaciones en los últimos 7 días');
-      expect(text(readout())).toContain('Sin observaciones en este período');
+      expect(text(details())).toContain('Sin observaciones en los últimos 7 días');
 
       button('Ver últimos 30 días')!.click();
       await wait(80);
@@ -650,7 +921,20 @@ describe('Observatorio page', () => {
     it('shows a pipeline without runs as "Todavía no hay ejecuciones de …"', async () => {
       await render(RUNS.filter((r) => r.pipelineId === 'dev'));
       await choose(pipelineSelect(), 'bug');
-      expect(text(root.querySelector('.plot'))).toContain('Todavía no hay ejecuciones de Corrección de bugs');
+      expect(text(root.querySelector('.bands'))).toContain('Todavía no hay ejecuciones de Corrección de bugs');
+    });
+
+    it('handles the small-sample case: every model under n = 3 gets "Sin ganador" and hollow marks', async () => {
+      await render([
+        run('s1', 'dev', L, 1, [['C', 1000], ['C', 800]]),
+        run('s2', 'dev', L, 2, [['C', 2000], ['C', 900]]),
+        run('s3', 'dev', Q, 3, [['C', 4000], ['C', 1000]]),
+      ]);
+      expect(verdict(0)).toBe('Sin ganador: pocas ejecuciones (n<3)');
+      expect(verdict(1)).toBe('Sin ganador: pocas ejecuciones (n<3)');
+      expect(cols(0).map((c) => text(c.querySelector('.tag tspan')))).toEqual(['n<3', 'n<3']);
+      expect(marks().every((m) => m.classList.contains('dim'))).toBe(true);
+      expect(root.querySelectorAll('line.mb')).toHaveLength(0);
     });
 
     it('keeps the last list and says so when a later refresh fails', async () => {
@@ -660,7 +944,7 @@ describe('Observatorio page', () => {
       await refresh;
       await settle();
       expect(marks()).toHaveLength(14);
-      expect(text(root.querySelector('.plot'))).not.toContain('No se pudieron cargar');
+      expect(text(root.querySelector('.bands'))).not.toContain('No se pudieron cargar');
       expect(text(root.querySelector('main'))).toContain('No se pudo actualizar');
     });
   });
