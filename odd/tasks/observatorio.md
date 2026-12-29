@@ -16,13 +16,13 @@ Branch: `feat/observatorio` (stacked on `feat/history-page` @ `468b62a`, unpushe
 
 ## Tasks
 
-- [ ] **T0** (`S1`,`S2`,`S3`,`S7`,`S8`) — route: `gentle-ai-worker` — The full flow in the canvas (`design/observatorio-carta/`): Workbench, Historial and Observatorio with one shared navigation bar. Approval gate: the user approves the three screens before T2–T6. Risk: none | Commit: —
+- [x] **T0** (`S1`,`S2`,`S3`,`S7`,`S8`) — route: `gentle-ai-worker` — The full flow in the canvas (`design/observatorio-carta/`): Workbench, Historial and Observatorio with one shared navigation bar. Approved by the user (L7). Commit: `design/observatorio-carta/` (see L7). Risk: none | Commit: —
 - [x] **T1** (`S5`) — route: `gentle-ai-worker` — Dev seed under the `seed` profile with a separate DB, plus tests. Risk: none (a dev database the seed rebuilds; profile-gated, separate DB, tested) | Commit: see L3
-- [ ] **T2** (`S2`,`S3`) — route: `gentle-ai-worker` — App-wide tokens in `styles.css`, with contrast re-measured. Risk: none | Commit: —
+- [ ] **T2** (`S2`,`S3`) — route: `gentle-ai-worker` — App-wide tokens in `styles.css` and the S8 color roles on the existing components (waterfall: completed green, running amber, error red; history stacked bars; status icons and words; danger button), light theme kept with measured contrast; no layout or text changes. Risk: none | Commit: —
 - [ ] **T3** (`S4`) — route: `gentle-ai-worker` — Pure helpers `core/utils/observatory.ts` with tests. Risk: none | Commit: —
 - [ ] **T4** (`S1`,`S6`) — route: `gentle-ai-worker` — The page: route, top-bar link, chart, instruments, readout, bitácora. Risk: none | Commit: —
 - [ ] **T5** — route: `gentle-ai-worker` — Sync `design/system.md`, the docs index and an ADR. Risk: none | Commit: —
-- [ ] **T6** (`S7`) — route: `gentle-ai-worker` — Top bar as navigation only; mode and model move into the Especificación column; tests. Risk: none | Commit: —
+- [ ] **T6** (`S7`) — route: `gentle-ai-worker` — Top bar as navigation only; mode and model move into the Especificación column; the text diet of S8 on the Workbench and the Historial per artboards 02 and 03 (accessible names kept in `title` or visually hidden text); tests. Risk: none | Commit: —
 
 ## Log
 
@@ -32,3 +32,4 @@ Branch: `feat/observatorio` (stacked on `feat/history-page` @ `468b62a`, unpushe
 - **L4:** Parent proposed the Observatorio artboard; the user, verbatim: "y en que parte le usuario ingresa el prompt ? Porque solo me mostraste una pantalla, lo ideal seria no saturar todo en una sola pagina". The parent answered with the page map and the navigation rule (S7) and asked how to proceed; the user chose "Diseñar el flujo completo" (the three screens in the canvas before implementing).
 - **L5:** The parent showed the full flow in the canvas. The user, verbatim: "esta bien, pero la siento con mucho texto y yo le pondria mas color." This amends S2 (single accent) and adds S8. T0 is reopened to iterate the three artboards; T2–T6 stay pending until the user approves.
 - **L6:** Iteration for S8 done. Visible words in the default state (total / excluding data): 01 308→214 / 170→83; 02 260→216 / 110→66; 03 455→427 / 32→18. The parent fixed one ambiguity introduced by the text cut: the Lectura row "Mejor ✓" is now "Elegible ✓" (eligible to compete for "Mejor"), because the best model of the stage can be another one. Pending: the user approves the three screens.
+- **L7:** The user approved the three screens, verbatim: "aprobado". Implementation order: T2 (tokens and color roles) and T3 (pure helpers) in parallel (disjoint files), then T6 (navigation and text diet), then T4 (the page), then T5 (docs). The artboards in `design/observatorio-carta/` are the visual reference and are committed with this entry. The rejected directions in `design/observatorio/` stay untracked.

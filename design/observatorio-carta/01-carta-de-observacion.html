@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observatorio · Orkestra</title>
+<style>
+:root{
+  --base:#0D0D11; --panel:#16171D; --line:#252525;
+  --text:#E5E7EB; --text2:#9CA3AF; --accent:#e5a93c; --ctl:#6B7280;
+  --green:#78BE87; --red:#E5776E; --blue:#6EA8E6; --violet:#A98BDB; --teal:#55BFC2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--base);color:var(--text);font:400 13px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sec{color:var(--text2)}
+h1,h2,h3{margin:0;font-size:14px;font-weight:600;line-height:1.3}
+.label{font-size:12px;color:var(--text2)}
+a{color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-60px;z-index:10;background:var(--panel);border:1px solid var(--ctl);border-radius:3px;padding:6px 10px;color:var(--text)}
+.skip:focus{top:6px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* controles */
+select,.btn{font:400 13px/1 var(--sans);color:var(--text);background:var(--base);border:1px solid var(--ctl);border-radius:3px;height:28px;padding:0 8px}
+select{padding-right:4px}
+.btn{cursor:pointer;background:transparent;display:inline-flex;align-items:center}
+.btn:hover,select:hover{background:var(--line)}
+select option{background:var(--panel);color:var(--text)}
+
+/* estructura */
+/* nav compartida */
+header.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:40px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+.nav .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.nav .brand svg{flex:none}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.nav li{display:flex}
+.nav li a{display:flex;align-items:center;height:39px;padding:0 10px;color:var(--text2);text-decoration:none;border-bottom:2px solid transparent}
+.nav li a:hover{color:var(--text);background:var(--line)}
+.nav li a[aria-current="page"]{color:var(--text);border-bottom-color:var(--accent)}
+.nav li a:focus-visible{outline-offset:-2px}
+.nav .theme{margin-left:auto;height:28px;padding:0 10px;font:400 13px/1 var(--sans);color:var(--text);background:transparent;border:1px solid var(--ctl);border-radius:3px;cursor:pointer}
+.nav .theme:hover{background:var(--line)}
+@media (max-width:759px){
+  header.nav{min-height:45px;gap:0 8px}
+  .nav ul{gap:0}
+  .nav li a{height:44px;padding:0 8px}
+  .nav .theme{height:44px}
+}
+@media (max-width:479px){
+  .nav .brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;min-height:640px}
+.field{display:flex;align-items:center;gap:6px}
+.field label{font-size:12px;color:var(--text2)}
+.ph .count{margin-left:auto;white-space:nowrap}
+.work{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-areas:"ins carta lec";min-height:0}
+#ins{grid-area:ins;border-right:1px solid var(--line)}
+#carta{grid-area:carta}
+#lec{grid-area:lec;border-left:1px solid var(--line)}
+.panel{background:var(--panel);min-height:0;overflow:auto}
+.ph{min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+.ph .label{white-space:nowrap}
+#carta .ph{min-height:40px;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px}
+.legend .hint{margin-left:auto}
+
+/* carta */
+#carta{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--base)}
+#plot{position:relative;flex:1;min-height:0;overflow:hidden}
+#plot svg.chart{position:absolute;inset:0;display:block}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:28px;padding:2px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--text2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chart text{font-family:var(--sans);fill:var(--text2);font-size:12px}
+.chart text.num,.chart .tick{font-family:var(--mono)}
+.chart .stage{fill:var(--text);font-size:13px;font-weight:600}
+.chart .best{fill:var(--text)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .band{stroke:var(--line);stroke-width:1}
+.chart .ax{stroke:var(--ctl);stroke-width:1}
+.mk{cursor:pointer;outline:none}
+.mk[data-m="0"],.tk[data-m="0"]{color:var(--blue)}
+.mk[data-m="1"],.tk[data-m="1"]{color:var(--violet)}
+.mk[data-m="2"],.tk[data-m="2"]{color:var(--teal)}
+.mk[data-st="F"]{color:var(--red)}
+.mk[data-st="X"]{color:var(--text2)}
+.tkb{stroke:var(--accent);stroke-width:2}
+.ok{color:var(--green)} .er{color:var(--red)} .cx{color:var(--text2)}
+.stt{display:inline-flex;align-items:center;gap:6px}
+.mk .hit{fill:transparent}
+.mk .ring,.mk .cur{display:none;fill:none}
+.mk .ring{stroke:var(--accent);stroke-width:2}
+.mk .cur{stroke:var(--accent);stroke-width:1.5}
+.mk:focus-visible .ring{display:block}
+.mk[aria-pressed="true"] .cur{display:block}
+.mk:hover .cur{display:block;stroke:var(--text2)}
+.sbar{fill:var(--accent)}
+.state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:0 24px;max-width:520px}
+.state p{margin:0}
+.skel{position:absolute;inset:0;display:grid;grid-template-rows:repeat(3,1fr) 28px}
+.skel div{border-bottom:1px solid var(--line)}
+.skel + .state{background:transparent}
+
+/* instrumentos y lectura */
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;font-weight:400;color:var(--text2);text-align:left}
+td,th{height:28px;padding:0 4px;vertical-align:middle}
+.inst th:first-child,.inst td:first-child{padding-left:8px}
+.inst th:last-child,.inst td:last-child{padding-right:8px}
+.inst .r,.r{text-align:right}
+.inst td,.inst th{white-space:nowrap;padding:0 3px}
+.inst td.nm{width:100%}
+.inst tr.row{border-top:1px solid var(--line)}
+.inst thead tr{border-bottom:0}
+.vis{position:relative;display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border:1px solid var(--ctl);border-radius:3px;cursor:pointer}
+.vis input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.vis svg{opacity:0}
+.vis input:checked + svg{opacity:1}
+.vis:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.mname{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;height:28px;line-height:28px;padding:0 4px;border-radius:3px;white-space:nowrap}
+.mname:hover{background:var(--line)}
+.mname:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+tr.sel .mname{font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
+.mname[data-m="0"]{color:var(--blue)}.mname[data-m="1"]{color:var(--violet)}.mname[data-m="2"]{color:var(--teal)}
+tr.sel td:first-child{box-shadow:none;border-left:2px solid var(--accent);padding-left:6px}
+tr.off td:not(:first-child){color:var(--text2)}
+.ctx{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text2)}
+.sechead{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 12px;font-size:12px;color:var(--text2);border-top:1px solid var(--line)}
+dl{margin:0;padding:0 12px}
+dl .d{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px;border-bottom:1px solid var(--line)}
+dl .d:last-child{border-bottom:0}
+dt{color:var(--text2);font-size:12px}
+dd{margin:0;text-align:right}
+.stages{list-style:none;margin:0;padding:0}
+.stages li{border-top:1px solid var(--line)}
+.stages button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:28px;padding:2px 12px;border-left:2px solid transparent}
+.stages button:hover{background:var(--line)}
+.stages button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.stages button[aria-current="true"]{border-left-color:var(--accent)}
+.stages .nm{display:block;font-weight:600}
+.rule{margin:0;padding:6px 12px;color:var(--text2);font-size:12px;border-top:1px solid var(--line)}
+.note{margin:0;padding:6px 12px;font-size:12px;color:var(--text2)}
+
+/* pie */
+footer.foot{background:var(--panel);border-top:1px solid var(--line)}
+.bit .ph{border-bottom:1px solid var(--line)}
+.bit td,.bit th{padding:0 12px}
+.bit thead th{border-bottom:1px solid var(--line)}
+.bit tbody tr{position:relative;border-top:1px solid var(--line)}
+.bit tbody tr:first-child{border-top:0}
+.bit tbody tr:hover{background:var(--line)}
+.bit tbody tr:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.bit a{text-decoration:underline;text-underline-offset:2px}
+.bit a:focus-visible{outline:none}
+.bit a::after{content:"";position:absolute;inset:0}
+.bit .g{display:inline-block;vertical-align:-1px;margin-right:6px}
+.tscroll{overflow-x:auto}
+.status{display:flex;align-items:center;gap:16px;min-height:24px;padding:0 12px;border-top:1px solid var(--line);font-size:12px;color:var(--text2)}
+.status .sp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.status select{height:22px;font-size:12px;padding:0 2px}
+.status .rl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media (max-width:1099px){
+  .app{height:auto;display:block}
+  .work{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"carta carta" "ins lec"}
+  #carta{height:520px;border-bottom:1px solid var(--line)}
+  #ins{border-right:1px solid var(--line);border-left:0}
+  #lec{border-left:0}
+  .panel{overflow:visible}
+}
+@media (max-width:759px){
+  #carta .ph{padding:6px 12px}
+  .ph .count{margin-left:0}
+  .work{grid-template-columns:1fr;grid-template-areas:"carta" "ins" "lec"}
+  #carta{height:600px}
+  #ins{border-right:0;border-bottom:1px solid var(--line)}
+  #lec{border-top:0}
+  select,.btn{height:44px}
+  .vis{width:44px;height:44px}
+  .mname{height:44px;line-height:44px}
+  .stages button{min-height:44px}
+  .legend .hint{display:none}
+  td,th{height:44px}
+  .inst th:first-child,.inst td:first-child{padding-left:4px}
+  .bit td,.bit th{padding:0 8px;white-space:nowrap}
+  .status{flex-wrap:wrap;padding:6px 12px;gap:4px 12px}
+  .status .sp{margin-left:0}
+  .status select{height:44px;font-size:13px}
+  .status .rl{white-space:normal}
+  .legend{padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media (forced-colors:active){.mk .hit{fill:transparent}}
+</style>
+</head>
+<body>
+<a class="skip" href="#carta">Saltar a la carta</a>
+<a class="skip" style="left:180px" href="#bitacora">Saltar a la bitácora</a>
+<div class="app">
+<header class="nav">
+  <span class="brand"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="2" fill="#e5a93c"/><rect x="1" y="7" width="9" height="2" fill="#E5E7EB"/><rect x="1" y="12" width="12" height="2" fill="#E5E7EB"/></svg><span class="brand-name">Orkestra</span></span>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="02-workbench.html">Workbench</a></li>
+      <li><a href="03-historial.html">Historial</a></li>
+      <li><a href="01-carta-de-observacion.html" aria-current="page">Observatorio</a></li>
+    </ul>
+  </nav>
+  <button type="button" class="theme" aria-label="Cambiar a tema claro">Claro</button>
+</header>
+
+  <div class="work">
+    <main id="carta" tabindex="-1" aria-labelledby="h-carta">
+      <h1 class="vh">Observatorio: qué modelo rinde mejor en cada etapa</h1>
+      <div class="ph"><h2 id="h-carta">Carta de observación</h2>
+        <div class="field"><label for="pipe" class="vh">Pipeline</label><select id="pipe"></select></div>
+        <div class="field"><label for="per" class="vh">Período</label>
+          <select id="per"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="all">Todo el historial</option></select></div>
+        <div class="count"><span class="num" id="nobs">—</span> <span class="sec">obs.</span></div>
+      </div>
+      <div id="plot"></div>
+      <div class="legend" id="legend"></div>
+    </main>
+
+    <aside id="ins" class="panel" aria-labelledby="h-ins">
+      <div class="ph"><h2 id="h-ins">Instrumentos</h2></div>
+      <div id="insbody"></div>
+    </aside>
+
+    <aside id="lec" class="panel" aria-labelledby="h-lec">
+      <div class="ph"><h2 id="h-lec">Lectura</h2><span class="label" id="lecsub"></span></div>
+      <div id="lecbody"></div>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <section class="bit" id="bitacora" tabindex="-1" aria-labelledby="h-bit">
+      <div class="ph"><h2 id="h-bit">Bitácora</h2><span class="label" id="bitsub"></span></div>
+      <div class="tscroll" tabindex="0" role="region" aria-label="Tabla de observaciones, desplazable">
+        <table id="bittab"></table>
+      </div>
+    </section>
+    <div class="status" role="contentinfo">
+      <span class="rl" id="stline"></span>
+      <label class="sp"><span>Estado de demostración</span>
+        <select id="demo"><option value="normal">normal</option><option value="cargando">cargando</option><option value="error">error</option><option value="vacío">vacío</option></select></label>
+    </div>
+  </footer>
+</div>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = {"now":"2026-05-14T18:41:00","models":["qwen3:8b","llama3.2:3b","mistral:7b"],"pipelines":[{"id":"dev-pipeline","name":"Desarrollo","stages":[{"agentId":"code-generator","name":"Código"},{"agentId":"test-generator","name":"Tests"},{"agentId":"code-reviewer","name":"Review"}]},{"id":"bugfix-pipeline","name":"Corrección de bugs","stages":[{"agentId":"bug-analyzer","name":"Diagnóstico"},{"agentId":"bug-fixer","name":"Corrección"},{"agentId":"regression-tester","name":"Test de regresión"}]},{"id":"stories-pipeline","name":"Historias de usuario","stages":[{"agentId":"story-writer","name":"Historias"},{"agentId":"criteria-writer","name":"Criterios"},{"agentId":"gherkin-writer","name":"Gherkin"}]}],"runs":[{"p":1,"m":0,"t":"2026-03-31T17:31:45","st":"COMPLETED","s":[[5942,"C"],[26874,"C"],[17626,"C"]],"tot":50442,"id":301},{"p":0,"m":0,"t":"2026-04-01T11:26:23","st":"COMPLETED","s":[[27115,"C"],[20359,"C"],[11306,"C"]],"tot":58780,"id":302},{"p":1,"m":1,"t":"2026-04-04T14:22:48","st":"COMPLETED","s":[[8100,"C"],[21819,"C"],[8896,"C"]],"tot":38815,"id":303},{"p":0,"m":1,"t":"2026-04-09T17:15:57","st":"COMPLETED","s":[[14970,"C"],[11265,"C"],[6863,"C"]],"tot":33098,"id":304},{"p":1,"m":0,"t":"2026-04-11T09:20:56","st":"COMPLETED","s":[[13420,"C"],[26637,"C"],[16127,"C"]],"tot":56184,"id":305},{"p":0,"m":1,"t":"2026-04-11T09:31:25","st":"COMPLETED","s":[[11405,"C"],[10957,"C"],[6802,"C"]],"tot":29164,"id":306},{"p":0,"m":0,"t":"2026-04-11T20:34:26","st":"COMPLETED","s":[[32273,"C"],[23658,"C"],[12167,"C"]],"tot":68098,"id":307},{"p":0,"m":0,"t":"2026-04-13T18:05:33","st":"COMPLETED","s":[[32503,"C"],[17513,"C"],[10043,"C"]],"tot":60059,"id":308},{"p":1,"m":1,"t":"2026-04-15T14:05:32","st":"FAILED","s":[[8646,"C"],[7547,"F"],[null,"P"]],"tot":16193,"id":309},{"p":0,"m":0,"t":"2026-04-15T16:34:48","st":"FAILED","s":[[29593,"C"],[14581,"F"],[null,"P"]],"tot":44174,"id":310},{"p":0,"m":1,"t":"2026-04-16T09:59:06","st":"COMPLETED","s":[[15687,"C"],[15634,"C"],[10165,"C"]],"tot":41486,"id":311},{"p":1,"m":0,"t":"2026-04-17T20:10:18","st":"COMPLETED","s":[[9498,"C"],[25997,"C"],[17817,"C"]],"tot":53312,"id":312},{"p":1,"m":0,"t":"2026-04-18T17:37:21","st":"COMPLETED","s":[[10647,"C"],[29288,"C"],[13840,"C"]],"tot":53775,"id":313},{"p":0,"m":0,"t":"2026-04-18T20:17:53","st":"COMPLETED","s":[[29487,"C"],[13811,"C"],[14169,"C"]],"tot":57467,"id":314},{"p":0,"m":0,"t":"2026-04-19T18:35:18","st":"COMPLETED","s":[[21488,"C"],[18046,"C"],[13412,"C"]],"tot":52946,"id":315},{"p":1,"m":2,"t":"2026-04-19T20:38:36","st":"COMPLETED","s":[[9764,"C"],[21969,"C"],[10824,"C"]],"tot":42557,"id":316},{"p":0,"m":0,"t":"2026-04-21T16:36:49","st":"COMPLETED","s":[[31829,"C"],[19886,"C"],[10054,"C"]],"tot":61769,"id":317},{"p":0,"m":1,"t":"2026-04-21T19:00:42","st":"FAILED","s":[[15664,"C"],[5238,"F"],[null,"P"]],"tot":20902,"id":318},{"p":0,"m":2,"t":"2026-04-22T11:11:46","st":"COMPLETED","s":[[24375,"C"],[13109,"C"],[15004,"C"]],"tot":52488,"id":319},{"p":0,"m":0,"t":"2026-04-22T16:53:03","st":"COMPLETED","s":[[31171,"C"],[16752,"C"],[13078,"C"]],"tot":61001,"id":320},{"p":1,"m":1,"t":"2026-04-25T09:31:51","st":"COMPLETED","s":[[5970,"C"],[13347,"C"],[7535,"C"]],"tot":26852,"id":321},{"p":2,"m":0,"t":"2026-04-25T11:57:37","st":"COMPLETED","s":[[12265,"C"],[8711,"C"],[11603,"C"]],"tot":32579,"id":322},{"p":1,"m":1,"t":"2026-04-25T14:00:50","st":"FAILED","s":[[7195,"C"],[14451,"F"],[null,"P"]],"tot":21646,"id":323},{"p":1,"m":0,"t":"2026-04-25T15:40:28","st":"COMPLETED","s":[[8481,"C"],[26548,"C"],[14887,"C"]],"tot":49916,"id":324},{"p":2,"m":1,"t":"2026-04-25T17:35:18","st":"COMPLETED","s":[[8589,"C"],[6041,"C"],[9405,"C"]],"tot":24035,"id":325},{"p":1,"m":0,"t":"2026-04-26T14:26:54","st":"COMPLETED","s":[[11399,"C"],[25528,"C"],[16844,"C"]],"tot":53771,"id":326},{"p":0,"m":1,"t":"2026-04-27T09:57:39","st":"COMPLETED","s":[[19257,"C"],[14268,"C"],[10079,"C"]],"tot":43604,"id":327},{"p":2,"m":0,"t":"2026-04-27T12:45:47","st":"COMPLETED","s":[[13502,"C"],[8643,"C"],[16978,"C"]],"tot":39123,"id":328},{"p":0,"m":1,"t":"2026-04-28T09:57:15","st":"FAILED","s":[[13132,"C"],[6936,"F"],[null,"P"]],"tot":20068,"id":329},{"p":0,"m":1,"t":"2026-04-28T10:06:46","st":"FAILED","s":[[12387,"C"],[9526,"F"],[null,"P"]],"tot":21913,"id":330},{"p":0,"m":2,"t":"2026-04-29T11:30:51","st":"COMPLETED","s":[[18653,"C"],[18538,"C"],[15028,"C"]],"tot":52219,"id":331},{"p":0,"m":0,"t":"2026-04-30T10:43:57","st":"COMPLETED","s":[[33590,"C"],[17445,"C"],[11584,"C"]],"tot":62619,"id":332},{"p":0,"m":1,"t":"2026-04-30T11:04:45","st":"COMPLETED","s":[[15762,"C"],[9095,"C"],[6077,"C"]],"tot":30934,"id":333},{"p":2,"m":1,"t":"2026-04-30T16:28:34","st":"COMPLETED","s":[[8125,"C"],[5549,"C"],[8381,"C"]],"tot":22055,"id":334},{"p":1,"m":1,"t":"2026-04-30T20:29:31","st":"COMPLETED","s":[[8525,"C"],[17365,"C"],[8812,"C"]],"tot":34702,"id":335},{"p":0,"m":1,"t":"2026-05-01T12:49:31","st":"COMPLETED","s":[[11578,"C"],[11442,"C"],[10171,"C"]],"tot":33191,"id":336},{"p":2,"m":1,"t":"2026-05-01T13:23:32","st":"COMPLETED","s":[[8331,"C"],[9379,"C"],[8712,"C"]],"tot":26422,"id":337},{"p":2,"m":1,"t":"2026-05-01T15:43:14","st":"COMPLETED","s":[[5958,"C"],[7449,"C"],[12569,"C"]],"tot":25976,"id":338},{"p":0,"m":1,"t":"2026-05-02T15:16:27","st":"FAILED","s":[[13991,"C"],[7766,"F"],[null,"P"]],"tot":21757,"id":339},{"p":0,"m":1,"t":"2026-05-03T09:48:54","st":"COMPLETED","s":[[14485,"C"],[10221,"C"],[10830,"C"]],"tot":35536,"id":340},{"p":0,"m":0,"t":"2026-05-04T10:36:19","st":"COMPLETED","s":[[26014,"C"],[15613,"C"],[11117,"C"]],"tot":52744,"id":341},{"p":1,"m":0,"t":"2026-05-04T19:51:13","st":"FAILED","s":[[10910,"C"],[15700,"F"],[null,"P"]],"tot":26610,"id":342},{"p":0,"m":0,"t":"2026-05-05T15:40:10","st":"COMPLETED","s":[[21977,"C"],[22956,"C"],[7783,"C"]],"tot":52716,"id":343},{"p":1,"m":1,"t":"2026-05-06T12:58:09","st":"COMPLETED","s":[[8047,"C"],[14380,"C"],[9483,"C"]],"tot":31910,"id":344},{"p":1,"m":0,"t":"2026-05-06T14:43:54","st":"COMPLETED","s":[[11082,"C"],[38013,"C"],[13319,"C"]],"tot":62414,"id":345},{"p":0,"m":2,"t":"2026-05-06T17:49:34","st":"FAILED","s":[[19264,"C"],[15180,"C"],[4337,"F"]],"tot":38781,"id":346},{"p":0,"m":1,"t":"2026-05-07T09:37:54","st":"COMPLETED","s":[[12004,"C"],[11588,"C"],[7523,"C"]],"tot":31115,"id":347},{"p":0,"m":1,"t":"2026-05-07T14:45:06","st":"COMPLETED","s":[[11610,"C"],[15854,"C"],[5835,"C"]],"tot":33299,"id":348},{"p":1,"m":0,"t":"2026-05-08T13:50:40","st":"COMPLETED","s":[[12730,"C"],[28255,"C"],[15319,"C"]],"tot":56304,"id":349},{"p":1,"m":2,"t":"2026-05-08T15:12:21","st":"COMPLETED","s":[[8475,"C"],[18244,"C"],[14608,"C"]],"tot":41327,"id":350},{"p":0,"m":0,"t":"2026-05-09T14:02:36","st":"COMPLETED","s":[[28640,"C"],[17524,"C"],[13794,"C"]],"tot":59958,"id":351},{"p":0,"m":0,"t":"2026-05-10T11:28:01","st":"CANCELLED","s":[[10506,"X"],[null,"P"],[null,"P"]],"tot":10506,"id":352},{"p":0,"m":1,"t":"2026-05-11T11:35:47","st":"COMPLETED","s":[[10458,"C"],[11642,"C"],[8628,"C"]],"tot":30728,"id":353},{"p":0,"m":0,"t":"2026-05-12T14:34:57","st":"COMPLETED","s":[[23105,"C"],[15378,"C"],[10499,"C"]],"tot":48982,"id":354},{"p":0,"m":2,"t":"2026-05-12T14:47:31","st":"FAILED","s":[[24039,"C"],[15993,"C"],[11699,"F"]],"tot":51731,"id":355},{"p":0,"m":0,"t":"2026-05-12T16:48:00","st":"COMPLETED","s":[[19657,"C"],[20695,"C"],[9452,"C"]],"tot":49804,"id":356},{"p":0,"m":0,"t":"2026-05-13T15:02:34","st":"COMPLETED","s":[[26078,"C"],[19147,"C"],[10297,"C"]],"tot":55522,"id":357}]};
+const P = DATA.pipelines, M = DATA.models, NOW = new Date(DATA.now);
+const MON = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const pad = (n) => String(n).padStart(2, '0');
+const fD = (d) => d.getDate() + ' ' + MON[d.getMonth()];
+const fDY = (d) => fD(d) + ' ' + d.getFullYear();
+const fDT = (d) => fD(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+const fN = (ms) => (ms / 1000).toFixed(1);
+const fS = (ms) => fN(ms) + ' s';
+const pct = (r) => Math.round(r * 100) + ' %';
+const num = (x) => `<span class="num">${x}</span>`;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const PER_TXT = { '7': 'los últimos 7 días', '30': 'los últimos 30 días', all: 'todo el historial' };
+const ST_TXT = { C: 'Completado', F: 'Error', X: 'Cancelado' };
+const S = { p: 0, period: '30', demo: 'normal', si: 0, mi: 0, vis: [true, true, true], key: null };
+let V = null;
+
+function q(a, p) { if (!a.length) return null; const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); }
+
+/* ---------- datos ---------- */
+function compute() {
+  const pl = P[S.p], all = DATA.runs.filter((r) => r.p === S.p);
+  const start = S.period === 'all' ? null : new Date(NOW - Number(S.period) * 864e5);
+  const runs = all.filter((r) => !start || new Date(r.t) >= start);
+  const obs = [];
+  runs.forEach((r) => r.s.forEach(([ms, st], si) => { if (st !== 'P') obs.push({ k: r.id + '-' + si, id: r.id, si, mi: r.m, ms, st, d: new Date(r.t) }); }));
+  const st = pl.stages.map((_, si) => M.map((_, mi) => {
+    const o = obs.filter((x) => x.si === si && x.mi === mi);
+    const ok = o.filter((x) => x.st === 'C').map((x) => x.ms).sort((a, b) => a - b), n = ok.length, att = o.length;
+    const last = o.reduce((a, x) => (!a || x.d > a.d ? x : a), null);
+    return { n, att, err: o.filter((x) => x.st === 'F').length, can: o.filter((x) => x.st === 'X').length, rate: att ? n / att : null,
+      med: q(ok, .5), p25: q(ok, .25), p75: q(ok, .75), min: ok[0], max: ok[n - 1], last, enough: n >= 3, elig: n >= 3 && n / att >= 0.8 };
+  }));
+  const best = st.map((row) => { let b = -1; row.forEach((c, i) => { if (c.elig && (b < 0 || c.med < row[b].med)) b = i; }); return b; });
+  return { pl, all, runs, obs, st, best, start };
+}
+const dataOk = () => S.demo === 'normal' && V.obs.length > 0;
+function bestText(si) {
+  const b = V.best[si];
+  if (b >= 0) return { ok: true, mi: b, name: M[b], c: V.st[si][b] };
+  return { ok: false, text: V.st[si].some((c) => c.enough) ? 'Ninguno llega a 80 %' : 'n<3: insuficiente' };
+}
+
+/* ---------- glifos ---------- */
+function shape(mi, x, y, r) {
+  if (mi === 0) return `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
+  if (mi === 1) return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="currentColor"/>`;
+  return `<path d="M${x} ${y - r * 1.2}L${x + r * 1.15} ${y + r * .85}L${x - r * 1.15} ${y + r * .85}Z" fill="currentColor"/>`;
+}
+const MC = ['var(--blue)', 'var(--violet)', 'var(--teal)'];
+const glyph = (mi, s = 12, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 12 12" aria-hidden="true" style="color:${MC[mi]}">${shape(mi, 6, 6, 4.2)}</svg>`;
+const glyphSel = (mi) => `<svg class="g" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="color:${MC[mi]}">${shape(mi, 6, 6, 4.2)}</svg>`;
+function markGlyph(o, x, y) {
+  if (o.st === 'F') return `<path d="M${x - 4.5} ${y - 4.5}l9 9m0-9l-9 9" stroke="currentColor" stroke-width="2" fill="none"/>`;
+  if (o.st === 'X') return `<rect x="${x - 4.5}" y="${y - 4.5}" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+  return shape(o.mi, x, y, 4.6);
+}
+
+/* ---------- carta ---------- */
+function stateHtml() {
+  const skel = '<div class="skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div>';
+  if (S.demo === 'cargando') return skel + `<div class="state"><h3>Cargando observaciones…</h3><p class="sec">Pidiendo las ejecuciones de ${esc(V.pl.name)}.</p></div>`;
+  if (S.demo === 'error') return skel + `<div class="state"><h3>No se pudieron cargar las observaciones</h3><p class="sec">La consulta falló (HTTP 503). No se modificó ningún dato.</p><button type="button" class="btn" data-act="retry">Reintentar</button></div>`;
+  const last = V.all.length ? new Date(V.all[V.all.length - 1].t) : null;
+  if (!last) return skel + `<div class="state"><h3>Todavía no hay ejecuciones de ${esc(V.pl.name)}</h3><p class="sec">Cuando ejecutes este pipeline, sus observaciones aparecen acá.</p></div>`;
+  return skel + `<div class="state"><h3>Sin ejecuciones de ${esc(V.pl.name)} en ${PER_TXT[S.period]}</h3><p class="sec">La última fue el <span class="num">${fDY(last)}</span>.</p><button type="button" class="btn" data-act="p30" data-f="empty">Ver últimos 30 días</button></div>`;
+}
+function drawChart() {
+  const box = $('#plot');
+  if (!dataOk()) { box.innerHTML = stateHtml(); box._w = 0; return; }
+  const W = box.clientWidth, H = box.clientHeight;
+  if (W < 50 || H < 50) return;
+  box._w = W; box._h = H;
+  const narrow = W < 760, GL = narrow ? 42 : 172, GR = narrow ? 24 : 36, AX = 28;
+  const bandH = (H - AX) / 3, padTop = narrow ? 28 : 12, padBot = 8;
+  const t1 = NOW.getTime();
+  const t0 = V.start ? V.start.getTime() : Math.min(...V.obs.map((o) => o.d.getTime())) - 864e5;
+  const x0 = GL + 10, x1 = W - GR, X = (t) => x0 + (t - t0) / (t1 - t0) * (x1 - x0);
+  const ymax = Math.max(10, Math.ceil(Math.max(...V.obs.map((o) => o.ms)) / 10000) * 10);
+  const stepY = ymax > 20 ? 10 : 5;
+  let s = `<svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-sel="${S.mi}" role="group" aria-label="Carta de observación: duración en segundos de cada paso observado, por etapa de ${esc(V.pl.name)} a lo largo del tiempo, ${V.obs.length} observaciones. Flechas: moverse entre marcas de una etapa. La Bitácora, debajo, es su equivalente en texto.">`;
+  const bandKeys = [];
+  V.pl.stages.forEach((stg, si) => {
+    const y0 = si * bandH, top = y0 + padTop, bot = y0 + bandH - padBot;
+    const Y = (ms) => bot - (ms / 1000) / ymax * (bot - top);
+    const b = bestText(si);
+    s += `<g class="band-g" data-si="${si}" role="group" aria-label="Etapa ${si + 1}, ${esc(stg.name)}. ${b.ok ? 'Mejor: ' + b.name : b.text}">`;
+    if (si > 0) s += `<line class="band" x1="0" x2="${W}" y1="${y0}" y2="${y0}"/>`;
+    for (let v = 0; v <= ymax; v += stepY) {
+      s += `<line class="grid" x1="${GL}" x2="${x1 + 14}" y1="${Y(v * 1000)}" y2="${Y(v * 1000)}"/>`;
+      s += `<text class="num tick" x="${GL - 6}" y="${Y(v * 1000) + 4}" text-anchor="end">${v}${v === ymax ? ' s' : ''}</text>`;
+    }
+    if (si === S.si) s += `<rect class="sbar" x="0" y="${y0 + 1}" width="2" height="${bandH - 1}"/>`;
+    const tx = narrow ? GL + 4 : 12, ty = narrow ? y0 + 17 : y0 + 26;
+    s += `<g class="bl" data-si="${si}" style="cursor:pointer"><rect x="0" y="${y0}" width="${narrow ? W : GL - 40}" height="${narrow ? 24 : bandH}" fill="transparent"/>`;
+    if (narrow) {
+      s += `<text x="${tx}" y="${ty}"><tspan class="stage">${si + 1}. ${esc(stg.name)}</tspan><tspan class="best" dx="8" ${b.ok ? `style="fill:${MC[b.mi]}"` : ''}>${b.ok ? 'Mejor: ' + esc(b.name) : esc(b.text)}</tspan></text>`;
+    } else {
+      s += `<text class="stage" x="${tx}" y="${ty}">${si + 1}. ${esc(stg.name)}</text>`;
+      s += `<text class="best" ${b.ok ? `style="fill:${MC[b.mi]}"` : ''} x="${tx}" y="${ty + 20}">${b.ok ? 'Mejor: ' + esc(b.name) : esc(b.text)}</text>`;
+      if (b.ok) s += `<text x="${tx}" y="${ty + 38}"><tspan class="num">${fS(b.c.med)}</tspan> · <tspan class="num">n=${b.c.n}</tspan></text>`;
+    }
+    s += '</g>';
+    /* marcas */
+    const mine = V.obs.filter((o) => o.si === si && S.vis[o.mi]).sort((a, b2) => a.d - b2.d || a.mi - b2.mi);
+    bandKeys.push(mine.map((o) => o.k));
+    let cur = mine.find((o) => o.k === S.key) || mine[mine.length - 1];
+    mine.forEach((o) => {
+      const x = X(o.d.getTime()), y = Y(o.ms);
+      const lab = `${M[o.mi]}, ${stg.name}, ${fDT(o.d)}, ${fS(o.ms)}, ${ST_TXT[o.st].toLowerCase()}, ejecución ${o.id}`;
+      const hit = narrow ? 44 : 24;
+      s += `<g class="mk" data-k="${o.k}" data-m="${o.mi}" data-st="${o.st}" data-f="${o.k}" tabindex="${cur && cur.k === o.k ? 0 : -1}" role="button" aria-pressed="${o.k === S.key}" aria-label="${esc(lab)}">` +
+        `<rect class="hit" x="${x - hit / 2}" y="${y - hit / 2}" width="${hit}" height="${hit}"/>` +
+        `<rect class="cur" x="${x - 8.5}" y="${y - 8.5}" width="17" height="17" rx="3"/><rect class="ring" x="${x - 10}" y="${y - 10}" width="20" height="20" rx="3"/>` +
+        markGlyph(o, x, y) + '</g>';
+    });
+    /* ticks de mediana */
+    M.forEach((_, mi) => {
+      const c = V.st[si][mi];
+      if (!S.vis[mi] || !c.enough) return;
+      s += `<line class="tk" data-m="${mi}" x1="${x1 + 4}" x2="${x1 + 4 + (narrow ? 14 : 24)}" y1="${Y(c.med)}" y2="${Y(c.med)}" stroke="currentColor" stroke-width="2.5"><title>Mediana de ${esc(M[mi])} en ${esc(stg.name)}: ${fS(c.med)}, n=${c.n}</title></line>` +
+        (mi === S.mi ? `<line class="tkb" x1="${x1 + 4}" x2="${x1 + 4 + (narrow ? 14 : 24)}" y1="${Y(c.med) + 5}" y2="${Y(c.med) + 5}"/>` : '');
+    });
+  });
+  /* eje de tiempo compartido */
+  const ay = H - AX;
+  s += `<line class="ax" x1="${GL}" x2="${x1 + 14}" y1="${ay}" y2="${ay}"/>`;
+  const days = (t1 - t0) / 864e5, avail = (x1 - x0) / (narrow ? 62 : 84);
+  const step = [1, 2, 5, 7, 14, 30].find((d) => days / d <= avail) || 30;
+  for (let t = t1, i = 0; t >= t0 && i < 40; t -= step * 864e5, i++) {
+    const xx = X(t), d = new Date(t);
+    s += `<line class="ax" x1="${xx}" x2="${xx}" y1="${ay}" y2="${ay + 4}"/><text class="num tick" x="${xx}" y="${ay + 19}" text-anchor="${xx > W - 30 ? 'end' : 'middle'}">${fD(d)}</text>`;
+  }
+  s += '</svg>';
+  box.innerHTML = s;
+  V.bandKeys = bandKeys;
+}
+function drawLegend() {
+  const sv = (inner, w = 14) => `<svg width="${w}" height="14" viewBox="0 0 ${w} 14" aria-hidden="true">${inner}</svg>`;
+  $('#legend').innerHTML =
+    `<span class="er">${sv('<path d="M2.5 2.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="2" fill="none"/>')}<span style="color:var(--text2)">Error</span></span>` +
+    `<span class="cx">${sv('<rect x="2.5" y="2.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6"/>')}Cancelado</span>` +
+    `<span class="cx" title="Mediana del modelo, con n ≥ 3">${sv('<line x1="1" x2="13" y1="7" y2="7" stroke="currentColor" stroke-width="2.5"/>')}Mediana</span>`;
+}
+
+const stat = (st) => st === 'C' ? `<span class="stt ok"><span aria-hidden="true">✓</span><span style="color:var(--text)">${ST_TXT.C}</span></span>` : st === 'F' ? `<span class="stt er"><span aria-hidden="true">✕</span><span>${ST_TXT.F}</span></span>` : `<span class="stt cx"><span aria-hidden="true">□</span><span>${ST_TXT.X}</span></span>`;
+
+/* ---------- instrumentos ---------- */
+function drawIns() {
+  const si = S.si, stg = V.pl.stages[si], ok = S.demo === 'normal';
+  const rows = M.map((m, mi) => {
+    const c = V.st[si][mi], dash = !ok || !V.obs.length;
+    const med = dash ? '—' : c.enough ? fS(c.med) : '—';
+    return `<tr class="row ${mi === S.mi ? 'sel' : ''} ${S.vis[mi] ? '' : 'off'}">
+      <td><label class="vis" title="Mostrar u ocultar ${esc(m)}"><input type="checkbox" data-vis="${mi}" data-f="v${mi}" ${S.vis[mi] ? 'checked' : ''} aria-label="Mostrar ${esc(m)} en la carta"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="color:${MC[mi]}">${shape(mi, 6, 6, 4.2)}</svg></label></td>
+      <td class="nm"><button type="button" class="mname" data-m="${mi}" data-sel="${mi}" data-f="s${mi}" aria-pressed="${mi === S.mi}">${esc(m)}</button></td>
+      <td class="r">${dash ? num('—') : num(c.n)}</td><td class="r">${num(med)}</td><td class="r">${dash || c.rate == null ? num('—') : num(pct(c.rate))}</td></tr>`;
+  }).join('');
+  $('#insbody').innerHTML = `<table class="inst"><thead><tr><th scope="col"><span class="vh">Mostrar</span></th><th scope="col"><span class="vh">Modelo</span></th><th scope="col" class="r" title="n = pasos completados en la etapa. Un modelo oculto sigue contando para «Mejor»">n</th><th scope="col" class="r">Mediana</th><th scope="col" class="r">% comp.</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ---------- lectura ---------- */
+function drawLec() {
+  const si = S.si, mi = S.mi, stg = V.pl.stages[si], c = V.st[si][mi];
+  const el = $('#lecbody');
+  if (!dataOk()) {
+    $('#lecsub').textContent = '';
+    el.innerHTML = `<p class="note">${S.demo === 'cargando' ? 'Cargando…' : S.demo === 'error' ? 'Sin datos: la consulta falló.' : 'Sin observaciones en este período.'}</p>`;
+    return;
+  }
+  $('#lecsub').textContent = '';
+  const b = bestText(si), cur = V.obs.find((o) => o.k === S.key);
+  const none = c.att === 0;
+  const v = (x) => (none || !c.enough ? num('—') : x);
+  const el_ = c.elig ? '<span class="ok" aria-hidden="true">✓</span><span class="vh">Sí</span>' : none ? '—' : c.enough ? `<span class="er" aria-hidden="true">✕</span><span class="vh">No</span> ${num(pct(c.rate))}` : `<span class="er" aria-hidden="true">✕</span> ${num('n<3')}<span class="vh">No</span>`;
+  let h = `<div class="ctx" style="min-height:32px;color:var(--text);font-size:14px;font-weight:600">${glyphSel(mi)}<span style="color:${MC[mi]};text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px">${esc(stg.name)} · ${esc(M[mi])}</span></div>
+  <dl>
+    <div class="d"><dt>Mediana</dt><dd>${v(num(fS(c.med || 0)))}</dd></div>
+    <div class="d"><dt>p25–p75</dt><dd>${v(num(fN(c.p25 || 0) + '–' + fS(c.p75 || 0)))}</dd></div>
+    <div class="d"><dt title="Completados de intentos">n</dt><dd>${num(c.n + '/' + c.att)}</dd></div>
+    <div class="d"><dt title="Porcentaje de pasos completados">% comp.</dt><dd>${none ? num('—') : num(pct(c.rate))}</dd></div>
+    <div class="d"><dt title="Cumple n ≥ 3 y ≥ 80 % completadas, así que compite por «Mejor»">Elegible</dt><dd>${el_}</dd></div>
+  </dl>`;
+  if (none) h += `<p class="note">Sin observaciones.</p>`;
+  h += `<div class="sechead"><span>Mejor por etapa</span></div><ul class="stages">` +
+    V.pl.stages.map((s, i) => {
+      const bt = bestText(i);
+      return `<li><button type="button" data-stage="${i}" data-f="st${i}" aria-current="${i === si}"><span><span class="nm">${i + 1}. ${esc(s.name)}</span>${bt.ok ? `<span style="color:${MC[bt.mi]}">${esc(bt.name)}</span>` : `<span class="sec">${esc(bt.text)}</span>`}</span><span class="num sec" style="text-align:right">${bt.ok ? fS(bt.c.med) + '<br>n=' + bt.c.n : '—'}</span></button></li>`;
+    }).join('') + `</ul>`;
+  h += `<p class="rule"><b style="color:var(--text);font-weight:600">Mejor</b> = menor mediana · n ≥ 3 · ≥ 80 % comp.</p>`;
+  if (cur) {
+    const cc = V.st[cur.si][cur.mi];
+    h += `<div class="sechead"><span>Observación</span></div>
+     <dl><div class="d"><dt>Ejecución</dt><dd><a href="/historial/${cur.id}" data-run="${cur.id}">${num('#' + cur.id)}</a></dd></div>
+     <div class="d"><dt>${esc(M[cur.mi])} · ${esc(V.pl.stages[cur.si].name)}</dt><dd>${num(fS(cur.ms))} · ${stat(cur.st)}</dd></div>
+     <div class="d"><dt>Fecha</dt><dd>${num(fDT(cur.d))}</dd></div>
+     <div class="d"><dt>Mín–máx</dt><dd>${cc.enough ? num(fN(cc.min) + '–' + fS(cc.max)) : num('—')}</dd></div>
+     <div class="d"><dt>Última</dt><dd>${cc.last ? num(fDT(cc.last.d)) : num('—')}</dd></div></dl>`;
+  }
+  el.innerHTML = h;
+}
+
+/* ---------- bitácora y estado ---------- */
+function drawBit() {
+  const t = $('#bittab');
+  const cols = '<th scope="col">Fecha</th><th scope="col">Ejecución</th><th scope="col">Etapa</th><th scope="col">Modelo</th><th scope="col" class="r">Duración</th><th scope="col">Estado</th>';
+  const cap = '<caption class="vh">Últimas observaciones, de la más reciente a la más antigua. Equivalente en texto de la carta; cada fila abre su ejecución en el historial.</caption>';
+  let body;
+  if (S.demo === 'cargando') body = Array.from({ length: 7 }, () => `<tr><td colspan="6"><div style="height:8px;width:${40 + Math.floor(Math.random() * 0)}%;background:var(--line);border-radius:2px"></div></td></tr>`).join('');
+  else if (S.demo === 'error') body = `<tr><td colspan="6" class="sec">No se pudo cargar la bitácora. Reintentá desde la carta.</td></tr>`;
+  else if (!V.obs.length) body = `<tr><td colspan="6" class="sec">Sin observaciones en ${PER_TXT[S.period]}.</td></tr>`;
+  else {
+    const list = V.obs.filter((o) => S.vis[o.mi]).sort((a, b) => b.d - a.d || b.id - a.id || b.si - a.si);
+    body = list.slice(0, 7).map((o) => {
+      const lab = `Ejecución ${o.id}, ${V.pl.stages[o.si].name}, ${M[o.mi]}, ${fS(o.ms)}, ${ST_TXT[o.st].toLowerCase()}`;
+      return `<tr><td>${num(fDT(o.d))}</td><td><a href="/historial/${o.id}" data-run="${o.id}" aria-label="${esc(lab)}">${num('#' + o.id)}</a></td>
+        <td>${esc(V.pl.stages[o.si].name)}</td><td>${glyphSel(o.mi)}${esc(M[o.mi])}</td><td class="r">${num(fS(o.ms))}</td>
+        <td>${stat(o.st)}</td></tr>`;
+    }).join('');
+    if (!list.length) body = `<tr><td colspan="6" class="sec">Todos los modelos están ocultos. Activá uno en Instrumentos.</td></tr>`;
+  }
+  const shown = V.obs.filter((o) => S.vis[o.mi]).length;
+  $('#bitsub').innerHTML = dataOk() ? `${num(Math.min(7, shown))} de ${num(shown)}` : '';
+  t.innerHTML = cap + `<thead><tr>${cols}</tr></thead><tbody>${body}</tbody>`;
+}
+function drawStatus() {
+  const r = V.runs;
+  let t;
+  if (S.demo === 'cargando') t = 'Cargando…';
+  else if (S.demo === 'error') t = 'Sin datos';
+  else if (!r.length) t = '0 ejec.';
+  else t = `${fD(new Date(r[0].t))} – ${fD(new Date(r[r.length - 1].t))} · ${r.length} ejec.`;
+  $('#stline').textContent = t; $('#stline').title = t;
+  $('#nobs').textContent = dataOk() ? String(V.obs.length) : '—';
+  $('#nobs').parentElement.setAttribute('aria-label', dataOk() ? V.obs.length + ' observaciones' : 'Observaciones no disponibles');
+}
+
+/* ---------- orquestación ---------- */
+const live = $('#live'); const say = (m) => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); };
+function keepFocus(fn) {
+  const a = document.activeElement, f = a && a.dataset ? a.dataset.f : null;
+  fn();
+  if (f) { const n = document.querySelector(`[data-f="${f}"]`); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
+}
+function renderAll(announce) {
+  V = compute();
+  keepFocus(() => { drawChart(); drawLegend(); drawIns(); drawLec(); drawBit(); drawStatus(); });
+  if (announce) say(S.demo === 'cargando' ? 'Cargando observaciones.' : S.demo === 'error' ? 'Error: no se pudieron cargar las observaciones.' :
+    V.obs.length ? `${V.pl.name}, ${PER_TXT[S.period]}: ${V.obs.length} observaciones de ${V.runs.length} ejecuciones.` : `${V.pl.name}: sin ejecuciones en ${PER_TXT[S.period]}.`);
+}
+function selectKey(k) {
+  const o = V.obs.find((x) => x.k === k);
+  if (!o || S.key === k) return;
+  S.key = k; S.si = o.si; S.mi = o.mi;
+  const svg = document.querySelector('svg.chart');
+  if (svg) {
+    svg.dataset.sel = S.mi;
+    svg.querySelectorAll('.mk').forEach((m) => m.setAttribute('aria-pressed', m.dataset.k === k));
+    svg.querySelectorAll('.sbar').forEach((b) => b.remove());
+    const bg = svg.querySelector(`.band-g[data-si="${S.si}"]`);
+    if (bg) { const H = svg.height.baseVal.value; bg.insertAdjacentHTML('afterbegin', `<rect class="sbar" x="0" y="${S.si * (H - 28) / 3 + 1}" width="2" height="${(H - 28) / 3 - 1}"/>`); }
+  }
+  drawIns(); drawLec();
+}
+function selectStageModel(si, mi) {
+  if (si != null) S.si = si; if (mi != null) S.mi = mi;
+  if (S.key) { const o = V.obs.find((x) => x.k === S.key); if (o && (o.si !== S.si || o.mi !== S.mi)) S.key = null; }
+  keepFocus(() => { drawChart(); drawIns(); drawLec(); });
+}
+
+/* eventos */
+$('#pipe').innerHTML = P.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+$('#pipe').addEventListener('change', (e) => { S.p = Number(e.target.value); S.si = 0; S.key = null; if (S.demo === 'vacío') S.demo = 'normal'; $('#demo').value = S.demo; renderAll(true); });
+$('#per').addEventListener('change', (e) => { S.period = e.target.value; S.key = null; if (S.demo === 'vacío') S.demo = 'normal'; $('#demo').value = S.demo; renderAll(true); });
+$('#demo').addEventListener('change', (e) => {
+  S.demo = e.target.value;
+  if (S.demo === 'vacío') { S.p = 2; S.period = '7'; $('#pipe').value = '2'; $('#per').value = '7'; S.si = 0; S.key = null; }
+  renderAll(true);
+});
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-run]');
+  if (a) { e.preventDefault(); say(`Abriría el historial de la ejecución ${a.dataset.run} (demostración).`); return; }
+  const b = e.target.closest('button');
+  if (b) {
+    if (b.dataset.act === 'retry') { S.demo = 'normal'; $('#demo').value = 'normal'; renderAll(true); $('#carta').focus({ preventScroll: true }); return; }
+    if (b.dataset.act === 'p30') { S.period = '30'; S.demo = 'normal'; $('#per').value = '30'; $('#demo').value = 'normal'; renderAll(true); $('#carta').focus({ preventScroll: true }); return; }
+    if (b.dataset.sel != null) { selectStageModel(null, Number(b.dataset.sel)); return; }
+    if (b.dataset.stage != null) { selectStageModel(Number(b.dataset.stage), null); return; }
+  }
+  const mk = e.target.closest('.mk'); if (mk) { selectKey(mk.dataset.k); return; }
+  const bl = e.target.closest('.bl'); if (bl) selectStageModel(Number(bl.dataset.si), null);
+});
+document.addEventListener('change', (e) => {
+  if (e.target.dataset && e.target.dataset.vis != null) {
+    S.vis[Number(e.target.dataset.vis)] = e.target.checked;
+    if (S.key && !S.vis[V.obs.find((o) => o.k === S.key).mi]) S.key = null;
+    keepFocus(() => { drawChart(); drawIns(); drawBit(); drawStatus(); });
+    say(`${M[Number(e.target.dataset.vis)]} ${e.target.checked ? 'visible' : 'oculto'} en la carta.`);
+  }
+});
+document.addEventListener('focusin', (e) => {
+  const mk = e.target.closest && e.target.closest('.mk');
+  if (!mk) return;
+  const band = mk.closest('.band-g');
+  band.querySelectorAll('.mk').forEach((m) => m.setAttribute('tabindex', m === mk ? '0' : '-1'));
+  selectKey(mk.dataset.k);
+});
+$('#plot').addEventListener('keydown', (e) => {
+  const mk = e.target.closest && e.target.closest('.mk');
+  if (!mk) return;
+  const si = Number(mk.closest('.band-g').dataset.si), keys = V.bandKeys[si], i = keys.indexOf(mk.dataset.k);
+  let t = null;
+  if (e.key === 'ArrowRight') t = keys[Math.min(keys.length - 1, i + 1)];
+  else if (e.key === 'ArrowLeft') t = keys[Math.max(0, i - 1)];
+  else if (e.key === 'Home') t = keys[0];
+  else if (e.key === 'End') t = keys[keys.length - 1];
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const ox = V.obs.find((o) => o.k === mk.dataset.k).d.getTime(), dir = e.key === 'ArrowDown' ? 1 : -1;
+    for (let s2 = si + dir; s2 >= 0 && s2 < V.bandKeys.length && !t; s2 += dir) {
+      let best = null;
+      V.bandKeys[s2].forEach((k) => { const d = Math.abs(V.obs.find((o) => o.k === k).d.getTime() - ox); if (best == null || d < best[0]) best = [d, k]; });
+      if (best) t = best[1];
+    }
+  } else return;
+  e.preventDefault();
+  if (t) { const n = document.querySelector(`.mk[data-k="${t}"]`); if (n) n.focus(); }
+});
+let rz; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const b = $('#plot'); if (V && dataOk() && (Math.abs(b.clientWidth - (b._w || 0)) > 1 || Math.abs(b.clientHeight - (b._h || 0)) > 1)) keepFocus(drawChart); }); }).observe($('#plot'));
+
+renderAll(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench · Orkestra</title>
+<style>
+:root{
+  --base:#0D0D11; --panel:#16171D; --line:#252525;
+  --text:#E5E7EB; --text2:#9CA3AF; --accent:#e5a93c; --ctl:#6B7280;
+  --green:#78BE87; --red:#E5776E; --blue:#6EA8E6; --violet:#A98BDB; --teal:#55BFC2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--base);color:var(--text);font:400 13px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sec{color:var(--text2)}
+h1,h2,h3{margin:0;font-size:14px;font-weight:600;line-height:1.3}
+.label{font-size:12px;color:var(--text2)}
+a{color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-60px;z-index:10;background:var(--panel);border:1px solid var(--ctl);border-radius:3px;padding:6px 10px;color:var(--text)}
+.skip:focus{top:6px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+select,.btn{font:400 13px/1 var(--sans);color:var(--text);background:var(--base);border:1px solid var(--ctl);border-radius:3px;height:28px;padding:0 8px}
+select{padding-right:4px}
+.btn{cursor:pointer;background:transparent;display:inline-flex;align-items:center;gap:6px}
+.btn:hover,select:hover{background:var(--line)}
+.btn:disabled{cursor:not-allowed;color:var(--text2);background:transparent}
+select option{background:var(--panel);color:var(--text)}
+.status{display:flex;align-items:center;gap:16px;min-height:24px;padding:0 12px;border-top:1px solid var(--line);font-size:12px;color:var(--text2);background:var(--panel)}
+.status .sp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.status select{height:22px;font-size:12px;padding:0 2px}
+.status .rl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+/* nav compartida */
+header.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:40px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+.nav .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.nav .brand svg{flex:none}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.nav li{display:flex}
+.nav li a{display:flex;align-items:center;height:39px;padding:0 10px;color:var(--text2);text-decoration:none;border-bottom:2px solid transparent}
+.nav li a:hover{color:var(--text);background:var(--line)}
+.nav li a[aria-current="page"]{color:var(--text);border-bottom-color:var(--accent)}
+.nav li a:focus-visible{outline-offset:-2px}
+.nav .theme{margin-left:auto;height:28px;padding:0 10px;font:400 13px/1 var(--sans);color:var(--text);background:transparent;border:1px solid var(--ctl);border-radius:3px;cursor:pointer}
+.nav .theme:hover{background:var(--line)}
+@media (max-width:759px){
+  header.nav{min-height:45px;gap:0 8px}
+  .nav ul{gap:0}
+  .nav li a{height:44px;padding:0 8px}
+  .nav .theme{height:44px}
+}
+@media (max-width:479px){
+  .nav .brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+
+/* estructura */
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;min-height:700px}
+main.work{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
+form.spec{background:var(--panel);border-right:1px solid var(--line);overflow:auto;min-height:0;display:flex;flex-direction:column}
+.spec .body{display:flex;flex-direction:column;gap:12px;padding:12px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label,.fld .cap{font-size:12px;color:var(--text2)}
+.fld select{width:100%;height:28px}
+.seg{display:flex;border:1px solid var(--ctl);border-radius:3px;overflow:hidden}
+.seg button{flex:1;height:28px;background:transparent;border:0;color:var(--text2);font:400 13px/1 var(--sans);cursor:pointer}
+.seg button+button{border-left:1px solid var(--ctl)}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--line);color:var(--text);font-weight:600}
+.seg button:focus-visible{outline-offset:-2px}
+.seg button:disabled{cursor:not-allowed}
+textarea{width:100%;min-height:330px;resize:vertical;background:var(--base);color:var(--text);border:1px solid var(--ctl);border-radius:3px;padding:8px;font:400 13px/1.55 var(--mono)}
+textarea::placeholder{color:var(--text2)}
+textarea:read-only{color:var(--text2)}
+.hint{margin:0;font-size:12px;color:var(--text2)}
+kbd{margin:0 2px;font:12px var(--mono);border:1px solid var(--ctl);border-radius:3px;padding:0 4px;color:var(--text2)}
+.presets{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.presets li{border-bottom:1px solid var(--line)}
+.presets button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:28px;padding:0 4px;color:var(--text2)}
+.presets button:hover{background:var(--line);color:var(--text)}
+.presets button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.presets button[aria-current="true"]{color:var(--text);border-left:2px solid var(--accent);padding-left:2px}
+.presets button:disabled{cursor:not-allowed;background:transparent;color:var(--text2)}
+.actions{display:flex;flex-direction:column;gap:8px}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border:1px solid var(--accent);border-radius:3px;background:var(--accent);color:var(--base);font:600 13px/1 var(--sans);cursor:pointer}
+.primary:hover{background:var(--text);border-color:var(--text)}
+.primary:focus-visible{outline-offset:3px}
+.primary .kb{font-weight:400}
+.cancel{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border:1px solid var(--ctl);border-radius:3px;background:transparent;color:var(--text);font:600 13px/1 var(--sans);cursor:pointer}
+.cancel:hover{background:var(--line)}
+.prog{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+progress{appearance:none;-webkit-appearance:none;flex:1;height:4px;border:0;border-radius:2px;background:var(--line);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--accent)}
+progress::-moz-progress-bar{background:var(--accent)}
+
+/* derecha */
+.right{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--base)}
+.saved{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 0 0 12px;border-bottom:1px solid var(--line);font-size:12px;margin:0}
+.saved svg{flex:none;color:var(--green)}
+.saved .x{all:unset;margin-left:auto;box-sizing:border-box;cursor:pointer;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;color:var(--text2)}
+.saved .x:hover{background:var(--line);color:var(--text)}
+.saved .x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wfrow{display:grid;grid-template-columns:176px minmax(0,1fr) 172px;column-gap:12px;padding:0 12px;align-items:stretch}
+.wfaxis{height:30px;border-bottom:1px solid var(--ctl)}
+.axis{position:relative;font:12px var(--mono);color:var(--text2)}
+.axis .t{white-space:nowrap;position:absolute;bottom:4px;transform:translateX(-50%)}
+.axis .t.first{transform:none}
+.axis .t.last{transform:translateX(-100%)}
+.axis .nowl{position:absolute;top:2px;transform:translateX(-50%);font:600 12px var(--sans);color:var(--accent);white-space:nowrap}
+.axis .nowl::after{content:"";position:absolute;left:50%;top:15px;height:12px;border-left:2px solid var(--accent);margin-left:-1px}
+.wf-rows{list-style:none;margin:0;padding:0}
+.wf-rows li{border-bottom:1px solid var(--line)}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:176px minmax(0,1fr) 172px;column-gap:12px;align-items:stretch;width:100%;min-height:40px;padding:0 12px}
+.row:hover{background:var(--panel)}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.row[aria-current="step"]{background:var(--panel);border-left:2px solid var(--accent);padding-left:10px}
+.row .nm{display:flex;align-items:center;gap:8px;font-weight:600}
+.row .nm .i{font:12px var(--mono);color:var(--text2);width:12px;font-weight:400}
+.trk{position:relative;min-height:40px}
+.gl{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.bar{position:absolute;top:15px;height:10px;border-radius:2px}
+.bar.done{background:var(--green)}
+.bar.err{background:var(--red)}
+.bar.run{background:var(--accent)}
+.bar.ghost{top:10px;height:20px;border:1px dashed var(--text2);background:transparent;border-radius:2px}
+.nowline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent)}
+.val{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.25;font-size:13px}
+.val .l1{display:inline-flex;align-items:center;gap:6px}
+.ok{color:var(--green)} .er{color:var(--red)} .ru{color:var(--accent)}
+.val small{font-size:12px;color:var(--text2)}
+.val svg{flex:none}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:28px;padding:2px 12px;font-size:12px;color:var(--text2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:8px;border-radius:2px}
+.medtip{display:none;position:absolute;right:0;top:1px;padding:0 4px;font-size:12px;line-height:16px;color:var(--text);background:var(--panel);border:1px solid var(--ctl);border-radius:3px;white-space:nowrap}
+.row:hover .medtip,.row:focus-visible .medtip{display:block}
+section.lat{border-bottom:1px solid var(--line);flex:none}
+section.out{display:flex;flex-direction:column;flex:1;min-height:220px}
+section.out[hidden]{display:none}
+.oh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:36px;padding:2px 12px;border-bottom:1px solid var(--line)}
+.oh .badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--ctl);border-radius:3px;font:12px var(--mono)}
+.oh .tag{font:12px var(--mono);color:var(--text2)}
+.oh .meta{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text2)}
+.st{display:inline-flex;align-items:center;gap:6px}
+.st svg{flex:none}
+pre.code,.txt{flex:1;margin:0;min-height:0;overflow:auto;padding:10px 12px;background:var(--base);font:12px/1.6 var(--mono);color:var(--text);tab-size:4}
+.txt{font:13px/1.55 var(--sans);white-space:pre-wrap}
+.cur{display:inline-block;width:7px;height:13px;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.errmsg{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+.errmsg svg{flex:none;margin-top:4px}
+.idle{margin:0;padding:16px 12px;max-width:560px;color:var(--text2)}
+.idle b{color:var(--text);font-weight:600}
+.idle[hidden]{display:none}
+.waiting{margin:0;padding:12px;color:var(--text2)}
+
+@media (max-width:1099px){
+  .app{height:auto;display:block}
+  main.work{display:block}
+  form.spec{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .right{overflow:visible}
+  section.out{min-height:0}
+  pre.code,.txt{max-height:420px}
+  textarea{min-height:120px}
+}
+@media (max-width:759px){
+  select,.btn,.seg button,.primary,.cancel,.fld select{height:44px}
+  .presets button{min-height:44px}
+  .saved .x{width:44px;height:44px}
+  .wfrow{grid-template-columns:minmax(0,1fr)}
+  .wfrow>.sp{display:none}
+  .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm val" "trk trk";padding:0 12px}
+  .row[aria-current="step"]{padding-left:10px}
+  .row .nm{grid-area:nm;min-height:34px}
+  .row .val{grid-area:val;min-height:34px;flex-direction:row;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+  .row .trk{grid-area:trk;min-height:36px}
+  .row .trk .bar{top:13px}
+  .row .trk .bar.ghost{top:8px}
+  .status{flex-wrap:wrap;padding:6px 12px;gap:4px 12px}
+  .status .sp{margin-left:0}
+  .status select{height:44px;font-size:13px}
+  .status .rl{white-space:normal}
+  .oh .meta{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#spec">Saltar a la especificación</a>
+<a class="skip" style="left:220px" href="#latencia">Saltar a la latencia por etapa</a>
+<div class="app">
+<header class="nav">
+  <span class="brand"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="2" fill="#e5a93c"/><rect x="1" y="7" width="9" height="2" fill="#E5E7EB"/><rect x="1" y="12" width="12" height="2" fill="#E5E7EB"/></svg><span class="brand-name">Orkestra</span></span>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="02-workbench.html" aria-current="page">Workbench</a></li>
+      <li><a href="03-historial.html">Historial</a></li>
+      <li><a href="01-carta-de-observacion.html">Observatorio</a></li>
+    </ul>
+  </nav>
+  <button type="button" class="theme" aria-label="Cambiar a tema claro">Claro</button>
+</header>
+  <main class="work">
+    <h1 class="vh">Workbench: escribir la especificación y ejecutar el pipeline</h1>
+    <form class="spec" id="spec" tabindex="-1" aria-labelledby="h-spec" onsubmit="return false">
+      <div class="ph"><h2 id="h-spec">Especificación</h2></div>
+      <div class="body">
+        <div class="fld"><span class="vh" id="cap-mode">Modo de ejecución</span>
+          <div class="seg" role="group" aria-labelledby="cap-mode">
+            <button type="button" id="m-pipe" aria-pressed="true">Pipeline</button>
+            <button type="button" id="m-agent" aria-pressed="false">Agente</button>
+          </div></div>
+        <div class="fld"><label for="model" class="vh">Modelo</label>
+          <select id="model"><option>qwen3:8b</option><option selected>llama3.2:3b</option><option>mistral:7b</option></select></div>
+        <div class="fld"><label for="target" id="target-l" class="vh">Pipeline</label>
+          <select id="target"></select></div>
+        <div class="fld"><label for="prompt" id="prompt-l" class="vh">Especificación para el pipeline</label>
+          <textarea id="prompt" name="prompt" rows="9" placeholder="Describí la clase, función o requerimiento a generar..."></textarea></div>
+        <div id="presets-box">
+          <h3 class="label" id="presets-h" style="font-weight:400;margin:0 0 4px">Ejemplos</h3>
+          <ul class="presets" aria-labelledby="presets-h" id="presets"></ul>
+        </div>
+        <div class="actions" id="actions"></div>
+      </div>
+    </form>
+
+    <div class="right">
+      <div id="savedbox"></div>
+      <section class="lat" id="latencia" tabindex="-1" aria-labelledby="h-lat">
+        <div class="ph"><h2 id="h-lat">Latencia por etapa</h2></div>
+        <div class="wfrow wfaxis"><span class="sp"></span><div class="axis" id="axis" aria-hidden="true"></div><span class="sp"></span></div>
+        <ol class="wf-rows" id="rows" aria-label="Etapas del pipeline"></ol>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="out" id="out" aria-labelledby="h-out" hidden>
+        <div class="oh" id="ohead"></div>
+        <div id="errbox"></div>
+        <div id="obody" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+      </section>
+      <p class="idle" id="idle" hidden>Sin salida todavía</p>
+    </div>
+  </main>
+
+  <footer class="status">
+    <span class="rl vh" id="stline"></span>
+    <label class="sp"><span>Estado de demostración</span>
+      <select id="demo"><option value="reposo">reposo</option><option value="ejecutando" selected>ejecutando</option><option value="completada">completada</option><option value="error">error</option></select></label>
+  </footer>
+</div>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fS = (x) => x.toFixed(1) + ' s';
+const num = (x) => `<span class="num">${x}</span>`;
+const DOM = 40;                                   /* eje compartido: 0–40 s */
+const TICKS = [0, 10, 20, 30, 40];
+const STAGES = ['Código', 'Tests', 'Review'], AGENT = ['code-generator', 'test-generator', 'code-reviewer'];
+const MED = [13.6, 11.5, 8.1], MEDN = 14;           /* mediana de corridas anteriores de llama3.2:3b en Desarrollo (dataset de 01) */
+const P = (s, d) => ({ st: 'C', s, d });
+const RUNS = {
+  reposo:     { now: null, sel: null, steps: [{ st: 'P' }, { st: 'P' }, { st: 'P' }] },
+  ejecutando: { now: 27.4, sel: 1, steps: [P(0, 15.0), { st: 'R', s: 15.0, d: 12.4 }, { st: 'P' }] },
+  completada: { now: null, sel: 2, steps: [P(0, 15.0), P(15.0, 12.9), P(27.9, 8.7)] },
+  error:      { now: null, sel: 1, steps: [P(0, 15.0), { st: 'F', s: 15.0, d: 5.2 }, { st: 'P' }] },
+};
+const PRESETS = [
+  ['Clase Money inmutable', 'Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.'],
+  ['Validador de CUIT', 'Implementa una clase Java CuitValidator que valide formato y dígito verificador de un CUIT argentino.'],
+  ['RateLimiter en memoria', 'Implementa un RateLimiter thread-safe en Java usando ventana fija por clave con límite configurable por minuto.'],
+];
+const CODE = [
+  `package com.acme.money;
+
+import java.math.BigDecimal;
+import java.util.Currency;
+import java.util.Objects;
+
+/** Importe inmutable: la suma y la resta exigen la misma moneda. */
+public record Money(BigDecimal amount, Currency currency) {
+
+    public Money {
+        Objects.requireNonNull(amount, "amount");
+        Objects.requireNonNull(currency, "currency");
+    }
+
+    public Money plus(Money other) {
+        requireSameCurrency(other);
+        return new Money(amount.add(other.amount), currency);
+    }
+
+    public Money minus(Money other) {
+        requireSameCurrency(other);
+        return new Money(amount.subtract(other.amount), currency);
+    }
+
+    private void requireSameCurrency(Money other) {
+        if (!currency.equals(other.currency)) {
+            throw new IllegalArgumentException(
+                "Monedas distintas: " + currency + " y " + other.currency);
+        }
+    }
+}`,
+  `package com.acme.money;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.math.BigDecimal;
+import java.util.Currency;
+import org.junit.jupiter.api.Test;
+
+class MoneyTest {
+
+    private static final Currency ARS = Currency.getInstance("ARS");
+    private static final Currency USD = Currency.getInstance("USD");
+
+    @Test
+    void sumaImportesDeLaMismaMoneda() {
+        Money total = new Money(new BigDecimal("10.50"), ARS)
+            .plus(new Money(new BigDecimal("4.50"), ARS));
+        assertEquals(new BigDecimal("15.00"), total.amount());
+    }
+
+    @Test
+    void restaImportesDeLaMismaMoneda() {
+        Money resto = new Money(new BigDecimal("10.00"), ARS)
+            .minus(new Money(new BigDecimal("2.25"), ARS));
+        assertEquals(new BigDecimal("7.75"), resto.amount());
+    }
+
+    @Test
+    void rechazaSumarMonedasDistintas() {
+        Money pesos = new Money(BigDecimal.ONE, ARS);
+        Money dolares = new Money(BigDecimal.ONE, USD);
+        assertThrows(IllegalArgumentException.class, () -> pesos.plus(dolares));
+    }
+
+    @Test
+    void rechazaImporteNulo() {
+        assertThrows(NullPointerException.class, () -> new Money(null, ARS));
+    }
+
+    @Test
+    void conservaLaEscalaAlRestar() {
+        Money resto = new Money(new BigDecimal("1.00"), USD)
+            .minus(new Money(new BigDecimal("0.01"), USD));
+        assertEquals(2, resto.amount().scale());
+    }
+
+    @Test
+    void sonIgualesLosImportesConLaMismaMonedaYValor() {
+        Money a = new Money(new BigDecimal("3.00"), ARS);
+        Money b = new Money(new BigDecimal("3.00"), ARS);
+        assertEquals(a, b);
+    }
+
+    @Test
+    void restaHastaCeroSinPerderLaMoneda() {
+        Money cero = new Money(new BigDecimal("5.00"), ARS)
+            .minus(new Money(new BigDecimal("5.00"), ARS));
+        assertEquals(ARS, cero.currency());
+        assertEquals(0, cero.amount().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    void`,
+  `Revisión de Money.java y MoneyTest.java
+
+1. Correcto: el record es inmutable y valida los dos componentes en el constructor compacto.
+2. Sugerencia: plus y minus comparan monedas con equals; está bien, pero el mensaje de error podría incluir los importes para depurar más rápido.
+3. Falta: no hay prueba de resta que dé un importe negativo. Decidí si es válido en el dominio y fijalo con un test.
+4. Menor: usar compareTo en lugar de equals cuando se comparan BigDecimal en las aserciones de igualdad de valor.
+
+Resultado: aprobado con 2 observaciones menores.`,
+];
+const ERRTXT = 'Ollama no respondió (HTTP 503)';
+
+const S = { demo: 'ejecutando', mode: 'pipeline', preset: 0, sel: null, savedOpen: true };
+const live = $('#live'); const say = (m) => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); };
+const run = () => RUNS[S.demo];
+const running = () => S.demo === 'ejecutando';
+const ic = {
+  run: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  err: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  ok: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  stop: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="currentColor"/></svg>',
+  play: '<svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M6.3 4.3a.75.75 0 0 1 1.1-.65l9 5.7a.75.75 0 0 1 0 1.3l-9 5.7a.75.75 0 0 1-1.1-.65V4.3Z"/></svg>',
+};
+
+/* ---------- especificación ---------- */
+function drawTargets() {
+  const t = $('#target');
+  t.innerHTML = S.mode === 'pipeline'
+    ? '<option selected>Desarrollo (Código → Tests → Review)</option><option>Corrección de bugs (Diagnóstico → Corrección → Regresión)</option><option>Historias de usuario (Historias → Criterios → Gherkin)</option>'
+    : '<option selected>Generador de código</option><option>Generador de tests</option><option>Revisor de código</option>';
+  $('#target-l').textContent = S.mode === 'pipeline' ? 'Pipeline' : 'Agente';
+  $('#prompt-l').textContent = S.mode === 'pipeline' ? 'Especificación para el pipeline' : 'Entrada para el agente';
+  $('#m-pipe').setAttribute('aria-pressed', S.mode === 'pipeline');
+  $('#m-agent').setAttribute('aria-pressed', S.mode === 'agent');
+}
+function drawSpec() {
+  const r = running();
+  ['#model', '#target', '#m-pipe', '#m-agent'].forEach((s) => { $(s).disabled = r; });
+  const ta = $('#prompt');
+  ta.readOnly = r;
+  if (S.preset !== null) ta.value = PRESETS[S.preset][1];
+  const lk = r ? 'Bloqueado durante la corrida' : '';
+  ['#model', '#target', '#m-pipe', '#m-agent', '#prompt'].forEach((q) => { $(q).title = lk; });
+  $('#presets').innerHTML = PRESETS.map((p, i) => `<li><button type="button" data-p="${i}" ${S.preset === i ? 'aria-current="true"' : ''} ${r ? 'disabled title="Bloqueado durante la corrida"' : ''}>${esc(p[0])}</button></li>`).join('');
+  const done = run().steps.filter((s) => s.st === 'C').length;
+  $('#actions').innerHTML = r
+    ? `<button type="button" class="cancel" id="cancel">${ic.stop}<span>Cancelar</span></button>
+       <div class="prog"><label for="pg" class="vh">Progreso de ejecución</label><progress id="pg" value="${done}" max="3"></progress><span class="num">${done}/3<span class="vh"> etapas</span></span></div>`
+    : `<button type="submit" class="primary" id="exec" aria-keyshortcuts="Control+Enter Meta+Enter" aria-label="${S.mode === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente'}">${ic.play}<span>Ejecutar</span><span class="kb" aria-hidden="true">· Ctrl+Enter</span></button>`;
+}
+
+/* ---------- cascada ---------- */
+const pc = (v) => (v / DOM * 100).toFixed(3) + '%';
+function layout() {
+  const r = run(); let prevEnd = 0; const L = [];
+  r.steps.forEach((s, i) => {
+    const start = s.st === 'P' ? (r.now !== null ? Math.max(r.now, prevEnd) : prevEnd) : s.s;
+    L.push({ ...s, start, ghost: MED[i], i });
+    prevEnd = s.st === 'P' ? start + MED[i] : (s.st === 'R' ? r.now : s.s + s.d);
+  });
+  return L;
+}
+function drawWf() {
+  const r = run(), L = layout();
+  $('#axis').innerHTML = TICKS.map((t, i) => `<span class="t num ${i === 0 ? 'first' : i === TICKS.length - 1 ? 'last' : ''}" style="left:${pc(t)}">${t}${i === TICKS.length - 1 ? ' s' : ''}</span>`).join('') +
+    (r.now !== null ? `<span class="nowl" style="left:${pc(r.now)}">ahora</span>` : '');
+  const grid = TICKS.map((t) => `<span class="gl" style="left:${pc(t)}"></span>`).join('');
+  $('#rows').innerHTML = L.map((s, i) => {
+    const cur = S.sel === i;
+    let bar = '', val;
+    const barText = s.st === 'P' ? `Sin medir; mediana de corridas anteriores ${fS(MED[i])}.` : `De ${fS(s.s)} a ${fS(s.s + s.d)}; mediana de corridas anteriores ${fS(MED[i])}.`;
+    bar += `<span class="bar ghost" aria-hidden="true" style="left:${pc(s.start)};width:${pc(s.ghost)}"></span>`;
+    if (s.st !== 'P') bar += `<span class="bar ${s.st === 'R' ? 'run' : s.st === 'F' ? 'err' : 'done'}" aria-hidden="true" style="left:${pc(s.s)};width:${pc(s.d)}"></span>`;
+    if (r.now !== null) bar += `<span class="nowline" aria-hidden="true" style="left:${pc(r.now)}"></span>`;
+    const med = '';
+    if (s.st === 'R') val = `<span class="l1 ru">${ic.run}<span>En curso</span>${num(fS(s.d))}</span>${med}`;
+    else if (s.st === 'F') val = `<span class="l1 er">${ic.err}<span>Error</span>${num(fS(s.d))}</span>${med}`;
+    else if (s.st === 'C') val = `<span class="vh">Completada</span><span class="l1"><span class="ok">${ic.ok}</span>${num(fS(s.d))}</span>${med}`;
+    else val = `<span class="vh">Pendiente</span><span class="l1 sec" aria-hidden="true">–</span>${med}`;
+    return `<li><button type="button" class="row" data-row="${i}" title="Mediana de corridas anteriores: ${fS(MED[i])}" ${cur ? 'aria-current="step"' : ''}>
+      <span class="nm"><span class="i">${i + 1}</span><span>${STAGES[i]}</span></span>
+      <span class="trk">${grid}<span class="vh">${barText}</span>${bar}<span class="medtip num" aria-hidden="true">mediana ${fS(MED[i])}</span></span>
+      <span class="val">${val}</span></button></li>`;
+  }).join('');
+  $('#legend').innerHTML =
+    `<span><i class="sw" style="background:var(--green)"></i>Completada</span>` +
+    `<span><i class="sw" style="background:var(--accent)"></i>En curso</span>` +
+    `<span title="Mediana de las ${MEDN} corridas anteriores de ${esc($('#model').value)} en Desarrollo"><i class="sw" style="border:1px dashed var(--text2)"></i>Mediana n=${MEDN}</span>` +
+    `<span><i class="sw" style="height:12px;width:2px;background:var(--accent)"></i>ahora</span>`;
+}
+function drawSaved() {
+  $('#savedbox').innerHTML = S.demo === 'completada' && S.savedOpen
+    ? `<p class="saved">${ic.ok}<span>Guardada · <a href="03-historial.html">Ver en historial</a></span><button type="button" class="x" id="closesaved" aria-label="Cerrar aviso de ejecución guardada"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2.5 2.5 5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.5"/></svg></button></p>` : '';
+}
+
+/* ---------- salida ---------- */
+function drawOut() {
+  const r = run(), sel = S.sel, box = $('#out');
+  $('#idle').hidden = S.demo !== 'reposo';
+  if (S.demo === 'reposo' || sel === null) { box.hidden = true; return; }
+  box.hidden = false;
+  const s = r.steps[sel], status = s.st;
+  const text = CODE[sel];
+  const kindText = sel === 2;
+  const lines = status === 'P' ? 0 : text.split('\n').length;
+  const cur = status === 'R' ? '<span class="cur" aria-hidden="true"></span>' : '';
+  const stl = status === 'R' ? `<span class="st ru">${ic.run}En curso</span>` : status === 'F' ? `<span class="st er">${ic.err}Error</span>` : status === 'C' ? `<span class="st ok">${ic.ok}Completada</span>` : `<span class="st sec">Pendiente</span>`;
+  $('#ohead').innerHTML = `<span class="badge">${sel + 1}</span><h2 id="h-out" title="${AGENT[sel]}${lines ? ' · ' + lines + ' líneas' : ''}"><span class="vh">Salida · </span>${STAGES[sel]}</h2>
+    <span class="meta">${s.d ? num(fS(s.d)) : ''}${stl}${lines ? '<button type="button" class="btn" id="copy" aria-label="Copiar salida de ' + STAGES[sel] + '">Copiar</button>' : ''}</span>`;
+  $('#errbox').innerHTML = status === 'F' ? `<p class="errmsg er">${ic.err}<span>${esc(ERRTXT)}</span></p>` : '';
+  const a11y = `role="region" aria-labelledby="h-out" tabindex="0"`;
+  let body;
+  if (status === 'P') body = `<p class="waiting">Esperando la etapa anterior</p>`;
+  else if (kindText) body = `<div class="txt" ${a11y}>${esc(text)}</div>`;
+  else if (status === 'R') body = `<pre class="code" ${a11y}><code>${esc(text)}</code>${cur}</pre>`;
+  else body = `<pre class="code" ${a11y}><code>${esc(text)}</code></pre>`;
+  $('#obody').innerHTML = body;
+}
+function drawStatus() {
+  $('#stline').textContent = ({
+    reposo: 'Listo · sin corrida en curso · Pipeline Desarrollo · llama3.2:3b',
+    ejecutando: 'Ejecutando · etapa 2 de 3 · 27.4 s transcurridos · llama3.2:3b',
+    completada: 'Completada · 36.6 s en total · 3 de 3 etapas · llama3.2:3b',
+    error: 'Error en la etapa 2 (Tests) · 20.2 s · la etapa 3 no se ejecutó · llama3.2:3b',
+  })[S.demo];
+}
+function renderAll(announce) {
+  S.sel = run().sel;
+  drawSpec(); drawWf(); drawSaved(); drawOut(); drawStatus();
+  if (announce) say(({ reposo: 'Reposo: sin corrida. Se muestra la previsión con medianas.', ejecutando: 'Ejecutando: etapa 1 completada, etapa 2 en curso.', completada: 'Corrida completada en 36.6 segundos. Guardada.', error: 'Error en la etapa 2: Ollama no respondió.' })[S.demo]);
+}
+function setDemo(v, announce = true) { S.demo = v; $('#demo').value = v; if (v === 'completada') S.savedOpen = true; renderAll(announce); }
+
+/* ---------- eventos ---------- */
+$('#demo').addEventListener('change', (e) => setDemo(e.target.value));
+$('#model').addEventListener('change', () => drawWf());
+$('#m-pipe').addEventListener('click', () => { S.mode = 'pipeline'; drawTargets(); say('Modo pipeline.'); });
+$('#m-agent').addEventListener('click', () => { S.mode = 'agent'; drawTargets(); say('Modo agente.'); });
+function start() { if (running()) return; setDemo('ejecutando', false); say('Ejecutando el pipeline.'); $('#cancel').focus(); }
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-p]');
+  if (p) { S.preset = Number(p.dataset.p); $('#prompt').value = PRESETS[S.preset][1]; drawSpec(); document.querySelector(`[data-p="${S.preset}"]`).focus(); say(`Ejemplo cargado: ${PRESETS[S.preset][0]}.`); return; }
+  const row = e.target.closest('[data-row]');
+  if (row) { S.sel = Number(row.dataset.row); drawWf(); drawOut(); document.querySelector(`[data-row="${S.sel}"]`).focus(); return; }
+  if (e.target.closest('#cancel')) { setDemo('reposo', false); say('Ejecución cancelada.'); $('#exec').focus(); return; }
+  if (e.target.closest('#closesaved')) { S.savedOpen = false; drawSaved(); $('#latencia').focus(); return; }
+  if (e.target.closest('#copy')) { $('#copy').textContent = 'Copiado'; say('Salida copiada.'); return; }
+});
+$('#spec').addEventListener('submit', (e) => { e.preventDefault(); start(); });
+$('#prompt').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.code === 'Enter') { e.preventDefault(); start(); } });
+$('#prompt').addEventListener('input', () => { S.preset = null; document.querySelectorAll('.presets [aria-current]').forEach((b) => b.removeAttribute('aria-current')); });
+drawTargets();
+const q0 = new URLSearchParams(location.search).get('s'); if (q0 && RUNS[q0]) { S.demo = q0; $('#demo').value = q0; }
+renderAll(false);
+</script>
+</body>
+</html>
