@@ -15,7 +15,7 @@ Branch: `feat/observatorio` (stacked on `feat/history-page` @ `468b62a`, unpushe
 ## Tasks
 
 - [ ] **T0** (`S1`,`S2`,`S3`) — route: `gentle-ai-worker` — One artboard in the canvas (`design/observatorio-carta/`). Approval gate: the user approves before T2–T5. Risk: none | Commit: —
-- [ ] **T1** (`S5`) — route: `gentle-ai-worker` — Dev seed under the `seed` profile with a separate DB, plus tests. Risk: item 1 (writes data; mitigated: profile-gated, separate DB) | Commit: —
+- [x] **T1** (`S5`) — route: `gentle-ai-worker` — Dev seed under the `seed` profile with a separate DB, plus tests. Risk: none (a dev database the seed rebuilds; profile-gated, separate DB, tested) | Commit: see L3
 - [ ] **T2** (`S2`,`S3`) — route: `gentle-ai-worker` — App-wide tokens in `styles.css`, with contrast re-measured. Risk: none | Commit: —
 - [ ] **T3** (`S4`) — route: `gentle-ai-worker` — Pure helpers `core/utils/observatory.ts` with tests. Risk: none | Commit: —
 - [ ] **T4** (`S1`,`S6`) — route: `gentle-ai-worker` — The page: route, top-bar link, chart, instruments, readout, bitácora. Risk: none | Commit: —
@@ -25,3 +25,4 @@ Branch: `feat/observatorio` (stacked on `feat/history-page` @ `468b62a`, unpushe
 
 - **L1:** User, verbatim: "No me gusta nada las propuestas que hiciste, estaria bueno que hagamos un observatorio literal, fijate si con este prompt te sale algo:" followed by the prompt quoted in S1 and S2 (it also says "Muestrame la propuesta de layout y los componentes que vas a crear. No modifiques archivos todavía hasta que te confirme.").
 - **L2:** The parent proposed the layout, the tokens and the components. The user answered: "de todo lo que me preguntas para confirmar, hace lo recomendable." (S3). The three earlier directions in `design/observatorio/` were rejected; they stay untracked for reference.
+- **L3:** T1 done: `DevSeedRunner` under the profile `seed` inserts 60 runs (`seed-001`..`seed-060`, 42 days, `Random(42)`) into `./data/orkestra-seed`. Backend 72/72 green. The real `backend/data/agentes-ia.mv.db` was unchanged (same mtime and size before and after a seed run). Risk reclassified from "item 1" to "none": it is a dev database that the seed itself rebuilds. Note: `/api/runs` can return `[]` for an instant at startup, because the runner executes after the port opens.
