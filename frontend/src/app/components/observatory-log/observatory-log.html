@@ -14,23 +14,17 @@
       </tr>
     </thead>
     <tbody>
-      @if (message()) {
+      @for (o of rows(); track o.runId + ':' + o.stepId) {
         <tr>
-          <td colspan="6" class="sec">{{ message() }}</td>
+          <td class="num">{{ formatDateTime(o.createdAt) }}</td>
+          <td>
+            <a class="num" [routerLink]="['/historial', o.runId]" [attr.aria-label]="rowLabel(o)" [title]="o.runId">#{{ shortRunId(o.runId) }}</a>
+          </td>
+          <td>{{ o.displayName }}</td>
+          <td class="model"><app-model-glyph [index]="modelIndex(o.model)" />{{ o.model }}</td>
+          <td class="r num">{{ formatDuration(o.durationMs) }}</td>
+          <td><app-status-mark [status]="o.status" /></td>
         </tr>
-      } @else {
-        @for (o of rows(); track o.runId + ':' + o.stepId) {
-          <tr>
-            <td class="num">{{ formatDateTime(o.createdAt) }}</td>
-            <td>
-              <a class="num" [routerLink]="['/historial', o.runId]" [attr.aria-label]="rowLabel(o)" [title]="o.runId">#{{ shortRunId(o.runId) }}</a>
-            </td>
-            <td>{{ o.displayName }}</td>
-            <td class="model"><app-model-glyph [index]="modelIndex(o.model)" />{{ o.model }}</td>
-            <td class="r num">{{ formatDuration(o.durationMs) }}</td>
-            <td><app-status-mark [status]="o.status" /></td>
-          </tr>
-        }
       }
     </tbody>
   </table>

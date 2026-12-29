@@ -1,209 +1,36 @@
+/* La frase editable de filtros (artboard 02): letra grande y tenue, los selects subrayados en primario. */
 :host {
-  display: contents;
-}
-
-.field {
-  display: flex;
-  align-items: center;
-}
-
-select {
-  min-block-size: 28px;
-  block-size: 28px;
-  padding: 0 4px 0 8px;
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--text-primary);
-  background: var(--bg-canvas);
-  border: 1px solid var(--control-border);
-  border-radius: 3px;
-}
-
-select:hover {
-  background: var(--border-subtle);
-}
-
-select option {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-
-/* Leyenda de modelos: casilla (forma + matiz), nombre; el seleccionado va subrayado en ámbar. */
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  margin-left: 4px;
-}
-
-.lg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.lg[data-m='0'] {
-  --hue: var(--model-1);
-}
-
-.lg[data-m='1'] {
-  --hue: var(--model-2);
-}
-
-.lg[data-m='2'] {
-  --hue: var(--model-3);
-}
-
-.vis {
-  position: relative;
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--control-border);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.vis input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.vis app-model-glyph {
-  opacity: 0;
-}
-
-.vis input:checked + app-model-glyph {
-  opacity: 1;
-}
-
-.vis:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.mname {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
   display: block;
-  height: 28px;
-  line-height: 28px;
-  padding: 0 6px;
-  border-radius: 3px;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  color: var(--hue);
 }
 
-.lg.off .mname {
+.ask {
+  --quiet-select-size: 1.375rem;
+  margin: 14px 0 22px;
+  font-size: 1.375rem;
+  line-height: 1.5;
   color: var(--text-secondary);
-  font-weight: 400;
 }
 
-.mname:hover {
-  background: var(--border-subtle);
+.ask .quiet-select select {
+  min-block-size: 36px;
 }
 
-.mname:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.mname.sel {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
-/* Conmutador de vista. */
-.seg {
-  display: inline-flex;
-  margin-left: auto;
-  border: 1px solid var(--control-border);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.seg button {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
-  height: 26px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  border-bottom: 2px solid transparent;
-}
-
-.seg button + button {
-  border-left: 1px solid var(--control-border);
-}
-
-.seg button:hover {
-  background: var(--border-subtle);
-  color: var(--text-primary);
-}
-
-.seg button[aria-pressed='true'] {
-  color: var(--text-primary);
-  font-weight: 600;
-  background: var(--border-subtle);
-  border-bottom-color: var(--accent);
-}
-
-.seg button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.sep {
+  margin: 0 6px;
 }
 
 @media (max-width: 759px) {
-  select {
-    min-block-size: 44px;
-    block-size: 44px;
+  .ask {
+    --quiet-select-size: 1.1875rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 8px 0 32px;
+    font-size: 1.1875rem;
   }
 
-  .field {
-    flex: 1 1 140px;
-  }
-
-  .field select {
-    width: 100%;
-  }
-
-  .legend {
-    flex-basis: 100%;
-    margin-left: 0;
-    gap: 0 4px;
-  }
-
-  .vis {
-    width: 44px;
-    height: 44px;
-  }
-
-  .mname {
-    height: 44px;
-    line-height: 44px;
-  }
-
-  .seg {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
-
-  .seg button {
-    flex: 1;
-    height: 42px;
+  .sep {
+    display: none;
   }
 }

@@ -31,13 +31,21 @@ import { MODEL_SLOTS } from '../../core/utils/observatory';
     <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 12 12" focusable="false">
       @switch (slot()) {
         @case (0) {
-          <circle cx="6" cy="6" r="4.2" fill="currentColor" />
+          <circle cx="6" cy="6" [attr.r]="hollow() ? 3.6 : 4.2" [attr.fill]="fill()" [attr.stroke]="stroke()" stroke-width="1.6" />
         }
         @case (1) {
-          <rect x="1.8" y="1.8" width="8.4" height="8.4" fill="currentColor" />
+          <rect
+            [attr.x]="hollow() ? 2.4 : 1.8"
+            [attr.y]="hollow() ? 2.4 : 1.8"
+            [attr.width]="hollow() ? 7.2 : 8.4"
+            [attr.height]="hollow() ? 7.2 : 8.4"
+            [attr.fill]="fill()"
+            [attr.stroke]="stroke()"
+            stroke-width="1.6"
+          />
         }
         @default {
-          <path d="M6 0.96 L10.83 9.57 L1.17 9.57 Z" fill="currentColor" />
+          <path d="M6 0.96 L10.83 9.57 L1.17 9.57 Z" [attr.fill]="fill()" [attr.stroke]="stroke()" stroke-width="1.6" stroke-linejoin="round" />
         }
       }
     </svg>
@@ -47,5 +55,9 @@ export class ModelGlyph {
   /** Stable model index (`ObservatoryModel.index`); wraps beyond three. */
   readonly index = input.required<number>();
   readonly size = input(12);
+  /** A model with n < 3 is drawn hollow. */
+  readonly hollow = input(false);
+  readonly fill = computed(() => (this.hollow() ? 'var(--bg-canvas)' : 'currentColor'));
+  readonly stroke = computed(() => (this.hollow() ? 'currentColor' : null));
   readonly slot = computed(() => ((this.index() % MODEL_SLOTS) + MODEL_SLOTS) % MODEL_SLOTS);
 }

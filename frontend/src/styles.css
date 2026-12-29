@@ -81,6 +81,8 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  /* Ancho de la columna de lectura (Workbench y Observatorio): ver `.reading-column`. */
+  --column-width: 928px;
 
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
@@ -170,6 +172,84 @@ button {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+/*
+ * Columna de lectura compartida: ancho, relleno y margen inferior de las páginas de una sola columna.
+ * El Observatorio la usa; el `.column` del Workbench tiene los mismos valores y puede adoptarla.
+ */
+.reading-column {
+  display: block;
+  width: min(var(--column-width), 100%);
+  margin: 0 auto;
+  padding: 0 var(--space-5) 96px;
+}
+
+.reading-column:focus {
+  outline: none;
+}
+
+@media (max-width: 759px) {
+  .reading-column {
+    padding: 0 var(--space-4) 96px;
+  }
+}
+
+/*
+ * Select tranquilo: sin caja, subrayado fino y chevrón decorativo (envoltorio `.quiet-select`).
+ * Tamaño de letra con `--quiet-select-size` (0.875rem por defecto).
+ */
+.quiet-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.quiet-select::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--text-secondary);
+  border-bottom: 1.5px solid var(--text-secondary);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.quiet-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: var(--quiet-select-size, 0.875rem);
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  padding: 2px 20px 2px 0;
+  cursor: pointer;
+  min-block-size: 28px;
+  field-sizing: content;
+  max-width: 100%;
+}
+
+.quiet-select select:hover {
+  border-bottom-color: var(--text-primary);
+}
+
+.quiet-select select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 759px) {
+  .quiet-select select {
+    min-block-size: 44px;
+  }
 }
 
 .sr-only {

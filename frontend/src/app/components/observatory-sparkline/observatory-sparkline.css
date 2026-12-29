@@ -1,0 +1,55 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+:host([data-m='0']) {
+  color: var(--model-1);
+}
+
+:host([data-m='1']) {
+  color: var(--model-2);
+}
+
+:host([data-m='2']) {
+  color: var(--model-3);
+}
+
+svg {
+  display: block;
+}
+
+.base {
+  stroke: var(--border-subtle);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.line.dashed {
+  stroke-dasharray: 3 3;
+}
+
+.pt circle,
+.pt rect,
+.pt path {
+  fill: currentColor;
+  stroke: none;
+  stroke-linejoin: round;
+}
+
+.pt .hollow {
+  fill: var(--bg-canvas);
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.fail {
+  fill: none;
+  stroke: var(--status-err);
+  stroke-width: 1.6;
+}

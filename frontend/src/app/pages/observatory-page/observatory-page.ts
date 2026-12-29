@@ -1,15 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ObservatoryBands } from '../../components/observatory-bands/observatory-bands';
+import { ObservatoryChart } from '../../components/observatory-chart/observatory-chart';
 import { ObservatoryData } from '../../components/observatory-data/observatory-data';
-import {
-  ObservatoryFilters,
-  PipelineOption,
-  VisibilityChange,
-} from '../../components/observatory-filters/observatory-filters';
+import { ObservatoryFilters, PipelineOption } from '../../components/observatory-filters/observatory-filters';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
-import { BandView, Period, buildObservatory, formatDay, formatDayYear } from '../../core/utils/observatory';
+import { Period, buildObservatory, formatDayYear, trendDomain } from '../../core/utils/observatory';
 
 const PERIOD_TEXT: Record<Period, string> = {
   '7d': 'los últimos 7 días',
@@ -17,20 +13,19 @@ const PERIOD_TEXT: Record<Period, string> = {
   all: 'todo el historial',
 };
 
-/** What the bands area shows. */
+/** What the page shows under the filters. */
 type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-empty' | 'ok';
 
 /**
- * Route `/observatorio`: the Observatorio, chart first (S9, L15). A toolbar row (title, pipeline,
- * period, the model legend and the view toggle), one band per stage with its answer sentence and
- * the chart, and "Ver datos" folded under them. Every persisted step of a run is an observation,
- * every model an instrument, every stage a band. The page owns the selection (pipeline, period,
- * view, selected and hidden models); the data comes from the store's already loaded history
- * (`GET /api/runs`). Its document title comes from the route (`Observatorio | Orkestra`).
+ * Route `/observatorio`: the Observatorio as one reading column (S12, artboard 02). The filters as an
+ * editable sentence, then one block per stage (its answer sentence and one "carrera" per model) and
+ * "Ver datos" folded under them. Every persisted step of a run is an observation, every model an
+ * instrument, every stage a block. The page owns the filters (pipeline, period); the data comes from
+ * the store's already loaded history (`GET /api/runs`). Its document title comes from the route.
  */
 @Component({
   selector: 'app-observatory-page',
-  imports: [RouterLink, ObservatoryFilters, ObservatoryBands, ObservatoryData],
+  imports: [RouterLink, ObservatoryFilters, ObservatoryChart, ObservatoryData],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './observatory-page.html',
   styleUrl: './observatory-page.css',
@@ -42,18 +37,20 @@ export class ObservatoryPage {
 
   readonly #pipelineChoice = signal<string | null>(null);
   readonly period = signal<Period>('30d');
-  readonly viewMode = signal<BandView>('model');
-  readonly #modelChoice = signal<string | null>(null);
-  readonly hidden = signal<ReadonlySet<string>>(new Set());
 
   /** Pipelines of the catalog plus any other (non-agent) target found in the history. */
   readonly pipelineOptions = computed<PipelineOption[]>(() => {
-    const options = this.store.pipelines().map((p) => ({ id: p.id, name: p.displayName }));
+    const options = this.store.pipelines().map((p) => ({
+      id: p.id,
+      name: p.displayName,
+      label: p.steps.length > 0 ? p.steps.map((s) => s.displayName).join(' → ') : p.displayName,
+    }));
     const known = new Set(options.map((o) => o.id));
     for (const run of this.store.runs()) {
       if (!run.pipelineId.startsWith('agent:') && !known.has(run.pipelineId)) {
         known.add(run.pipelineId);
-        options.push({ id: run.pipelineId, name: this.store.runName(run) });
+        const name = this.store.runName(run);
+        options.push({ id: run.pipelineId, name, label: name });
       }
     }
     return options;
@@ -82,6 +79,9 @@ export class ObservatoryPage {
     buildObservatory(this.store.runs(), { pipelineId: this.pipelineId(), period: this.period(), now: this.clock() }),
   );
 
+  /** Time axis of the trend lines (period start … now). */
+  readonly trendTime = computed(() => trendDomain(this.view().observations, this.period(), this.clock()));
+
   readonly state = computed<PlotState>(() => {
     if (this.store.runs().length === 0) {
       if (this.store.historyError()) {
@@ -95,49 +95,6 @@ export class ObservatoryPage {
 
   readonly ready = computed(() => this.state() === 'ok');
   readonly periodText = computed(() => PERIOD_TEXT[this.period()]);
-
-  /** Legend order: the stable model order (sorted names, so ○ □ △ always read in the same order). */
-  readonly legendModels = computed(() => [...this.view().models].sort((a, b) => a.index - b.index));
-
-  /** The selected model (underlined in the legend), if the current view still has it. */
-  readonly selectedModel = computed(() => {
-    const choice = this.#modelChoice();
-    return this.view().models.some((m) => m.model === choice) ? choice : null;
-  });
-
-  /** What "Ver datos" says instead of its tables when there is nothing to tabulate. */
-  readonly dataMessage = computed<string | null>(() => {
-    switch (this.state()) {
-      case 'loading':
-        return 'Cargando…';
-      case 'error':
-        return 'No se pudieron cargar los datos.';
-      case 'no-runs':
-      case 'pipeline-empty':
-        return 'Sin observaciones.';
-      case 'period-empty':
-        return `Sin observaciones en ${this.periodText()}.`;
-      default:
-        return null;
-    }
-  });
-
-  /** Status line: the span of the period's runs, how many runs and observations. */
-  readonly statusLine = computed(() => {
-    switch (this.state()) {
-      case 'loading':
-        return 'Cargando…';
-      case 'error':
-        return 'Sin datos';
-      case 'ok': {
-        const view = this.view();
-        const times = view.observations.map((o) => o.createdAt);
-        return `${formatDay(Math.min(...times))} – ${formatDay(Math.max(...times))} · ${view.counts.runs} ejec. · ${view.counts.observations} obs.`;
-      }
-      default:
-        return '0 ejec.';
-    }
-  });
 
   /** Date of the pipeline's newest run (whole history), for the empty-period state. */
   readonly lastRunText = computed(() => {
@@ -162,14 +119,6 @@ export class ObservatoryPage {
     this.announceFilter();
   }
 
-  setView(view: BandView): void {
-    if (view === this.viewMode()) {
-      return;
-    }
-    this.viewMode.set(view);
-    this.store.announce(view === 'model' ? 'Vista por modelo.' : 'Vista en el tiempo.');
-  }
-
   widen(): void {
     this.selectPeriod(this.widerPeriod().period);
     this.main().nativeElement.focus({ preventScroll: true });
@@ -178,27 +127,6 @@ export class ObservatoryPage {
   retry(): void {
     void this.store.refreshHistory();
     this.main().nativeElement.focus({ preventScroll: true });
-  }
-
-  /** A click on a model's name in the legend selects it; a second click clears the selection. */
-  toggleModel(model: string): void {
-    this.#modelChoice.set(this.selectedModel() === model ? null : model);
-  }
-
-  /** A mark was focused or pinned: its model becomes the selected one. */
-  selectModel(model: string): void {
-    this.#modelChoice.set(model);
-  }
-
-  setVisibility(change: VisibilityChange): void {
-    const next = new Set(this.hidden());
-    if (change.visible) {
-      next.delete(change.model);
-    } else {
-      next.add(change.model);
-    }
-    this.hidden.set(next);
-    this.store.announce(`${change.model} ${change.visible ? 'visible' : 'oculto'} en la carta.`);
   }
 
   private announceFilter(): void {

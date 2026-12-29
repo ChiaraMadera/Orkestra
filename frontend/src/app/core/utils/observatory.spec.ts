@@ -21,14 +21,21 @@ import {
   modelList,
   noBestText,
   observationKey,
-  orderMarks,
   pickBest,
   placeTooltip,
+  MIN_TREND_SAMPLES,
+  TREND_TITLE,
+  axisTicks,
+  cellSeries,
+  formatDelta,
+  lowCompletion,
+  raceOrder,
+  stackLevels,
+  trendDelta,
+  trendDomain,
   shortRunId,
-  spreadOffsets,
   stageList,
   timeDomain,
-  timeTicks,
   toObservations,
 } from './observatory';
 
@@ -419,7 +426,7 @@ describe('parity with the artboard rule (design/observatorio-carta/01)', () => {
   });
 });
 
-describe('timeDomain / timeTicks', () => {
+describe('timeDomain', () => {
   it('timeDomain is null for no observations and no explicit range', () => {
     expect(timeDomain([])).toBeNull();
   });
@@ -436,36 +443,6 @@ describe('timeDomain / timeTicks', () => {
   it('a degenerate range is widened to one day so the axis never divides by zero', () => {
     const d = timeDomain(toObservations([run('a', 'm', 5 * DAY, [C(1)])]));
     expect(d && d.toMs - d.fromMs).toBe(DAY);
-  });
-
-  const localMidnight = (t: number) => {
-    const d = new Date(t);
-    return d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0;
-  };
-
-  it('ticks are local-midnight aligned, ascending, inside the domain and not above the target', () => {
-    const domain = { fromMs: NOW - 30 * DAY, toMs: NOW };
-    const ticks = timeTicks(domain, 6);
-    expect(ticks.length).toBeGreaterThan(1);
-    expect(ticks.length).toBeLessThanOrEqual(6);
-    expect(ticks.every((t: number) => localMidnight(t) && t >= domain.fromMs && t <= domain.toMs)).toBe(true);
-    expect([...ticks].sort((a, b) => a - b)).toEqual(ticks);
-  });
-
-  it('uses a calendar-ish step (1, 2, 5, 7, 14, 30 days...) between ticks', () => {
-    const ticks = timeTicks({ fromMs: NOW - 30 * DAY, toMs: NOW }, 6);
-    const gapDays = Math.round((ticks[1] - ticks[0]) / DAY);
-    expect([1, 2, 5, 7, 14, 30]).toContain(gapDays);
-  });
-
-  it('a 7 day domain with a generous target ticks every day', () => {
-    const ticks = timeTicks({ fromMs: NOW - 7 * DAY, toMs: NOW }, 10);
-    expect(Math.round((ticks[1] - ticks[0]) / DAY)).toBe(1);
-  });
-
-  it('returns no ticks for an invalid domain or target', () => {
-    expect(timeTicks({ fromMs: 5, toMs: 5 }, 5)).toEqual([]);
-    expect(timeTicks({ fromMs: 0, toMs: DAY }, 0)).toEqual([]);
   });
 });
 
@@ -694,42 +671,7 @@ describe('answer sentence of a stage (S9, L15)', () => {
   });
 });
 
-describe('column jitter, mark order and tooltip placement (S9)', () => {
-  it('spreads points deterministically inside ±half and never uses randomness', () => {
-    const ys = [100, 101, 102, 103, 150, 151, 200];
-    const a = spreadOffsets(ys, 40, 12);
-    expect(spreadOffsets(ys, 40, 12)).toEqual(a);
-    expect(a).toHaveLength(ys.length);
-    expect(a.every((x) => Math.abs(x) <= 40)).toBe(true);
-    // The offsets depend on the index only, not on the call history.
-    expect(spreadOffsets(ys.slice(0, 3), 40, 12)).toEqual(a.slice(0, 3));
-  });
-
-  it('keeps close points apart when there is room, and returns [] for no points', () => {
-    const ys = [100, 100, 100, 100];
-    const xs = spreadOffsets(ys, 60, 12);
-    for (let i = 0; i < xs.length; i++) {
-      for (let j = i + 1; j < xs.length; j++) {
-        expect(Math.abs(xs[i] - xs[j])).toBeGreaterThanOrEqual(12);
-      }
-    }
-    expect(spreadOffsets([], 40, 12)).toEqual([]);
-  });
-
-  const mk = (id: string, model: string, at: number) =>
-    toObservations([run(id, model, at, [['C', 1000, 'gen']])])[0];
-  const sample = [mk('r3', 'b', NOW - DAY), mk('r1', 'a', NOW - 3 * DAY), mk('r2', 'b', NOW - 2 * DAY), mk('r4', 'a', NOW)];
-
-  it('orders marks by column (shown model order) then time in "model" view', () => {
-    expect(orderMarks(sample, ['a', 'b'], 'model').map((o) => o.runId)).toEqual(['r1', 'r4', 'r2', 'r3']);
-    expect(orderMarks(sample, ['b', 'a'], 'model').map((o) => o.runId)).toEqual(['r2', 'r3', 'r1', 'r4']);
-  });
-
-  it('orders marks by time in the "time" view and leaves out models that are not shown', () => {
-    expect(orderMarks(sample, ['a', 'b'], 'time').map((o) => o.runId)).toEqual(['r1', 'r2', 'r3', 'r4']);
-    expect(orderMarks(sample, ['b'], 'time').map((o) => o.runId)).toEqual(['r2', 'r3']);
-  });
-
+describe('tooltip placement (S9)', () => {
   const viewport = { width: 1000, height: 600 };
   const size = { width: 200, height: 80 };
   const anchor = (left: number, top: number) => ({ left, top, right: left + 10, bottom: top + 10 });
@@ -746,5 +688,99 @@ describe('column jitter, mark order and tooltip placement (S9)', () => {
     expect(placeTooltip(anchor(2, 300), size, viewport).x).toBe(8);
     expect(placeTooltip(anchor(990, 300), size, viewport).x).toBe(1000 - 200 - 8);
     expect(placeTooltip(anchor(500, 590), size, viewport).y).toBeLessThanOrEqual(600 - 80 - 8);
+  });
+});
+
+describe('trend of a model in a stage (S12, artboard 02 `compute`)', () => {
+  const series = (...ms: number[]) => cellSeries(obsOf(runsFor('m', ms.map(C))), 's0', 'm');
+
+  it('needs at least 4 completed steps: the boundary is 3 → null, 4 → a number', () => {
+    expect(MIN_TREND_SAMPLES).toBe(4);
+    expect(trendDelta(series(1000, 2000, 3000))).toBeNull();
+    expect(trendDelta(series(1000, 2000, 3000, 4000))).not.toBeNull();
+    expect(trendDelta([])).toBeNull();
+  });
+
+  it('is the median of the recent half minus the median of the earlier half, in time order', () => {
+    // 4 steps: earlier half [10, 20] → 15 s, recent half [8, 6] → 7 s: it got faster by 8 s.
+    expect(trendDelta(series(10_000, 20_000, 8000, 6000))).toBe(-8000);
+    // 5 steps: h = floor(5/2) = 2 → the recent half takes the extra one: [3 s, 9 s, 7 s] → 7 s vs [1 s, 3 s] → 2 s.
+    expect(trendDelta(series(1000, 3000, 3000, 9000, 7000))).toBe(5000);
+  });
+
+  it('orders by creation time whatever the input order, and counts only COMPLETED steps', () => {
+    const runs = [
+      run('d', 'm', NOW - 1 * DAY, [C(6000)]),
+      run('a', 'm', NOW - 4 * DAY, [C(10_000)]),
+      run('x', 'm', NOW - 3.5 * DAY, [['F', 99_000]]),
+      run('c', 'm', NOW - 2 * DAY, [C(8000)]),
+      run('b', 'm', NOW - 3 * DAY, [C(20_000)]),
+      run('y', 'm', NOW - 2.5 * DAY, [['X', 1]]),
+    ];
+    const cell = cellSeries(obsOf(runs), 's0', 'm');
+    expect(cell.map((o) => o.runId)).toEqual(['a', 'x', 'b', 'y', 'c', 'd']);
+    expect(trendDelta(cell)).toBe(-8000);
+    expect(trendDelta([...cell].reverse())).toBe(-8000);
+  });
+
+  it('a failed or cancelled step does not count toward the 4 needed', () => {
+    const cell = cellSeries(obsOf(runsFor('m', [C(1000), C(2000), C(3000), ['F', 500], ['X', 400]])), 's0', 'm');
+    expect(trendDelta(cell)).toBeNull();
+  });
+
+  it('formats the change in seconds with a sign, "—" when there is none and no sign at zero', () => {
+    expect(formatDelta(1234)).toBe('+1.2 s');
+    expect(formatDelta(-8000)).toBe('−8.0 s');
+    expect(formatDelta(0)).toBe('0.0 s');
+    expect(formatDelta(40)).toBe('0.0 s');
+    expect(formatDelta(null)).toBe('—');
+    expect(TREND_TITLE).toBe('Cambio: mediana reciente menos mediana anterior');
+  });
+
+  it('the time axis of the trend line runs from the period start (or a day before the first run) to now', () => {
+    const obs = obsOf([run('a', 'm', NOW - 10 * DAY, [C(1)])]);
+    expect(trendDomain(obs, '30d', NOW)).toEqual({ fromMs: NOW - 30 * DAY, toMs: NOW });
+    expect(trendDomain(obs, '7d', NOW)).toEqual({ fromMs: NOW - 7 * DAY, toMs: NOW });
+    expect(trendDomain(obs, 'all', NOW)).toEqual({ fromMs: NOW - 11 * DAY, toMs: NOW });
+    expect(trendDomain([], '30d', NOW)).toBeNull();
+  });
+});
+
+describe('race rows (S12)', () => {
+  it('orders models: eligible by median, then under 80 % by median, then n<3 by observed count, then name', () => {
+    const fast = cellOf('fast', [C(1000), C(1100), C(1200)]);
+    const slow = cellOf('slow', [C(9000), C(9100), C(9200)]);
+    const low = cellOf('low', [C(500), C(600), C(700), ['F', 1]]); // 75 %: not eligible, fastest median
+    const few = cellOf('few', [C(100)]);
+    const fewer = cellOf('fewer', [C(100), ['F', 1]]);
+    expect(raceOrder([few, slow, low, fewer, fast]).map((c) => c.model)).toEqual(['fast', 'slow', 'low', 'fewer', 'few']);
+    expect(raceOrder([])).toEqual([]);
+  });
+
+  it('flags a completion rate under 80 % (80 % itself is fine) and ignores empty cells', () => {
+    expect(lowCompletion(cellOf('a', [C(1), C(1), C(1), C(1), ['F', 1]]))).toBe(false); // 4/5 = 80 %
+    expect(lowCompletion(cellOf('a', [C(1), C(1), C(1), ['F', 1]]))).toBe(true); // 75 %
+    expect(lowCompletion(cellOf('a', []))).toBe(false);
+  });
+
+  it('puts the unit only on the last tick of the shared 0–N s axis (1-2-5 steps)', () => {
+    const domain = durationDomain(obsOf([run('a', 'm', NOW, [C(23_000)])]))!;
+    const ticks = axisTicks(domain);
+    expect(ticks.map((t) => t.label)).toEqual(['0', '5', '10', '15', '20', '25 s']);
+    expect(ticks[ticks.length - 1].ms).toBe(domain.maxMs);
+    expect(axisTicks(durationDomain(obsOf([run('a', 'm', NOW, [C(400)])]))!).map((t) => t.label)).toEqual(['0', '50', '100', '150', '200', '250', '300', '350', '400 ms']);
+  });
+
+  it('stacks points that would overlap on a row into levels 0, −6, +6, −12 px, deterministically', () => {
+    expect(stackLevels([100, 300, 500])).toEqual([0, 0, 0]);
+    // Four points within 11 px of each other take the four levels in order of x.
+    expect(stackLevels([100, 103, 106, 109])).toEqual([0, -6, 6, -12]);
+    // The input order does not matter: the result follows the input positions.
+    expect(stackLevels([109, 100, 106, 103])).toEqual([-12, 0, 6, -6]);
+    // A fifth crowded point falls back to level 0.
+    expect(stackLevels([100, 101, 102, 103, 104])[4]).toBe(0);
+    // Far enough apart (>= 11 px) they share a level again.
+    expect(stackLevels([100, 111])).toEqual([0, 0]);
+    expect(stackLevels([])).toEqual([]);
   });
 });

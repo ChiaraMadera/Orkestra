@@ -61,7 +61,7 @@ export class ObservatoryTooltip {
   private anchor(): Element | undefined {
     const key = observationKey(this.observation());
     const scope = this.host.closest('section') ?? document;
-    return Array.from(scope.querySelectorAll('g.mk')).find((g) => g.getAttribute('data-k') === key);
+    return Array.from(scope.querySelectorAll('.mk')).find((g) => g.getAttribute('data-k') === key);
   }
 
   reposition(): void {

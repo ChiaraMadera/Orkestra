@@ -8,7 +8,6 @@ import { StatusMark } from './status-mark';
 /**
  * The Bitácora: the latest observations as a table, newest first, folded under "Ver datos". It is
  * the text equivalent of the chart (S6); each row links to its run in the history (`/historial/:id`).
- * With no rows it shows `message` (every model hidden).
  */
 @Component({
   selector: 'app-observatory-log',
@@ -20,8 +19,6 @@ import { StatusMark } from './status-mark';
 export class ObservatoryLog {
   readonly rows = input.required<readonly Observation[]>();
   readonly models = input.required<readonly ObservatoryModel[]>();
-  /** Shown in place of the rows when there is nothing to list. */
-  readonly message = input<string | null>(null);
   readonly formatDateTime = formatDateTime;
   readonly formatDuration = formatDuration;
   readonly shortRunId = shortRunId;

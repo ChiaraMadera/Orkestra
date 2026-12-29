@@ -1,0 +1,35 @@
+{
+  "title": "Orkestra: dos conceptos",
+  "brief": "Dos conceptos de aplicación completa, no dos variaciones del mismo panel: cada uno con su Workbench (una ejecución en curso: prompt, etapas, salida en streaming) y su Observatorio. Criterio común: quien abre el Observatorio entiende «las tres cosas» en 5 segundos (qué modelo es más rápido, cuál falla menos, cómo cambió con el tiempo). Fijo en ambos: fondo #0D0D11, paneles #16171D, divisores #252525, texto #E5E7EB y #9CA3AF, borde de control #6B7280; ámbar #e5a93c = lo activo o seleccionado, verde #78BE87 = completada, rojo #E5776E = error (siempre con ✕ y texto), cancelada neutra con □ hueco; azul #6EA8E6, violeta #A98BDB y verde azulado #55BFC2 = modelo, con las formas ○ □ △ (el estado nunca va solo en color). Mate (sin gradientes, brillos ni sombras), español con mayúscula solo inicial, solo Ollama, regla S4 de «Más rápido» (menor mediana entre modelos con n ≥ 3 y ≥ 80 % completadas; si no, «n<3» o «ninguno llega a 80 %»; n siempre visible), gráficos con equivalente en texto («Ver datos»), foco visible, teclado, movimiento reducido y objetivos de 44 px bajo 760 px. El «Estado de demostración» de la línea inferior es solo del diseño.\n\nCONCEPTO 1 · «Columna y carreras» (recomendado). Idea: la aplicación se lee como una hoja, de arriba abajo, en una sola columna de unos 880 px; no hay barras de herramientas ni paneles, la navegación es texto y los filtros son una frase editable («Código → Tests → Review · últimos 30 días»). Workbench: el prompt es un campo grande y tranquilo; el modo, el modelo y el pipeline son una sola línea debajo; cada etapa aparece como una sección a medida que corre, con una barra fina alineada al tiempo, su estado y su salida plegable; la etapa en curso es el único foco ámbar. Observatorio: cada etapa se responde con una frase («Más rápido: llama3.2:3b · 13.6 s · n=12») y debajo va la evidencia como una carrera (una fila por modelo ordenada por mediana, barra de 0 a la mediana, cada ejecución un punto, ✕ para fallos, hueco si no llega a ser elegible). Qué se mira primero: la frase de cada etapa (¿cuál es más rápido?). Segundo: el final de cada fila, con ✕ en la línea y el porcentaje de completadas (¿cuál falla menos?). Tercero: la línea de evolución con su cambio en segundos (¿cómo cambió?). Los números exactos y la Bitácora quedan plegados en «Ver datos».\n\nCONCEPTO 2 · «Línea de tiempo con cabezal». Idea: la aplicación es una superficie de tiempo con pistas y un cabezal, sin imágenes de música ni de video; la navegación es una barra delgada tipo transporte. Workbench: una barra de especificación fina (prompt, Pipeline o Agente, modelo, Ejecutar); una pista por etapa sobre un eje de tiempo compartido, con cada etapa como un clip cuya longitud es su duración (con borde discontinuo si aún no corrió); el cabezal ámbar «ahora» recorre las pistas, y elegir un clip abre su salida en el cajón inferior. Observatorio: las tomas de cada modelo alineadas en t=0, una pista por modelo agrupada por etapa; cada toma es un clip cuya longitud es su duración (el grosor de la pista crece con n), la mediana es una marca vertical, los fallos terminan en ✕ y la pista más corta termina primero, con la respuesta escrita al final de esa pista en ámbar. Qué se mira primero: la etiqueta ámbar y la pista que termina antes (¿cuál es más rápido?). Segundo: el porcentaje de completadas junto al nombre de cada pista y las tomas rojas con ✕ (¿cuál falla menos?). Tercero: el carril «Evolución» bajo cada grupo, con un punto por ejecución en el tiempo (¿cómo cambió?).",
+  "feature": "odd/tasks/observatorio.md",
+  "artboards": [
+    {
+      "file": "01-columna-workbench.html",
+      "title": "Columna · Workbench",
+      "tradeoff": "Una hoja calmada donde el prompt manda y cada etapa aparece como sección con su salida, pero la salida larga empuja las etapas siguientes fuera de pantalla (por eso se pliegan).",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-columna-observatorio.html",
+      "title": "Columna · Observatorio",
+      "tradeoff": "La respuesta es una frase y la evidencia una carrera por modelo con su tendencia y su porcentaje, legible en 5 segundos; a cambio se ve una etapa a la vez en detalle y el tiempo solo aparece como una línea pequeña por fila.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-timeline-workbench.html",
+      "title": "Línea de tiempo · Workbench",
+      "tradeoff": "Dónde está la ejecución en el tiempo se ve de un vistazo (clips, cabezal «ahora» y cajón de salida), pero ocupa más pantalla y el prompt queda reducido a una sola línea.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-timeline-observatorio.html",
+      "title": "Línea de tiempo · Observatorio",
+      "tradeoff": "Las tomas alineadas en t=0 muestran a la vez el ganador, la dispersión y el grosor de n, con la evolución en un carril aparte; es más denso y el detalle de cada toma exige tooltip o teclado.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

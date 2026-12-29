@@ -3,10 +3,11 @@ import { formatSeconds } from './formatters';
 import { ScaleDomain, formatAxisTick, scaleDomain } from './latency';
 
 /**
- * Pure, framework-free helpers for the Observatorio (S4). Vocabulary: every persisted step of a run
- * is an OBSERVATION, every model an INSTRUMENT, every pipeline stage (`stepId`) a BAND. The rules
- * mirror the approved artboard `design/observatorio-carta/01-carta-de-observacion.html`
- * (`compute`, `bestText`, the period filter and the scales).
+ * Pure, framework-free helpers for the Observatorio (S4, S12). Vocabulary: every persisted step of a
+ * run is an OBSERVATION, every model an INSTRUMENT, every pipeline stage (`stepId`) a STAGE with one
+ * "carrera" (race) row per model. The rules mirror the artboard
+ * `design/orkestra-conceptos/02-columna-observatorio.html` (`compute`, `bestText`, the period filter,
+ * the trend and the scales).
  */
 
 export type Period = '7d' | '30d' | 'all';
@@ -241,38 +242,6 @@ export function timeDomain(obs: readonly Observation[], range?: TimeDomain): Tim
   return toMs > fromMs ? { fromMs, toMs } : { fromMs, toMs: fromMs + DAY_MS };
 }
 
-const DAY_STEPS = [1, 2, 5, 7, 14, 30, 60, 90, 180, 365, 730];
-
-/**
- * Day-aligned ticks (local midnights, ascending) inside the domain, at most `targetCount`, with the
- * smallest calendar-ish step (1, 2, 5, 7, 14, 30… days) that fits. Anchored on the last day.
- */
-export function timeTicks(domain: TimeDomain, targetCount: number): number[] {
-  if (!(domain.toMs > domain.fromMs) || !(targetCount >= 1)) {
-    return [];
-  }
-  const anchor = new Date(domain.toMs);
-  anchor.setHours(0, 0, 0, 0);
-  const ticksFor = (stepDays: number): number[] => {
-    const ticks: number[] = [];
-    for (let k = 0; k < 10_000; k++) {
-      const t = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - k * stepDays).getTime();
-      if (t < domain.fromMs) {
-        break;
-      }
-      ticks.push(t);
-    }
-    return ticks.reverse();
-  };
-  for (const step of DAY_STEPS) {
-    const ticks = ticksFor(step);
-    if (ticks.length <= targetCount) {
-      return ticks;
-    }
-  }
-  return ticksFor(DAY_STEPS[DAY_STEPS.length - 1]).slice(-targetCount);
-}
-
 /**
  * Duration axis covering the longest step (failed and cancelled ones are drawn too, as in the
  * artboard) with a 1-2-5 step, reusing `scaleDomain`. Accepts observations or cells (their `max`).
@@ -399,44 +368,102 @@ export function formatSecondsRange(from: number | null, to: number | null): stri
   return from === null || to === null ? '—' : `${formatSecondsPlain(from)}–${formatSecondsPlain(to)}`;
 }
 
-/**
- * Horizontal offsets (px, within ±`half`) that keep the points of one column apart. Deterministic:
- * the candidate offsets come from the point's INDEX (golden-ratio sequence), never from randomness,
- * so a render is stable. Each point takes the first candidate at least `minDistance` from the
- * earlier points (`ys` are their vertical positions), else the farthest one found.
- */
-export function spreadOffsets(ys: readonly number[], half: number, minDistance: number): number[] {
-  const placed: { x: number; y: number }[] = [];
-  return ys.map((y, i) => {
-    let best: { x: number; gap: number } | null = null;
-    for (let t = 0; t < 16; t++) {
-      const x = (((i * 0.61803398875 + t * 0.381966) % 1) * 2 - 1) * half;
-      const gap = placed.reduce((min, p) => Math.min(min, Math.hypot(p.x - x, p.y - y)), Infinity);
-      if (best === null || gap > best.gap) {
-        best = { x, gap };
-      }
-      if (gap >= minDistance) {
-        best = { x, gap };
-        break;
-      }
-    }
-    placed.push({ x: best!.x, y });
-    return best!.x;
-  });
+/** Minimum COMPLETED steps a model needs in a stage for its trend to be drawn (S12). */
+export const MIN_TREND_SAMPLES = 4;
+/** `title` of the change shown next to the trend line. */
+export const TREND_TITLE = 'Cambio: mediana reciente menos mediana anterior';
+/** `title` of the change when there are too few completed steps. */
+export const TREND_MIN_TITLE = `Hacen falta al menos ${MIN_TREND_SAMPLES} pasos completados`;
+
+/** Every step of the cell `stageId` × `model` (any status), oldest first (ties by run id). */
+export function cellSeries(obs: readonly Observation[], stageId: string, model: string): Observation[] {
+  return obs
+    .filter((o) => o.stepId === stageId && o.model === model)
+    .sort((a, b) => a.createdAt - b.createdAt || compareText(a.runId, b.runId));
 }
 
-export type BandView = 'model' | 'time';
+/**
+ * Change of a model's duration in a stage over time, in ms (artboard 02, `compute().delta`). Take the
+ * COMPLETED steps in time order (`n` of them); with `n >= MIN_TREND_SAMPLES` (4), `h = floor(n / 2)`
+ * and the change is `median(durations[h..]) - median(durations[..h])`: the median of the recent half
+ * minus the median of the earlier half (the recent half takes the odd one out). Positive = slower,
+ * negative = faster. `null` with fewer completed steps: a trend is never invented from a tiny sample.
+ */
+export function trendDelta(series: readonly Observation[]): number | null {
+  const done = [...series]
+    .filter((o) => o.status === 'COMPLETED')
+    .sort((a, b) => a.createdAt - b.createdAt || compareText(a.runId, b.runId))
+    .map((o) => o.durationMs);
+  if (done.length < MIN_TREND_SAMPLES) {
+    return null;
+  }
+  const half = Math.floor(done.length / 2);
+  const sortedMedian = (values: number[]) => quantile(values.sort((a, b) => a - b), 0.5)!;
+  return sortedMedian(done.slice(half)) - sortedMedian(done.slice(0, half));
+}
+
+/** The change in seconds with its sign (`+1.2 s`, `−8.0 s`, `0.0 s`); `—` when there is none. */
+export function formatDelta(ms: number | null): string {
+  if (ms === null) {
+    return '—';
+  }
+  const text = (Math.abs(ms) / 1000).toFixed(1);
+  return text === '0.0' ? '0.0 s' : `${ms > 0 ? '+' : '−'}${text} s`;
+}
 
 /**
- * The marks of one band in reading order: by column (the order of `shown`) and then by time in
- * "model" view, by time (then column) in "time" view. Models not in `shown` are left out.
+ * Time axis of the trend lines: from the period start (or one day before the first observation for
+ * "all") up to `now`, like the artboard. `null` without observations.
  */
-export function orderMarks(obs: readonly Observation[], shown: readonly string[], view: BandView): Observation[] {
-  const column = (o: Observation) => shown.indexOf(o.model);
-  const byTime = (a: Observation, b: Observation) => a.createdAt - b.createdAt || compareText(a.runId, b.runId);
-  return obs
-    .filter((o) => column(o) >= 0)
-    .sort((a, b) => (view === 'model' ? column(a) - column(b) || byTime(a, b) : byTime(a, b) || column(a) - column(b)));
+export function trendDomain(obs: readonly Observation[], period: Period, now: number): TimeDomain | null {
+  if (obs.length === 0) {
+    return null;
+  }
+  const fromMs = period === 'all' ? Math.min(...obs.map((o) => o.createdAt)) - DAY_MS : now - PERIOD_DAYS[period] * DAY_MS;
+  return now > fromMs ? { fromMs, toMs: now } : { fromMs, toMs: fromMs + DAY_MS };
+}
+
+/** The cells of a stage in race order: eligible by median, then n ≥ 3 by median, then the rest by observed count. */
+export function raceOrder(cells: readonly CellStats[]): CellStats[] {
+  const group = (c: CellStats) => (eligible(c) ? 0 : c.n >= MIN_SAMPLES ? 1 : 2);
+  return [...cells].sort(
+    (a, b) =>
+      group(a) - group(b) ||
+      (group(a) < 2 ? a.median! - b.median! : b.observed - a.observed) ||
+      compareText(a.model, b.model),
+  );
+}
+
+/** Under 80 % of the observed steps completed (and something observed): drawn red with ✕. */
+export function lowCompletion(cell: CellStats): boolean {
+  return cell.observed > 0 && cell.completed * 5 < cell.observed * 4;
+}
+
+/** Ticks of a duration axis; only the last one carries the unit ("0  5  10 … 25 s"). */
+export function axisTicks(domain: ScaleDomain): DurationTick[] {
+  const ticks = durationTicks(domain);
+  return ticks.map((t, i) => (i === ticks.length - 1 ? t : { ...t, label: t.label.replace(/ (s|ms)$/, '') }));
+}
+
+const STACK_LEVELS = [0, -6, 6, -12];
+
+/**
+ * Vertical offsets (px) that keep the points of one row apart: scanning by position, each point takes
+ * the first of the levels 0, −6, +6, −12 not used by a point closer than `minGap` px, else 0. The
+ * result follows the order of `xs`; it never uses randomness.
+ */
+export function stackLevels(xs: readonly number[], minGap = 11): number[] {
+  const placed: { x: number; level: number }[] = [];
+  const levels = new Array<number>(xs.length).fill(0);
+  xs
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => a.x - b.x || a.i - b.i)
+    .forEach(({ x, i }) => {
+      const level = STACK_LEVELS.find((l) => !placed.some((p) => p.level === l && Math.abs(p.x - x) < minGap)) ?? 0;
+      levels[i] = level;
+      placed.push({ x, level });
+    });
+  return levels;
 }
 
 export interface TooltipPlacement {

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench · Orkestra</title>
+<style>
+:root{
+  --base:#0D0D11; --panel:#16171D; --line:#252525;
+  --text:#E5E7EB; --text2:#9CA3AF; --ctl:#6B7280; --accent:#e5a93c;
+  --green:#78BE87; --red:#E5776E; --blue:#6EA8E6; --violet:#A98BDB; --teal:#55BFC2;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--base);color:var(--text);font:400 15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sec{color:var(--text2)}
+h1,h2,h3,p{margin:0}
+a{color:var(--text)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;z-index:60;background:var(--panel);border:1px solid var(--ctl);border-radius:3px;padding:8px 12px;color:var(--text)}
+.skip:focus{top:8px}
+.ok{color:var(--green)} .er{color:var(--red)} .cx{color:var(--text2)}
+
+/* controles tranquilos */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;background:transparent;border:1px solid var(--ctl);border-radius:3px;color:var(--text);cursor:pointer}
+.btn:hover{background:var(--line)}
+.btn[disabled]{color:var(--text2);cursor:not-allowed}
+.btn[disabled]:hover{background:transparent}
+.selw{position:relative;display:inline-flex;align-items:center}
+.selw::after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-5px;border-right:1.5px solid var(--text2);border-bottom:1.5px solid var(--text2);transform:rotate(45deg);pointer-events:none}
+.selw select{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--ctl);border-radius:0;padding:2px 20px 2px 0;cursor:pointer;min-height:28px;field-sizing:content;max-width:100%}
+.selw select:hover{border-bottom-color:var(--text)}
+.selw select option{background:var(--panel);color:var(--text);font-size:14px}
+
+/* tooltip */
+#tip{position:fixed;z-index:50;max-width:280px;background:var(--panel);border:1px solid var(--ctl);border-radius:3px;padding:8px 10px;font-size:13px;line-height:1.5}
+#tip[hidden]{display:none}
+#tip .t1{display:flex;align-items:center;gap:6px;font-weight:600}
+#tip .t5{display:flex;gap:8px;margin-top:8px}
+#tip .t5 button{flex:1;min-height:44px;background:transparent;border:1px solid var(--ctl);border-radius:3px;cursor:pointer}
+#tip a{text-underline-offset:3px}
+
+/* línea de estado de demostración */
+.status{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:10px;min-height:32px;padding:0 16px;background:var(--base);border-top:1px solid var(--line);font-size:12px;color:var(--text2)}
+.status select{font:inherit;font-size:12px;color:var(--text);background:var(--base);border:1px solid var(--ctl);border-radius:3px;min-height:24px;padding:0 4px}
+.status select option{background:var(--panel)}
+
+/* estados */
+.state{padding:48px 0}
+.state h2{font-size:20px;font-weight:600;margin-bottom:6px}
+.state p{color:var(--text2);margin-bottom:16px}
+.skel div{height:18px;background:var(--line);margin-bottom:14px}
+@media (max-width:759px){
+  .btn,.selw select{min-height:44px}
+  .status select{min-height:44px}
+  .status{padding:0 12px}
+}
+@media (prefers-reduced-motion:no-preference){ .caret{animation:blink 1.1s steps(2,start) infinite} @keyframes blink{to{visibility:hidden}} }
+
+.col{width:min(928px,100%);margin:0 auto;padding:0 24px 96px}
+.qnav{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;min-height:48px;font-size:14px}
+.qnav .brand{font-weight:600;color:var(--text);text-decoration:none;margin-right:12px}
+.qnav a{display:inline-flex;align-items:center;min-height:44px;color:var(--text2);text-decoration:none}
+.qnav a:hover{color:var(--text)}
+.qnav a[aria-current="page"]{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:9px}
+main:focus{outline:none}
+
+.prompt{margin-top:14px}
+.prompt textarea{display:block;width:100%;min-height:128px;resize:vertical;font:400 20px/1.55 var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--ctl);border-radius:4px;padding:18px 20px}
+.prompt textarea::placeholder{color:var(--text2)}
+.prompt textarea[readonly]{color:var(--text2)}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:14px;color:var(--text2)}
+.opts .dot{color:var(--ctl)}
+.opts .selw select{color:var(--text);font-size:14px}
+.mode{display:inline-flex;gap:2px}
+.mode button{background:none;border:0;min-height:36px;padding:0 8px;color:var(--text2);cursor:pointer;text-underline-offset:7px;font-size:14px}
+.mode button:hover{color:var(--text)}
+.mode button[aria-checked="true"]{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}
+.opts .go{margin-left:auto;min-width:128px;min-height:40px;font-size:15px;font-weight:600}
+.btn.run{border-color:var(--accent)}
+
+.sum{display:flex;align-items:center;gap:10px;margin:38px 0 6px;min-height:28px;font-size:15px}
+.sum .tot{margin-left:auto}
+.sum span.tot{color:var(--text2)}
+.sum.idle{color:var(--text2)}
+.axis{display:grid;grid-template-columns:200px minmax(0,1fr) 62px 104px;column-gap:14px;height:18px}
+.axis .ax{grid-column:2;position:relative;font:10.5px var(--mono);color:var(--text2)}
+.axis .ax span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}
+.axis .ax span:first-child{transform:none}
+.axis .ax span:last-child{transform:translateX(-100%)}
+.st{margin-bottom:6px}
+.sth{display:grid;grid-template-columns:200px minmax(0,1fr) 62px 104px;column-gap:14px;align-items:center;min-height:44px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:var(--text);font-size:16px;font-weight:600}
+.tog:hover .nmx{text-decoration:underline;text-underline-offset:4px}
+.tog .chev{width:7px;height:7px;border-right:1.5px solid var(--text2);border-bottom:1.5px solid var(--text2);transform:rotate(-45deg);flex:none;margin:0 2px 0 0}
+.tog[aria-expanded="true"] .chev{transform:rotate(45deg)}
+.sg{display:inline-flex;width:14px;justify-content:center;flex:none;font-weight:700}
+.tbar{position:relative;display:block;height:24px}
+.tbar .trk{position:absolute;left:0;right:0;top:11px;height:2px;background:var(--line)}
+.tbar .seg{position:absolute;top:9px;height:6px}
+.tbar .seg.ghost{top:8px;height:8px;background:none;border:1.5px solid var(--ctl)}
+.tbar .head{position:absolute;top:3px;width:3px;height:18px;margin-left:-2px;background:var(--accent)}
+.tbar .xm{position:absolute;top:2px;margin-left:-6px;color:var(--red);font-weight:700;font-size:15px;line-height:20px}
+.tm{text-align:right;font-size:14px}
+.sx{font-size:13px;color:var(--text2)}
+.st[data-s="run"] .tog,.st[data-s="run"] .sx,.st[data-s="run"] .tm{color:var(--accent)}
+.st[data-s="ok"] .sx{color:var(--text)}
+.st[data-s="err"] .sx{color:var(--red)}
+.st[data-s="pend"] .tog,.st[data-s="skip"] .tog{color:var(--text2);font-weight:400}
+.out{margin:2px 0 14px;padding:4px 0 4px 18px;border-left:2px solid var(--line);font:400 13.5px/1.7 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--text);max-height:none;overflow:visible}
+.out:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.st[data-s="run"] .out{border-left-color:var(--accent)}
+.st[data-s="err"] .out{border-left-color:var(--red)}
+.out.fold{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--text2);margin-bottom:14px}
+.out .bad{color:var(--red);font-family:var(--sans);font-size:14px;font-weight:600;display:block;margin-top:6px}
+.caret{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:2px}
+.idle-note{color:var(--text2);margin:10px 0 0;font-size:14px}
+
+@media (max-width:759px){
+  .col{padding:0 16px 96px}
+  .prompt textarea{font-size:18px;padding:14px 16px}
+  .opts .go{margin-left:0;width:100%;min-height:44px}
+  .opts .dot{display:none}
+  .axis{display:none}
+  .sth{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm tm" "bar bar" "sx sx";row-gap:0;padding-top:4px}
+  .sth .tog{grid-area:nm}.sth .tbar{grid-area:bar}.sth .tm{grid-area:tm}.sth .sx{grid-area:sx;padding-bottom:6px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="col">
+  <nav class="qnav" aria-label="Principal">
+    <a class="brand" href="01-columna-workbench.html">Orkestra</a>
+    <a href="01-columna-workbench.html" aria-current="page">Workbench</a>
+    <a href="#historial" onclick="return false">Historial</a>
+    <a href="02-columna-observatorio.html">Observatorio</a>
+  </nav>
+  <main id="main" tabindex="-1">
+    <h1 class="vh">Workbench</h1>
+    <form class="prompt" id="form" onsubmit="return false">
+      <label class="vh" for="prompt">Prompt</label>
+      <textarea id="prompt" placeholder="¿Qué quieres construir?">Escribe una función en Python que valide un IBAN español y devuelva la lista de errores. Incluye casos límite.</textarea>
+      <div class="opts">
+        <span class="mode" role="radiogroup" aria-label="Modo"><button type="button" role="radio" aria-checked="true" data-mode="pipeline">Pipeline</button><button type="button" role="radio" aria-checked="false" data-mode="agente">Agente</button></span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span class="selw"><select id="model" aria-label="Modelo"><option>llama3.2:3b</option><option>qwen3:8b</option><option>gemma3:4b</option></select></span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span class="selw"><select id="target" aria-label="Pipeline"></select></span>
+        <button type="button" class="btn go" id="go">Ejecutar</button>
+      </div>
+    </form>
+    <div id="run"></div>
+  </main>
+</div>
+<div class="status"><label for="demo">Estado de demostración</label>
+  <select id="demo"><option value="reposo">Reposo</option><option value="ejecutando">Ejecutando</option><option value="completada">Completada</option><option value="error">Error</option></select></div>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+<script>
+const RUN_ID = 358, AXMAX = 50;
+const SCH = {
+  pipeline: [{ name: 'Código', a: 0, b: 14.2 }, { name: 'Tests', a: 14.2, b: 31.6, eb: 21.4 }, { name: 'Review', a: 31.6, b: 43.0 }],
+  agente: [{ name: 'Agente', a: 0, b: 28.4, eb: 12.0 }]
+};
+const OUT = {
+  'Código': 'def validar_iban(iban: str) -> list[str]:\n    """Devuelve la lista de errores de un IBAN español."""\n    errores = []\n    limpio = iban.replace(" ", "").upper()\n\n    if not limpio.startswith("ES"):\n        errores.append("El IBAN debe empezar por ES")\n    if len(limpio) != 24:\n        errores.append(f"Longitud {len(limpio)}, se esperaban 24")\n    if not limpio[2:].isdigit():\n        errores.append("Solo se permiten dígitos tras el país")\n    elif _resto_mod_97(limpio) != 1:\n        errores.append("Los dígitos de control no coinciden")\n    return errores\n',
+  'Tests': 'import pytest\nfrom iban import validar_iban\n\n\ndef test_iban_valido():\n    assert validar_iban("ES91 2100 0418 4502 0005 1332") == []\n\n\ndef test_prefijo_incorrecto():\n    errores = validar_iban("FR76 3000 6000 0112 3456 7890 189")\n    assert "El IBAN debe empezar por ES" in errores\n\n\n@pytest.mark.parametrize("iban", ["", "ES", "ES91" + "0" * 30])\ndef test_longitud_invalida(iban):\n    assert any("Longitud" in e for e in validar_iban(iban))\n',
+  'Review': 'La función cubre los casos principales y se lee bien.\n\n1. Mover el módulo 97 a una función pura y probarla aparte.\n2. validar_iban("") devuelve dos errores; bastaría con uno: «vacío».\n3. Falta un test con espacios intermedios y minúsculas.\n\nVeredicto: aprobar con cambios menores.\n',
+  'Agente': 'Voy a escribir la función y sus pruebas.\n\n1. validar_iban(iban) normaliza espacios y mayúsculas.\n2. Comprueba prefijo ES, longitud 24 y dígitos de control (módulo 97).\n3. Devuelve la lista de errores, vacía si el IBAN es válido.\n\nPruebas: iban válido, prefijo FR, longitudes 0, 2 y 34.\n'
+};
+const ERRMSG = 'La etapa no terminó: el modelo devolvió una respuesta vacía.';
+const WS = { demo: 'ejecutando', mode: 'pipeline', t: 24.8, tog: {}, tick: null };
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fT = (x) => x.toFixed(1) + ' s';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NARROW = matchMedia('(max-width:759px)');
+
+function stages() {
+  const sch = SCH[WS.mode], t = WS.demo === 'completada' ? 1e9 : WS.t, out = [];
+  sch.forEach((s, i) => {
+    let st = 'pend', end = s.b, el = 0;
+    if (WS.demo === 'ejecutando') { if (t >= s.b) { st = 'ok'; el = s.b - s.a; } else if (t >= s.a) { st = 'run'; el = t - s.a; end = t; } }
+    else if (WS.demo === 'completada') { st = 'ok'; el = s.b - s.a; }
+    else if (WS.demo === 'error') { const bad = sch.length === 1 ? 0 : 1; if (i < bad) { st = 'ok'; el = s.b - s.a; } else if (i === bad) { st = 'err'; end = s.eb; el = s.eb - s.a; } else st = 'skip'; }
+    out.push({ ...s, st, end, el, i });
+  });
+  return out;
+}
+const SG = { ok: ['✓', 'var(--green)', 'completada'], run: ['●', 'var(--accent)', 'ejecutando'], err: ['✕', 'var(--red)', 'error'], pend: ['○', 'var(--text2)', 'en espera'], skip: ['□', 'var(--text2)', 'no se ejecutó'] };
+function isOpen(s, list) {
+  if (s.name in WS.tog) return WS.tog[s.name];
+  if (s.st === 'run' || s.st === 'err') return true;
+  if (s.st === 'ok') return WS.demo === 'completada' ? s.i === list.length - 1 : false;
+  return false;
+}
+function tbar(s) {
+  const L = (v) => (v / AXMAX * 100).toFixed(2) + '%';
+  let g = '<span class="trk"></span>';
+  if (s.st === 'pend' || s.st === 'skip') return g + `<span class="seg ghost" style="left:${L(s.a)};width:${L(s.b - s.a)}"></span>`;
+  const col = s.st === 'ok' ? 'var(--green)' : s.st === 'run' ? 'var(--accent)' : 'var(--red)';
+  g += `<span class="seg" style="left:${L(s.a)};width:${L(s.end - s.a)};background:${col}"></span>`;
+  if (s.st === 'run') g += `<span class="head" style="left:${L(s.end)}"></span>`;
+  if (s.st === 'err') g += `<span class="xm" style="left:${L(s.end)}">✕</span>`;
+  return g;
+}
+function outHtml(s, open) {
+  if (s.st === 'pend' || s.st === 'skip') return '';
+  const full = OUT[s.name]; let txt = full;
+  if (s.st === 'run') txt = full.slice(0, Math.floor(full.length * Math.min(1, s.el / (s.b - s.a))));
+  if (s.st === 'err') txt = full.slice(0, Math.floor(full.length * .3));
+  let h = esc(txt);
+  if (s.st === 'run') h += '<span class="caret" aria-hidden="true"></span>';
+  if (s.st === 'err') h += `<span class="bad"><span aria-hidden="true">✕ </span>${ERRMSG}</span>`;
+  return `<pre class="out ${open ? '' : 'fold'}" id="o${s.i}" tabindex="0" aria-label="Salida de ${esc(s.name)}">${h}</pre>`;
+}
+function render() {
+  const act = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+  const list = stages(), box = $('#run'), idle = WS.demo === 'reposo';
+  const last = list.find((s) => s.st === 'run') || list.find((s) => s.st === 'err');
+  let sum;
+  if (idle) sum = '';
+  else if (WS.demo === 'ejecutando') sum = `<p class="sum" style="color:var(--accent)"><span class="sg" aria-hidden="true">●</span><span>Ejecutando ${esc(last ? last.name : '')}</span><span class="tot num">${fT(WS.t)}</span></p>`;
+  else if (WS.demo === 'completada') sum = `<p class="sum"><span class="sg ok" aria-hidden="true">✓</span><span>Completada en <span class="num">${fT(list[list.length - 1].b)}</span></span><a class="tot num" href="/historial/${RUN_ID}" data-run>Ejecución #${RUN_ID}</a></p>`;
+  else sum = `<p class="sum"><span class="sg er" aria-hidden="true">✕</span><span>Falló en ${esc(last.name)} a los <span class="num">${fT(last.end)}</span></span><button type="button" class="btn tot" data-act="retry" style="min-height:36px">Reintentar</button></p>`;
+  if (idle) sum = `<p class="sum idle">Etapas del ${WS.mode === 'pipeline' ? 'pipeline' : 'agente'}</p>`;
+  let h = sum + `<div class="axis" aria-hidden="true"><div class="ax">${[0, 10, 20, 30, 40, 50].map((v) => `<span style="left:${v / AXMAX * 100}%">${v}${v === 50 ? ' s' : ''}</span>`).join('')}</div></div>`;
+  list.forEach((s) => {
+    const open = isOpen(s, list), g = SG[s.st], canTog = s.st !== 'pend' && s.st !== 'skip';
+    const tm = s.st === 'pend' || s.st === 'skip' ? '—' : fT(s.el);
+    h += `<section class="st" data-s="${s.st}" aria-labelledby="sh${s.i}"><div class="sth">` +
+      (canTog ? `<h2 id="sh${s.i}" style="font-size:inherit"><button type="button" class="tog" data-f="t${s.i}" data-n="${esc(s.name)}" aria-expanded="${open}" aria-controls="o${s.i}"><span class="chev" aria-hidden="true"></span><span class="sg" style="color:${g[1]}" aria-hidden="true">${g[0]}</span><span class="nmx">${esc(s.name)}</span></button></h2>`
+        : `<h2 id="sh${s.i}" style="font-size:inherit"><span class="tog" style="cursor:default"><span class="chev" style="visibility:hidden" aria-hidden="true"></span><span class="sg" style="color:${g[1]}" aria-hidden="true">${g[0]}</span><span class="nmx">${esc(s.name)}</span></span></h2>`) +
+      `<div class="tbar">${tbar(s)}</div><span class="tm num">${tm}</span><span class="sx">${g[2]}</span></div>${canTog ? outHtml(s, open) : ''}</section>`;
+  });
+  if (idle) h += '<p class="idle-note">Cada etapa aparece acá mientras se ejecuta.</p>';
+  box.innerHTML = h;
+  const go = $('#go'), ta = $('#prompt'), run = WS.demo === 'ejecutando';
+  go.textContent = run ? 'Cancelar' : 'Ejecutar'; go.classList.toggle('run', !run);
+  ta.readOnly = run; $('#demo').value = WS.demo;
+  $$('.mode button').forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === WS.mode));
+  const tg = $('#target'); tg.setAttribute('aria-label', WS.mode === 'pipeline' ? 'Pipeline' : 'Agente');
+  if (tg.dataset.m !== WS.mode) { tg.dataset.m = WS.mode; tg.innerHTML = WS.mode === 'pipeline' ? '<option>Código → Tests → Review</option><option>Diagnóstico → Corrección → Test de regresión</option><option>Historias → Criterios → Gherkin</option>' : '<option>Generador de código</option><option>Revisor de código</option>'; }
+  if (act) { const n = $(`[data-f="${act}"]`); if (n) n.focus(); }
+}
+function stop() { clearInterval(WS.tick); WS.tick = null; }
+function start() {
+  stop(); WS.demo = 'ejecutando'; WS.tog = {};
+  if (RM) { WS.t = 24.8; render(); announce('Ejecutando'); return; }
+  WS.t = 0; render(); announce('Ejecutando');
+  const total = SCH[WS.mode][SCH[WS.mode].length - 1].b;
+  WS.tick = setInterval(() => { WS.t += 0.8; if (WS.t >= total) { stop(); WS.demo = 'completada'; WS.tog = {}; announce('Completada'); } render(); }, 200);
+}
+const announce = (t) => { $('#live').textContent = t; };
+$('#go').addEventListener('click', () => { if (WS.demo === 'ejecutando') { stop(); WS.demo = 'reposo'; WS.tog = {}; announce('Cancelada'); render(); } else start(); });
+$('#demo').addEventListener('change', (e) => { stop(); WS.demo = e.target.value; WS.t = 24.8; WS.tog = {}; render(); announce(e.target.selectedOptions[0].textContent); });
+$('.mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; stop(); WS.mode = b.dataset.mode; WS.tog = {}; if (WS.demo === 'ejecutando') WS.demo = 'reposo'; render(); });
+$('.mode').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const bs = $$('.mode button'), i = bs.indexOf(document.activeElement); bs[(i + 1) % 2].focus(); bs[(i + 1) % 2].click(); } });
+$('#run').addEventListener('click', (e) => {
+  const t = e.target.closest('.tog[data-n]'); if (t) { const list = stages(), s = list.find((x) => x.name === t.dataset.n); WS.tog[s.name] = !isOpen(s, list); render(); return; }
+  if (e.target.closest('a[data-run]')) { e.preventDefault(); return; }
+  if (e.target.closest('[data-act="retry"]')) start();
+});
+const H0 = location.hash.slice(1); if (['reposo', 'ejecutando', 'completada', 'error'].includes(H0)) WS.demo = H0;
+render();
+</script>
+</body>
+</html>

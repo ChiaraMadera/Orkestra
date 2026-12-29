@@ -1,31 +1,19 @@
-<div class="field">
-  <label for="obs-pipeline" class="visually-hidden">Pipeline</label>
-  <select id="obs-pipeline" (change)="onPipeline($event)">
-    @for (option of pipelines(); track option.id) {
-      <option [value]="option.id" [selected]="option.id === pipelineId()">{{ option.name }}</option>
-    }
-  </select>
-</div>
-<div class="field">
-  <label for="obs-period" class="visually-hidden">Período</label>
-  <select id="obs-period" (change)="onPeriod($event)">
-    @for (option of periods; track option.value) {
-      <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
-    }
-  </select>
-</div>
-<div class="legend" role="group" aria-label="Modelos">
-  @for (m of models(); track m.model) {
-    <span class="lg" [class.off]="hidden().has(m.model)" [attr.data-m]="slot(m)">
-      <label class="vis" [title]="'Mostrar u ocultar ' + m.model">
-        <input type="checkbox" [checked]="!hidden().has(m.model)" [attr.aria-label]="'Mostrar ' + m.model" (change)="onVisible(m.model, $event)" />
-        <app-model-glyph [index]="m.index" />
-      </label>
-      <button type="button" class="mname" [class.sel]="selectedModel() === m.model" [attr.aria-pressed]="selectedModel() === m.model" (click)="modelToggle.emit(m.model)">{{ m.model }}</button>
-    </span>
-  }
-</div>
-<div class="seg" role="group" aria-label="Vista">
-  <button type="button" [attr.aria-pressed]="view() === 'model'" (click)="viewChange.emit('model')">Por modelo</button>
-  <button type="button" [attr.aria-pressed]="view() === 'time'" (click)="viewChange.emit('time')">En el tiempo</button>
-</div>
+<form class="ask" aria-label="Filtros" (submit)="$event.preventDefault()">
+  <label for="obs-pipeline" class="sr-only">Pipeline</label>
+  <span class="quiet-select">
+    <select id="obs-pipeline" (change)="onPipeline($event)">
+      @for (option of pipelines(); track option.id) {
+        <option [value]="option.id" [title]="option.name" [selected]="option.id === pipelineId()">{{ option.label }}</option>
+      }
+    </select>
+  </span>
+  <span class="sep" aria-hidden="true">·</span>
+  <label for="obs-period" class="sr-only">Período</label>
+  <span class="quiet-select">
+    <select id="obs-period" (change)="onPeriod($event)">
+      @for (option of periods; track option.value) {
+        <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
+      }
+    </select>
+  </span>
+</form>

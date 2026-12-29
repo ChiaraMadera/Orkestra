@@ -1,10 +1,8 @@
 <details class="data">
   <summary>
-    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>Ver datos
+    <span class="chev" aria-hidden="true"></span>Ver datos
   </summary>
-  @if (message(); as note) {
-    <p class="note sec">{{ note }}</p>
-  } @else {
+  <div class="dbody">
     <div class="dgrid">
       @for (table of tables(); track table.name) {
         <div class="tscroll" tabindex="0" role="region" [attr.aria-label]="'Datos de ' + table.stage + ', desplazable'">
@@ -13,7 +11,7 @@
             <thead>
               <tr>
                 <th scope="col">Modelo</th>
-                <th scope="col" class="r" title="Pasos completados">n</th>
+                <th scope="col" class="r" title="Pasos completados / observados">n</th>
                 <th scope="col" class="r nw">Mediana (s)</th>
                 <th scope="col" class="r nw">p25–p75 (s)</th>
                 <th scope="col" class="r nw">mín–máx (s)</th>
@@ -41,7 +39,7 @@
         <h2>Bitácora</h2>
         <span class="sec count"><span class="num">{{ logRows().length }}</span> de <span class="num">{{ logTotal() }}</span></span>
       </div>
-      <app-observatory-log [rows]="logRows()" [models]="view().models" [message]="logMessage()" />
+      <app-observatory-log [rows]="logRows()" [models]="view().models" />
     </section>
-  }
+  </div>
 </details>

@@ -1,59 +1,9 @@
 /*
- * Observatorio (diseño 04, "por modelo"): una fila de herramientas, una banda a todo el ancho por
- * etapa con su frase y su gráfico, "Ver datos" plegado debajo y una línea de estado. Bordes finos,
- * sin sombras ni degradados, sin paneles laterales.
+ * Observatorio (diseño 02, columna y carreras): la columna de lectura es la clase compartida
+ * `.reading-column` (styles.css), la misma del Workbench. Aquí solo los estados y el aviso de lista vieja.
  */
 :host {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100vh - 41px);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-main {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-main:focus {
-  outline: none;
-}
-
-.tool {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-h1,
-h2 {
-  margin: 0;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-h1 {
-  font-size: 1.125rem;
-  margin-right: 4px;
-}
-
-h2 {
-  font-size: 0.875rem;
-}
-
-.bands {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+  display: block;
 }
 
 .sec {
@@ -65,71 +15,91 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Estados: cargando, error, sin ejecuciones y período vacío (la banda no existe todavía). */
-.skel {
-  position: absolute;
-  inset: 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 3px;
+.state {
+  padding: 48px 0;
 }
 
-.state {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 56px 12px 24px;
-  max-width: 560px;
+.state h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 .state p {
-  margin: 0;
-}
-
-.state .ghost-btn {
-  min-block-size: 28px;
-  padding: 0 0.625rem;
-  text-decoration: none;
-}
-
-.stale {
-  margin: 0;
-  padding: 4px 12px;
-  font-size: 0.75rem;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 0 12px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  font-size: 0.75rem;
+  margin: 0 0 16px;
   color: var(--text-secondary);
 }
 
-.rl {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Botón tranquilo: borde de control, sin relleno (el mismo del diseño 02). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--border-subtle);
+}
+
+.btn:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.skel div {
+  height: 18px;
+  margin-bottom: 14px;
+  background: var(--border-subtle);
+}
+
+.skel .tall {
+  height: 26px;
+}
+
+.skel .gap {
+  margin-top: 30px;
+}
+
+.skel .w100 {
+  width: 100%;
+}
+
+.skel .w94 {
+  width: 94%;
+}
+
+.skel .w88 {
+  width: 88%;
+}
+
+.skel .w76 {
+  width: 76%;
+}
+
+.skel .w62 {
+  width: 62%;
+}
+
+.skel .w40 {
+  width: 40%;
+}
+
+.stale {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 759px) {
-  .tool {
-    gap: 4px 8px;
-    padding: 8px 12px;
-  }
-
-  h1 {
-    flex-basis: 100%;
-  }
-
-  .status {
-    padding: 6px 12px;
+  .btn {
+    min-block-size: 44px;
   }
 }

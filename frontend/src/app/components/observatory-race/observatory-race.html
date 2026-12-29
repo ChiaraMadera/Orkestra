@@ -1,0 +1,67 @@
+@let c = cell();
+<div class="nm">
+  <span class="who">
+    <app-model-glyph [index]="index()" [size]="14" [hollow]="!enough()" />
+    <span class="mn">{{ c.model }}</span>
+  </span>
+  <span class="sub num">{{ nText() }}@if (best()) { · <span class="win">mejor</span>}</span>
+</div>
+
+<div class="track" role="group" [attr.aria-label]="label()">
+  <div class="lane">
+    @for (g of gridLines(); track $index) {
+      <span class="grid" [style.left.%]="g"></span>
+    }
+    <span class="base"></span>
+    @if (bar(); as b) {
+      <span class="bar" [class.hollow]="!b.solid" [style.width.%]="b.left"></span>
+      <span class="med" [style.left.%]="b.left"></span>
+      <span class="mlab num" [class.dim]="!b.solid" [class.left]="!b.right" [style.left]="'calc(' + b.left + '% + ' + (b.right ? 8 : -8) + 'px)'">{{ b.text }}</span>
+    } @else {
+      <span class="mlab num dim at0">n&lt;3</span>
+    }
+    @for (m of marks(); track m.id) {
+      <button
+        type="button"
+        class="mk"
+        [class.hollow]="!enough()"
+        [attr.data-k]="m.id"
+        [attr.data-st]="m.status"
+        [style.left.%]="m.left"
+        [style.top.px]="m.top"
+        [attr.tabindex]="m.current ? 0 : -1"
+        [attr.aria-pressed]="m.pressed"
+        [attr.aria-label]="m.label"
+        (mouseenter)="markEnter.emit(m.id)"
+        (mouseleave)="markLeave.emit(m.id)"
+        (focus)="markFocus.emit(m.id)"
+        (click)="markClick.emit(m.id)"
+        (keydown)="markKeydown.emit({ event: $event, key: m.id })"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+          @if (m.status === 'F') {
+            <path class="x" d="M2.5 2.5l9 9m0-9l-9 9" />
+          } @else if (m.status === 'X') {
+            <rect class="cx" x="2.5" y="2.5" width="9" height="9" />
+          } @else if (slot() === 0) {
+            <circle class="sh" cx="7" cy="7" r="4.8" />
+          } @else if (slot() === 1) {
+            <rect class="sh" x="2.4" y="2.4" width="9.2" height="9.2" />
+          } @else {
+            <path class="sh" d="M7 1.7 L12.4 10.6 L1.6 10.6 Z" />
+          }
+        </svg>
+      </button>
+    }
+  </div>
+</div>
+
+<div class="trendc">
+  <span class="lbl">Evolución</span>
+  <app-observatory-sparkline [series]="series()" [index]="index()" [time]="time()" [maxMs]="domain()?.maxMs ?? 1" [enough]="enough()" [label]="trendLabel()" />
+  <span class="dl num" [class.sec]="delta() === null" [title]="deltaTitle()">{{ deltaText() }}</span>
+</div>
+
+<div class="ratec num" [class.low]="low()">
+  <span class="lbl">Completadas</span><span class="rv">@if (low()) {<span aria-hidden="true">✕ </span>}{{ rateText() }}</span>
+</div>

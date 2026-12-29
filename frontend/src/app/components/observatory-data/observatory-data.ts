@@ -4,6 +4,7 @@ import {
   MIN_SAMPLES,
   Observatory,
   bitacora,
+  raceOrder,
   formatPercent,
   formatSecondsPlain,
   formatSecondsRange,
@@ -14,7 +15,7 @@ import { ObservatoryLog } from '../observatory-log/observatory-log';
 interface CellVm {
   model: string;
   index: number;
-  n: number;
+  n: string;
   median: string;
   quartiles: string;
   range: string;
@@ -30,8 +31,7 @@ interface TableVm {
 /**
  * "Ver datos": a `<details>`, closed by default, with the exact numbers of the charts (one compact
  * table per stage: model, n, median, p25–p75, min–max, % completed; units in the header) and the
- * Bitácora of the latest observations. It is the text equivalent of the bands (S6). Models hidden in
- * the legend stay in the stage tables (the numbers do not change) but leave the Bitácora.
+ * Bitácora of the latest observations. It is the text equivalent of the races (S6).
  */
 @Component({
   selector: 'app-observatory-data',
@@ -42,24 +42,20 @@ interface TableVm {
 })
 export class ObservatoryData {
   readonly view = input.required<Observatory>();
-  readonly hidden = input.required<ReadonlySet<string>>();
-  /** Shown instead of the tables while there is nothing to tabulate (loading, error, empty period). */
-  readonly message = input<string | null>(null);
 
   readonly tables = computed<TableVm[]>(() => {
     const view = this.view();
     return view.rows.map((row, i) => ({
       name: `${i + 1}. ${row.stage.name}`,
       stage: row.stage.name,
-      rows: row.cells
-        .map((cell, j) => ({ cell, index: view.models[j].index }))
-        .sort((a, b) => a.index - b.index)
+      rows: raceOrder(row.cells)
+        .map((cell) => ({ cell, index: view.models.find((m) => m.model === cell.model)?.index ?? 0 }))
         .map(({ cell, index }) => {
         const enough = cell.n >= MIN_SAMPLES;
         return {
           model: cell.model,
           index,
-          n: cell.n,
+          n: `${cell.n}${cell.observed > cell.n ? `/${cell.observed}` : ''}`,
           median: enough ? formatSecondsPlain(cell.median) : '—',
           quartiles: enough ? formatSecondsRange(cell.p25, cell.p75) : '—',
           range: enough ? formatSecondsRange(cell.min, cell.max) : '—',
@@ -69,10 +65,6 @@ export class ObservatoryData {
     }));
   });
 
-  private readonly visible = computed(() => this.view().observations.filter((o) => !this.hidden().has(o.model)));
-  readonly logRows = computed(() => bitacora(this.visible(), DEFAULT_BITACORA_LIMIT));
-  readonly logTotal = computed(() => this.visible().length);
-  readonly logMessage = computed(() =>
-    this.logTotal() === 0 ? 'Todos los modelos están ocultos. Activá uno en la leyenda.' : null,
-  );
+  readonly logRows = computed(() => bitacora(this.view().observations, DEFAULT_BITACORA_LIMIT));
+  readonly logTotal = computed(() => this.view().observations.length);
 }

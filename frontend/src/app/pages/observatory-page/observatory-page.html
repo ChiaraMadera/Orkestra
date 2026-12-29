@@ -1,66 +1,63 @@
-<main id="obs" #main tabindex="-1" aria-labelledby="observatory-heading">
-  <div class="tool">
-    <!-- The page's only h1. Target of the skip link and of focus on navigation (see App.mainHeadingId). -->
-    <h1 id="observatory-heading" tabindex="-1">Observatorio</h1>
-    <app-observatory-filters
-      [pipelines]="pipelineOptions()"
-      [pipelineId]="pipelineId()"
-      [period]="period()"
-      [models]="ready() ? legendModels() : []"
-      [hidden]="hidden()"
-      [selectedModel]="selectedModel()"
-      [view]="viewMode()"
-      (pipelineChange)="selectPipeline($event)"
-      (periodChange)="selectPeriod($event)"
-      (visibility)="setVisibility($event)"
-      (modelToggle)="toggleModel($event)"
-      (viewChange)="setView($event)"
-    />
-  </div>
+<!--
+  Columna de lectura (diseño 02): los filtros como frase editable, un bloque por etapa con su frase y una
+  carrera por modelo, y "Ver datos" plegado debajo. Sin barra de herramientas ni leyenda.
+-->
+<main id="obs" #main class="reading-column" tabindex="-1" aria-labelledby="observatory-heading">
+  <!-- The page's only h1, not visible. Target of the skip link and of focus on navigation (see App.mainHeadingId). -->
+  <h1 id="observatory-heading" class="sr-only" tabindex="-1">Observatorio</h1>
 
-  <div class="bands" [attr.aria-busy]="state() === 'loading' ? 'true' : null">
+  <app-observatory-filters
+    [pipelines]="pipelineOptions()"
+    [pipelineId]="pipelineId()"
+    [period]="period()"
+    (pipelineChange)="selectPipeline($event)"
+    (periodChange)="selectPeriod($event)"
+  />
+
+  <div class="stages" [attr.aria-busy]="state() === 'loading' ? 'true' : null">
     @switch (state()) {
       @case ('ok') {
-        <app-observatory-bands
-          [view]="view()"
-          [mode]="viewMode()"
-          [hidden]="hidden()"
-          [selectedModel]="selectedModel()"
-          (modelSelect)="selectModel($event)"
-        />
+        <app-observatory-chart [view]="view()" [time]="trendTime()" />
       }
       @default {
         @if (state() === 'loading') {
-          <div class="skel" aria-hidden="true"></div>
-        }
-        <div class="state">
-          @switch (state()) {
-            @case ('loading') {
-              <h2>Cargando observaciones…</h2>
-            }
-            @case ('error') {
-              <h2>No se pudieron cargar las observaciones</h2>
-              <p class="sec">La consulta falló. No se modificó ningún dato.</p>
-              <button type="button" class="ghost-btn" [disabled]="store.loadingHistory()" (click)="retry()">Reintentar</button>
-            }
-            @case ('no-runs') {
-              <h2>Todavía no hay ejecuciones</h2>
-              <p class="sec">Cuando ejecutes un pipeline, sus observaciones aparecen acá.</p>
-              <a class="ghost-btn" routerLink="/">Ir al Workbench</a>
-            }
-            @case ('pipeline-empty') {
-              <h2>Todavía no hay ejecuciones de {{ pipelineName() }}</h2>
-              <p class="sec">Cuando ejecutes este pipeline, sus observaciones aparecen acá.</p>
-            }
-            @case ('period-empty') {
-              <h2>Sin ejecuciones de {{ pipelineName() }} en {{ periodText() }}</h2>
-              @if (lastRunText(); as last) {
-                <p class="sec">La última fue el <span class="num">{{ last }}</span>.</p>
+          <div class="skel" aria-hidden="true">
+            <div class="w62 tall"></div>
+            <div class="w100"></div>
+            <div class="w88"></div>
+            <div class="w94"></div>
+            <div class="w40 tall gap"></div>
+            <div class="w100"></div>
+            <div class="w76"></div>
+          </div>
+          <p class="sec">Cargando ejecuciones…</p>
+        } @else {
+          <div class="state">
+            @switch (state()) {
+              @case ('error') {
+                <h2>No se pudieron cargar las ejecuciones</h2>
+                <p>No se modificó ningún dato.</p>
+                <button type="button" class="btn" [disabled]="store.loadingHistory()" (click)="retry()">Reintentar</button>
               }
-              <button type="button" class="ghost-btn" (click)="widen()">{{ widerPeriod().label }}</button>
+              @case ('no-runs') {
+                <h2>Todavía no hay ejecuciones</h2>
+                <p>Cuando ejecutes un pipeline, sus ejecuciones aparecen acá.</p>
+                <a class="btn" routerLink="/">Ir al Workbench</a>
+              }
+              @case ('pipeline-empty') {
+                <h2>Todavía no hay ejecuciones de este pipeline</h2>
+                <p>Cuando lo ejecutes, aparecen acá.</p>
+              }
+              @case ('period-empty') {
+                <h2>Sin ejecuciones en {{ periodText() }}</h2>
+                @if (lastRunText(); as last) {
+                  <p>La última fue el <span class="num">{{ last }}</span>.</p>
+                }
+                <button type="button" class="btn" (click)="widen()">{{ widerPeriod().label }}</button>
+              }
             }
-          }
-        </div>
+          </div>
+        }
       }
     }
   </div>
@@ -69,9 +66,7 @@
     <p class="stale sec">No se pudo actualizar; se muestra la última lista cargada.</p>
   }
 
-  <app-observatory-data [view]="view()" [hidden]="hidden()" [message]="dataMessage()" />
+  @if (ready()) {
+    <app-observatory-data [view]="view()" />
+  }
 </main>
-
-<footer class="status">
-  <span class="rl" [title]="statusLine()">{{ statusLine() }}</span>
-</footer>
