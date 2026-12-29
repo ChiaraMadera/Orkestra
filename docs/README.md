@@ -5,7 +5,6 @@ sources:
   - README.md
   - README.es.md
   - frontend/src/app/app.routes.ts
-  - backend/src/main/resources/application-seed.properties
   - design/system.md
 verified: f351c25
 status: current
@@ -19,23 +18,14 @@ Orkestra is a local-first multi-agent pipeline workbench: it chains LLM agents r
 
 Follow the [Quick Start in the root README](../README.md#quick-start): Docker Compose (`docker compose up --build`, then `http://localhost:4200`) or local development with JDK 21, Maven, Node 22 and pnpm. Either way, Ollama must be running with at least one model pulled.
 
-To see the [Observatorio](glossary.md#observatorio) with sample data instead of your real history, start the backend with the [seed profile](glossary.md#seed-profile) (a separate H2 file, development only) and the frontend as usual:
-
-```bash
-mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
-pnpm --dir frontend start
-```
-
-Then open `http://localhost:4200/observatorio`.
-
-![The Observatorio with the seeded sample runs: instruments panel, one band per stage with a mark per observation, readout with the best model per stage, and the Bitácora table](orkestra-observatorio.png)
+The [Observatorio](glossary.md#observatorio) shows only your real runs: it needs a few runs with at least two local models to compare anything.
 
 ## Start here
 
 - [Scope](architecture/scope.md): what Orkestra is and is not, its pages (Workbench, Historial, Observatorio), pipelines, agents and interfaces.
-- [Glossary](glossary.md): pipeline, step, agent, run, SSE events, median, Observatorio, observation, instrument, band, "Mejor", eligible, seed profile.
+- [Glossary](glossary.md): pipeline, step, agent, run, SSE events, median, Observatorio, observation, instrument, band, "Mejor", eligible.
 - [System context](architecture/c4-context.md): the developer, Orkestra and Ollama (C4 level 1).
-- [Containers](architecture/c4-containers.md): SPA, API, H2, legacy Swing/CLI and the shared core, plus the SPA routes, the seed profile and the API surface (C4 level 2).
+- [Containers](architecture/c4-containers.md): SPA, API, H2, legacy Swing/CLI and the shared core, plus the SPA routes and the API surface (C4 level 2).
 - [Non-functional requirements](architecture/nfr.md): privacy, timeouts, cancellation, persistence, accessibility (measured contrast, keyboard navigation in the chart, text equivalent), runtimes and CI.
 - [Design system](../design/system.md) ([HTML sheet](../design/system.html)): tokens and components copied from `frontend/src/styles.css` and the component CSS.
 
@@ -51,7 +41,7 @@ Then open `http://localhost:4200/observatorio`.
 | [0006](adr/0006-web-ui-as-primary-interface.md) | Web UI (Angular + Spring Boot, Docker Compose) as the primary interface. |
 | [0007](adr/0007-instrument-console-ui.md) | Instrument console as the UI design. |
 | [0008](adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md) | Four pages with one job each, a navigation-only top bar, and one store provided at the app. |
-| [0009](adr/0009-observatory-compares-models-by-latency-and-completion.md) | The Observatorio compares models by latency and completion, with a dev seed in a separate database. |
+| [0009](adr/0009-observatory-compares-models-by-latency-and-completion.md) | The Observatorio compares models by latency and completion, from real runs only. |
 | [0010](adr/0010-muted-semantic-color-palette.md) | Muted semantic color palette on the user's dark tokens. |
 
 ## Planned

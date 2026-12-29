@@ -15,9 +15,9 @@ Architecture docs: [docs/README.md](docs/README.md) (10 architecture decision re
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
-![Orkestra Workbench: navigation bar with Workbench, Historial and Observatorio, the Especificación column with mode switch, model, pipeline, prompt and examples, and the per-stage latency waterfall with the dashed median of previous runs](docs/orkestra-demo.png)
-
-![Orkestra Observatorio with sample data: Instrumentos panel listing three models with n, median and completion rate, one band per pipeline stage with a mark per observation, the Lectura panel with the best model per stage, and the Bitácora table of the latest observations](docs/orkestra-observatorio.png)
+<!-- Add screenshots of Orkestra with real runs in docs/ (for example docs/orkestra-workbench.png) and uncomment:
+![Orkestra Workbench](docs/orkestra-workbench.png)
+-->
 
 ---
 
@@ -28,7 +28,7 @@ Architecture docs: [docs/README.md](docs/README.md) (10 architecture decision re
 - **Real-Time SSE Streaming & Cooperative Cancellation:** Requests execute on Java 21 **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`). Clicking **Cancel** in Angular aborts the `fetch` stream, triggering `Future.cancel(true)` on the backend to immediately interrupt the Ollama HTTP stream.
 - **Persisted Run History & Metrics:** Every pipeline and single-agent run is stored via Spring Data JPA + H2 with per-step outputs, status, model, and execution duration (`ms`).
 - **Four pages, one job each (Angular 22):** the **Workbench** (`/`) is the only place where the prompt is written: a specification column (mode, model, pipeline or agent, prompt, examples), a per-stage latency waterfall against the median of previous runs with an "ahora" marker, and an output panel shown only when relevant. **Historial** (`/historial`) lists saved runs grouped by pipeline or agent with stacked stage bars and totals in seconds, and `/historial/:id` opens one run. The top bar is navigation only. Standalone components, Signals with a read-only `WorkbenchStore` provided once so the workbench survives navigation, Zoneless change detection, dark-mode first (FOUC-free `<meta name="color-scheme">` + `light-dark()`), and WCAG AA contrast.
-- **Observatorio (`/observatorio`):** which model performs best per stage. Every saved step is an observation, every model an instrument, every stage a band: marks on a shared time axis, a median tick per model, a "Mejor" rule (n ≥ 3 and ≥ 80 % completed, lowest median, never an invented score) and a table equivalent of the chart with keyboard navigation between marks. Computed in the browser from `GET /api/runs`; muted semantic colors, status never by color alone.
+- **Observatorio (`/observatorio`):** which local model performs best per stage, comparing the models that have real runs. Every saved step is an observation, every model an instrument, every stage a band: marks on a shared time axis, a median tick per model, a "Mejor" rule (only models with n ≥ 3 and ≥ 80 % completed compete; lowest median wins, never an invented score) and a table equivalent of the chart with keyboard navigation between marks. Computed in the browser from `GET /api/runs`; muted semantic colors, status never by color alone.
 
 ---
 
@@ -62,12 +62,6 @@ pnpm --dir frontend start
 ```
 
 Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into the waterfall and the run is saved; browse it in **Historial** and compare models in **Observatorio** from the top bar.
-
-To see the Observatorio with sample data instead of your real history, start the backend with the dev-only `seed` profile (60 sample runs in a separate H2 file, `./data/orkestra-seed`; the default profile and the Docker image never seed):
-
-```bash
-mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
-```
 
 > **Legacy desktop & CLI adapters** run single agents on the same Java core (no pipelines or console features):
 > ```bash
@@ -117,7 +111,7 @@ mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
 │       │   ├── prompts/      # System prompts: desarrollo, bugfix, historias, texto
 │       │   ├── client/       # LlmClient (port), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Strict config validation + 12-Factor env overrides
-│       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2, dev seed (profile `seed`)
+│       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2
 │       │   └── ui/           # Swing desktop & CLI adapters
 │       └── test/             # Unit & Spring Boot MockMvc/H2 integration tests
 ├── frontend/
@@ -163,7 +157,7 @@ mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
 ## Testing
 
 ```bash
-# Backend — 72 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
+# Backend — 66 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
 # Frontend — 230 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
@@ -187,7 +181,7 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 5. Safety net: CI for both sides, frontend behavior tests, and the UI split into standalone components.
 6. Instrument console redesign: latency waterfall, grouped history with per-stage breakdown, and contrast fixes.
 7. Bug fix and user stories pipelines, with examples per pipeline and readable text output.
-8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio, with a dev seed of sample runs.
+8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio.
 
 It started as a Swing desktop app; the same hexagonal core now powers the web UI, the Swing UI and the CLI. The Swing UI is legacy and lacks the new console features.
 

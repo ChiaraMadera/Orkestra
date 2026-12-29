@@ -12,8 +12,6 @@ sources:
   - frontend/src/app/core/utils/presets.ts
   - frontend/src/app/core/state/workbench.store.ts
   - frontend/src/app/core/utils/observatory.ts
-  - backend/src/main/java/org/example/api/seed/DevSeedRunner.java
-  - backend/src/main/resources/application-seed.properties
 verified: e7a13ae
 status: current
 ---
@@ -46,4 +44,3 @@ Code identifiers and UI labels are partly Spanish (for example "Ejecutar", "Corr
 | <a id="band"></a>Band | One pipeline stage (`stepId`) in the chart of the Observatorio: a horizontal strip on a shared time axis, with one mark per observation and a median tick per model. | Step (the definition in the pipeline) | `Stage` (`observatory.ts`), `ObservatoryChart` |
 | <a id="mejor"></a>"Mejor" | The model shown as best for a stage: among the [eligible](#eligible) models, the lowest median duration; ties by completion rate, then `n`, then name. With none eligible the stage shows "n<3: insuficiente", "Ninguno llega a 80 %" or "Sin datos"; there is no quality score. | A quality ranking | `pickBest`, `noBestText` (`observatory.ts`) |
 | <a id="eligible"></a>Eligible ("Elegible") | A model in a stage that may compete for "Mejor": `n ≥ 3` completed steps and at least 80 % of its observed steps completed. The best model of the stage can be another one. | Best | `eligible`, `MIN_SAMPLES`, `MIN_RATE` (`observatory.ts`); the "Elegible" row in the "Lectura" panel |
-| <a id="seed-profile"></a>Seed profile | The Spring profile `seed`: it inserts 60 deterministic sample runs into a separate H2 file (`./data/orkestra-seed`) so the Observatorio can be shown without touching the real history. Never active by default or in Docker. | Run history (the real one, `./data/agentes-ia`) | `DevSeedRunner`, `application-seed.properties` |

@@ -16,7 +16,6 @@ sources:
   - frontend/src/app/app.routes.ts
   - frontend/src/app/pages/**
   - frontend/src/app/core/utils/observatory.ts
-  - backend/src/main/java/org/example/api/seed/DevSeedRunner.java
 verified: f351c25
 status: current
 ---
@@ -62,8 +61,6 @@ The web UI has four pages, each with one job; the top bar is navigation only and
 | `/historial` | History | Browse saved runs, grouped by pipeline or agent, newest first; each row opens its run. | `pages/history-page/`, `components/history-panel/` |
 | `/historial/:id` | Run detail | Read one saved run with its per-stage outputs (`GET /api/runs/{id}`). | `pages/run-detail-page/` |
 | `/observatorio` | Observatorio | Which model performs best per stage: marks per observation, a median tick per model, the "Mejor" rule and the latest observations as a table (the "Bitácora"). Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
-
-To see the Observatorio with sample data, run the backend with the [seed profile](../glossary.md#seed-profile) (`mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed`).
 
 ## Pipelines
 

@@ -633,7 +633,7 @@ describe('display helpers of the page', () => {
   });
 
   it('cuts long run ids to 8 characters and keeps short ones', () => {
-    expect(shortRunId('seed-001')).toBe('seed-001');
+    expect(shortRunId('run-0001')).toBe('run-0001');
     expect(shortRunId('3f2a9c1e-77aa-4b1d-9d0e-aaaaaaaaaaaa')).toBe('3f2a9c1e');
     expect(shortRunId('l1')).toBe('l1');
   });

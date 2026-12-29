@@ -15,9 +15,9 @@ Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (1
 
 **Orkestra** es una plataforma local de orquestación de **pipelines multi-agente** sobre modelos de [Ollama](https://ollama.com/), construida con **Java 21**, **Spring Boot 3.3** y **Angular 22**. Encadena agentes especializados en tres pipelines (código → tests → review, diagnóstico de bugs → corrección → test de regresión, e historias de usuario → Gherkin), transmite cada etapa en tiempo real vía **Server-Sent Events (SSE)** con cancelación real en caliente y persiste el historial de ejecuciones junto con métricas de latencia por paso en **H2 / JPA**.
 
-![Workbench de Orkestra: barra de navegación con Workbench, Historial y Observatorio, columna Especificación con interruptor de modo, modelo, pipeline, prompt y ejemplos, y cascada de latencias por etapa con la mediana discontinua de corridas anteriores](docs/orkestra-demo.png)
-
-![Observatorio de Orkestra con datos de muestra: panel Instrumentos con tres modelos y su n, mediana y porcentaje de completadas, una banda por etapa del pipeline con una marca por observación, panel Lectura con el mejor modelo por etapa y tabla Bitácora con las últimas observaciones](docs/orkestra-observatorio.png)
+<!-- Agregá capturas de Orkestra con corridas reales en docs/ (por ejemplo docs/orkestra-workbench.png) y descomentá:
+![Workbench de Orkestra](docs/orkestra-workbench.png)
+-->
 
 ---
 
@@ -28,7 +28,7 @@ Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (1
 - **Streaming SSE en vivo con cancelación real:** las ejecuciones corren sobre **Virtual Threads** de Java 21 (`Executors.newVirtualThreadPerTaskExecutor()`). Al pulsar **Cancelar** en Angular, `AbortController` corta el `fetch` y Spring Boot invoca `Future.cancel(true)` para interrumpir inmediatamente la lectura HTTP hacia Ollama.
 - **Historial y métricas persistidas:** cada corrida de pipeline o agente queda guardada en H2 vía Spring Data JPA con salida por etapa, estado, modelo y duración en milisegundos.
 - **Cuatro páginas, un trabajo cada una (Angular 22):** el **Workbench** (`/`) es el único lugar donde se escribe el prompt: columna de especificación (modo, modelo, pipeline o agente, prompt, ejemplos), cascada de latencias por etapa frente a la mediana de corridas anteriores con marcador "ahora" y panel de salida que aparece solo cuando hace falta. **Historial** (`/historial`) lista las corridas guardadas agrupadas por pipeline o agente, con barras apiladas por etapa y totales en segundos, y `/historial/:id` abre una corrida. La barra superior es solo navegación. Standalone Components, Signals con un `WorkbenchStore` de solo lectura provisto una sola vez para que el workbench sobreviva a la navegación, detección de cambios Zoneless, modo oscuro por defecto sin FOUC (`<meta name="color-scheme">` + `light-dark()`) y contraste WCAG AA.
-- **Observatorio (`/observatorio`):** qué modelo rinde mejor por etapa. Cada paso guardado es una observación, cada modelo un instrumento y cada etapa una banda: marcas sobre un eje de tiempo compartido, una marca de mediana por modelo, la regla "Mejor" (n ≥ 3 y ≥ 80 % completadas, menor mediana, nunca un puntaje inventado) y una tabla equivalente del gráfico con navegación por teclado entre marcas. Se calcula en el navegador desde `GET /api/runs`; colores semánticos apagados, el estado nunca solo por color.
+- **Observatorio (`/observatorio`):** qué modelo local rinde mejor por etapa, comparando los que tienen corridas reales. Cada paso guardado es una observación, cada modelo un instrumento y cada etapa una banda: marcas sobre un eje de tiempo compartido, una marca de mediana por modelo, la regla "Mejor" (solo compiten los modelos con n ≥ 3 y ≥ 80 % completadas; gana la menor mediana, nunca un puntaje inventado) y una tabla equivalente del gráfico con navegación por teclado entre marcas. Se calcula en el navegador desde `GET /api/runs`; colores semánticos apagados, el estado nunca solo por color.
 
 ---
 
@@ -62,12 +62,6 @@ pnpm --dir frontend start
 ```
 
 Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un pipeline, tomá uno de sus ejemplos (o escribí tu propia entrada) y pulsá **Ejecutar** (Ctrl/Cmd+Enter). Cada etapa avanza en vivo en la cascada y la corrida queda guardada; mirala en **Historial** y compará modelos en **Observatorio** desde la barra superior.
-
-Para ver el Observatorio con datos de muestra en lugar de tu historial real, levantá el backend con el perfil `seed` (solo desarrollo: 60 corridas de muestra en un archivo H2 aparte, `./data/orkestra-seed`; el perfil por defecto y la imagen Docker nunca cargan datos de muestra):
-
-```bash
-mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
-```
 
 > **Modos escritorio y consola heredados** ejecutan agentes individuales sobre el mismo núcleo Java (sin pipelines ni funciones de la consola):
 > ```bash
@@ -117,7 +111,7 @@ mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
 │       │   ├── prompts/      # Prompts de sistema: desarrollo, bugfix, historias, texto
 │       │   ├── client/       # LlmClient (puerto), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Validación estricta + overrides 12-Factor por env vars
-│       │   ├── api/          # Adaptador Spring Boot: REST, SSE, CORS, JPA/H2, seed de desarrollo (perfil `seed`)
+│       │   ├── api/          # Adaptador Spring Boot: REST, SSE, CORS, JPA/H2
 │       │   └── ui/           # Adaptadores Swing y CLI
 │       └── test/             # Tests unitarios e integración Spring Boot (MockMvc + H2)
 ├── frontend/
@@ -163,7 +157,7 @@ mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
 ## Tests
 
 ```bash
-# Backend — 72 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
+# Backend — 66 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
 mvn -f backend/pom.xml test
 
 # Frontend — 230 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatorio, errores), luego build de producción
@@ -187,7 +181,7 @@ A partir de esa base inicial, evolucionó de forma independiente hacia **Orkestr
 5. Red de seguridad: CI para ambos lados, tests de comportamiento del frontend y la UI dividida en componentes standalone.
 6. Rediseño como consola de instrumentos: cascada de latencias, historial agrupado con desglose por etapa y mejoras de contraste.
 7. Pipelines de bug fix e historias de usuario, con ejemplos por pipeline y salida de texto legible.
-8. Páginas con un trabajo cada una, barra superior solo de navegación, paleta semántica apagada y el Observatorio, con un seed de desarrollo de corridas de muestra.
+8. Páginas con un trabajo cada una, barra superior solo de navegación, paleta semántica apagada y el Observatorio.
 
 Nació como una app de escritorio Swing; el mismo núcleo hexagonal hoy impulsa la UI web, la UI Swing y la CLI. La UI Swing es heredada y no incluye las funciones nuevas de la consola.
 
