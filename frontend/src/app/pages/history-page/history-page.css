@@ -3,7 +3,7 @@
  * cantidad de corridas y "Actualizar" (la fila de herramientas del panel); debajo, la tabla a todo el ancho.
  */
 .history-page {
-  min-height: calc(100vh - 49px);
+  min-height: calc(100vh - 41px);
   display: flex;
   flex-direction: column;
 }

@@ -463,7 +463,7 @@ describe('Workbench behavior', () => {
     });
     await settle();
 
-    expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
+    expect(text(root.querySelector('main dl.run-summary'))).toContain('qwen2.5:7b');
     expect(document.title).toBe('Pipeline de Desarrollo — Historial | Orkestra');
     expect(text(root.querySelector('[aria-labelledby="run-spec-heading"]'))).toContain('Implementa un CuitValidator');
     expect(runSummary()).toContain('Error');

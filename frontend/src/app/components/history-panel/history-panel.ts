@@ -20,25 +20,22 @@ export interface HistoryRow {
   segments: HistorySegment[];
   /** Per-stage detail for assistive technology (the bar itself is hidden from it). */
   detail: string;
-  /** The run's model differs from the group's, so the row shows it. */
-  showModel: boolean;
   /** The run's target as currently named in the catalog (stored name when unknown). */
   name: string;
 }
 
-/** Consecutive runs of the same target, named once in a row-group header. */
+/** All the runs of one target, named once in a row-group header. */
 export interface HistoryGroup {
   key: string;
   name: string;
-  /** The model most runs of the group used; rows only show theirs when it differs. */
-  model: string;
+  /** Stage names joined with arrows (the group header's `title`); empty when unknown. */
+  stages: string;
   rows: HistoryRow[];
 }
 
 /**
- * Saved runs as the console's history table (design 03, decluttered in S6): consecutive runs of
- * the same target grouped under one name, and per row only what differs: date (and model when it
- * differs), status, a stacked bar with each stage's share of the total, and the total in seconds.
+ * Saved runs as the console's history table (design 03, decluttered in S6): the runs of
+ * each target grouped under one header ("<name> · <count>", the stage list in a `title`), and per row the date and model, status, a stacked bar with each stage's share of the total, and the total in seconds.
  * The per-stage durations are in the row's accessible text and in the run detail. Loading, empty
  * and error states; each row links to the saved run's own page (`/historial/:id`), which never
  * touches the workbench, so the rows stay available during a run.
@@ -76,25 +73,24 @@ export class HistoryPanel {
   readonly overflowing = this.#overflowing.asReadonly();
 
   readonly groups = computed<HistoryGroup[]>(() => {
-    const groups: { key: string; name: string; runs: RunSummaryDto[] }[] = [];
+    // One group per target (pipelineId, `agent:<id>` for agents), wherever its runs sit in the list.
+    // The list is newest first, so groups appear ordered by their latest run and rows keep that order.
+    const byTarget = new Map<string, RunSummaryDto[]>();
     for (const run of this.store.runs()) {
-      const name = this.store.runName(run);
-      const last = groups.at(-1);
-      if (last && last.name === name) {
-        last.runs.push(run);
+      const runs = byTarget.get(run.pipelineId);
+      if (runs) {
+        runs.push(run);
       } else {
-        groups.push({ key: run.id, name, runs: [run] });
+        byTarget.set(run.pipelineId, [run]);
       }
     }
-    return groups.map(({ key, name, runs }) => {
-      const model = mostCommon(runs.map((run) => run.model));
-      return { key, name, model, rows: runs.map((run) => this.toRow(run, model, name)) };
-    });
-  });
-
-  readonly runCountLabel = computed(() => {
-    const n = this.store.runs().length;
-    return n === 1 ? '1 corrida' : `${n} corridas`;
+    const groups = Array.from(byTarget, ([key, runs]) => ({ key, name: this.store.runName(runs[0]), runs }));
+    return groups.map(({ key, name, runs }) => ({
+      key,
+      name,
+      stages: this.stageList(runs[0]),
+      rows: runs.map((run) => this.toRow(run, name)),
+    }));
   });
 
   constructor() {
@@ -128,7 +124,16 @@ export class HistoryPanel {
     return formatShortDate(iso, this.clock());
   }
 
-  private toRow(run: RunSummaryDto, groupModel: string, name: string): HistoryRow {
+  /** Stage names of the run's pipeline: the catalog's, else the run's own steps. */
+  private stageList(run: RunSummaryDto): string {
+    const catalog = this.store.pipelines().find((pipeline) => pipeline.id === run.pipelineId);
+    const names = catalog
+      ? catalog.steps.map((step) => step.displayName)
+      : [...(run.steps ?? [])].sort((a, b) => a.stepIndex - b.stepIndex).map((step) => step.displayName);
+    return names.join(' → ');
+  }
+
+  private toRow(run: RunSummaryDto, name: string): HistoryRow {
     const steps = [...(run.steps ?? [])].sort((a, b) => a.stepIndex - b.stepIndex);
     const sum = steps.reduce((acc, step) => acc + Math.max(0, step.durationMs), 0);
     const whole = Math.max(run.totalDurationMs, sum);
@@ -143,24 +148,10 @@ export class HistoryPanel {
         return `${step.displayName} ${formatSeconds(step.durationMs)}${status}`;
       })
       .join('; ');
-    return { run, segments, detail, showModel: run.model !== groupModel, name };
+    return { run, segments, detail, name };
   }
 }
 
 function statusSuffix(step: RunStepSummaryDto, separator: string): string {
   return step.status === 'COMPLETED' ? '' : `${separator}${statusLabel(step.status)}`;
-}
-
-/** The most frequent value; ties go to the one that appears first. */
-function mostCommon(values: string[]): string {
-  const counts = new Map<string, number>();
-  let best = values[0] ?? '';
-  for (const value of values) {
-    const count = (counts.get(value) ?? 0) + 1;
-    counts.set(value, count);
-    if (count > (counts.get(best) ?? 0)) {
-      best = value;
-    }
-  }
-  return best;
 }

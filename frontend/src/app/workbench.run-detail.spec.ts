@@ -185,7 +185,7 @@ describe('Run detail route (S2, S3)', () => {
     return region ? (region.textContent ?? '') : null;
   }
 
-  it('renders a deep-linked saved run with banner, summary, specification, waterfall and outputs', async () => {
+  it('renders a deep-linked saved run with summary, specification, waterfall and outputs', async () => {
     await render(HISTORY, '/historial/run-1');
     // Loading state until the run arrives.
     expect(text(heading())).toBe('Cargando ejecución…');
@@ -200,7 +200,7 @@ describe('Run detail route (S2, S3)', () => {
     expect(heading()!.id).toBe('run-detail-heading');
     expect(heading()!.getAttribute('tabindex')).toBe('-1');
     expect(document.title).toBe(`${NAME} — Historial | Orkestra`);
-    expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
+    expect(root.querySelector('.history-banner')).toBeNull();
 
     const dl = root.querySelector('main dl.run-summary')!;
     expect(Array.from(dl.querySelectorAll('dt')).map(text)).toEqual(['Estado', 'Total', 'Modelo', 'Fecha']);

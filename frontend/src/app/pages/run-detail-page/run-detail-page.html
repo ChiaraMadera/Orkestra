@@ -7,9 +7,6 @@
       <span>Volver al historial</span>
     </a>
     <h1 id="run-detail-heading" tabindex="-1">{{ heading() }}</h1>
-    @if (state() === 'loaded' && view.detail(); as run) {
-      <p app-saved-run-banner [run]="run"></p>
-    }
   </div>
 
   @switch (state()) {
@@ -59,12 +56,13 @@
                 class="ghost-btn"
                 [disabled]="store.isRunning()"
                 [attr.aria-describedby]="store.isRunning() ? 'use-spec-note' : null"
+                [attr.title]="store.isRunning() ? 'Disponible al terminar la ejecución en curso.' : null"
                 (click)="useSpecification()"
               >
                 Usar esta especificación
               </button>
               @if (store.isRunning()) {
-                <span id="use-spec-note" class="use-spec-note">Disponible al terminar la ejecución en curso.</span>
+                <span id="use-spec-note" class="visually-hidden">Disponible al terminar la ejecución en curso.</span>
               }
             </div>
           </div>

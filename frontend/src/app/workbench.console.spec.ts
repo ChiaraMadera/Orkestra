@@ -191,23 +191,31 @@ describe('Workbench instrument console', () => {
     expect(root.querySelector('.run-summary')).toBeNull();
   });
 
-  it('explains in the top bar that selectors are locked only while a run is in progress', async () => {
+  it('locks the selectors with the reason in a title, only while a run is in progress', async () => {
     await render();
-    const topbar = root.querySelector('header')!;
-    expect(text(topbar)).not.toContain(LOCK_NOTE);
+    const locked = () => [
+      ...Array.from(root.querySelectorAll<HTMLElement>('form [role="group"] button')),
+      root.querySelector<HTMLElement>('#model-select')!,
+      root.querySelector<HTMLElement>('#target-select')!,
+      prompt(),
+    ];
+    expect(locked().every((el) => el.getAttribute('title') === null)).toBe(true);
+    expect(text(root)).not.toContain(LOCK_NOTE);
 
     prompt().value = 'Crea un record Money inmutable';
     prompt().dispatchEvent(new Event('input'));
     await settle();
     button('Ejecutar pipeline')!.click();
     await settle();
-    expect(text(topbar)).toContain(LOCK_NOTE);
+    expect(locked().every((el) => el.getAttribute('title') === 'Bloqueado durante la corrida')).toBe(true);
+    // The reason is no longer visible copy.
+    expect(text(root)).not.toContain(LOCK_NOTE);
     expect(root.querySelectorAll('[aria-live]').length).toBe(1);
 
     server.close();
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
-    expect(text(topbar)).not.toContain(LOCK_NOTE);
+    expect(locked().every((el) => el.getAttribute('title') === null)).toBe(true);
   });
 });

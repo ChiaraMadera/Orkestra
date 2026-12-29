@@ -8,13 +8,51 @@
   border-right: 1px solid var(--border-subtle);
 }
 
-.target-field {
+/* Interruptor segmentado Pipeline | Agente: el modo activo se marca con aria-pressed. */
+.mode-switch {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.target-field .control-select {
+.mode-btn {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  padding: 0 0.65rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.mode-btn + .mode-btn {
+  border-left: 1px solid var(--control-border);
+}
+
+.mode-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.mode-btn[aria-pressed='true'] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.mode-btn:disabled {
+  cursor: not-allowed;
+}
+
+.mode-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+.field {
+  display: flex;
+}
+
+.field .control-select {
   flex: 1;
   min-width: 0;
 }
@@ -22,7 +60,7 @@
 textarea {
   width: 100%;
   resize: vertical;
-  min-height: 96px;
+  min-height: 220px;
   background: var(--bg-surface);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
@@ -72,6 +110,13 @@ textarea:disabled {
 
 .preset-item:hover {
   color: var(--text-primary);
+}
+
+/* Ejemplo elegido: solo el estilo seleccionado (texto principal y marca de acento), sin etiqueta. */
+.preset-item[aria-current='true'] {
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--accent);
+  padding-left: 0.375rem;
 }
 
 .composer-actions {
@@ -164,6 +209,10 @@ progress::-moz-progress-bar {
 }
 
 @media (max-width: 900px) {
+  textarea {
+    min-height: 120px;
+  }
+
   :host {
     padding: var(--space-4);
     border-right: 0;

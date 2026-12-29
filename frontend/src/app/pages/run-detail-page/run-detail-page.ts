@@ -6,7 +6,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { OutputPanel } from '../../components/output-panel/output-panel';
 import { PipelineStage } from '../../components/pipeline-stage/pipeline-stage';
-import { SavedRunBanner } from '../../components/saved-run-banner/saved-run-banner';
 import { ApiService } from '../../core/services/api.service';
 import { RUN_VIEW } from '../../core/state/run-view';
 import { WorkbenchStore } from '../../core/state/workbench.store';
@@ -17,14 +16,14 @@ export type RunDetailState = 'loading' | 'loaded' | 'not-found' | 'error';
 
 /**
  * Route `/historial/:id`: one saved run on its own page (S2), loaded by id into page-local state
- * ({@link SavedRunView}): banner, summary, specification, the read-only waterfall (medians exclude
+ * ({@link SavedRunView}): summary, specification, the read-only waterfall (medians exclude
  * the run) and the stage outputs. Loading, not-found and error-with-retry states. The workbench
  * store is only read (catalog names, history) or asked to announce; its run state is never touched,
  * except by the explicit "Usar esta especificación" action, which sets prompt and target only.
  */
 @Component({
   selector: 'app-run-detail-page',
-  imports: [RouterLink, SavedRunBanner, PipelineStage, OutputPanel],
+  imports: [RouterLink, PipelineStage, OutputPanel],
   providers: [SavedRunView, { provide: RUN_VIEW, useExisting: SavedRunView }],
   templateUrl: './run-detail-page.html',
   styleUrl: './run-detail-page.css',

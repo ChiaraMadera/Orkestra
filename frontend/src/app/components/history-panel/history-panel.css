@@ -128,7 +128,7 @@ tbody td.num {
   white-space: normal;
 }
 
-.group-model {
+.group-count {
   font-weight: 400;
   font-family: var(--font-mono);
   font-size: 0.75rem;

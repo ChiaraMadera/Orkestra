@@ -2,8 +2,52 @@
   {{ store.mode() === 'pipeline' ? 'Especificación' : 'Entrada' }}
 </h2>
 
-<div class="target-field">
-  <label for="target-select" class="compact-label">
+<div class="mode-switch" role="group" aria-label="Modo de ejecución">
+  <button
+    type="button"
+    class="mode-btn"
+    [attr.aria-pressed]="store.mode() === 'pipeline'"
+    [disabled]="store.isRunning()"
+    [attr.title]="lockReason()"
+    (click)="store.setMode('pipeline')"
+  >
+    Pipeline
+  </button>
+  <button
+    type="button"
+    class="mode-btn"
+    [attr.aria-pressed]="store.mode() === 'agent'"
+    [disabled]="store.isRunning()"
+    [attr.title]="lockReason()"
+    (click)="store.setMode('agent')"
+  >
+    Agente
+  </button>
+</div>
+
+<div class="field">
+  <label for="model-select" class="visually-hidden">Modelo</label>
+  <select
+    id="model-select"
+    name="model"
+    [ngModelOptions]="{ standalone: true }"
+    class="control-select"
+    [ngModel]="store.selectedModel()"
+    (ngModelChange)="store.setModel($event)"
+    [disabled]="store.isRunning() || store.models().length === 0"
+    [attr.title]="lockReason()"
+  >
+    @if (store.models().length === 0) {
+      <option value="">Sin modelos detectados</option>
+    }
+    @for (m of store.models(); track m) {
+      <option [value]="m">{{ m }}</option>
+    }
+  </select>
+</div>
+
+<div class="field">
+  <label for="target-select" class="visually-hidden">
     {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
   </label>
   <select
@@ -13,6 +57,7 @@
     [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
     (ngModelChange)="store.onTargetChange($event)"
     [disabled]="store.isRunning()"
+    [attr.title]="lockReason()"
   >
     @if (store.mode() === 'pipeline') {
       @for (p of store.pipelines(); track p.id) {
@@ -37,14 +82,20 @@
   (ngModelChange)="store.setPrompt($event)"
   (keydown)="onTextareaKeydown($event)"
   [disabled]="store.isRunning()"
+  [attr.title]="lockReason()"
 ></textarea>
 
 @if (!store.isRunning() && store.presets().length > 0) {
-  <h3 id="presets-heading" class="section-label presets-heading">Ejemplos</h3>
+  <h3 id="presets-heading" class="compact-label presets-heading">Ejemplos</h3>
   <ul class="preset-list" aria-labelledby="presets-heading">
     @for (preset of store.presets(); track preset.label) {
       <li>
-        <button type="button" class="preset-item" (click)="store.applyPreset(preset)">
+        <button
+          type="button"
+          class="preset-item"
+          [attr.aria-current]="store.promptInput() === preset.prompt ? 'true' : null"
+          (click)="store.applyPreset(preset)"
+        >
           {{ preset.label }}
         </button>
       </li>

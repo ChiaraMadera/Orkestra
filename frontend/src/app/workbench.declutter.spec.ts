@@ -343,21 +343,22 @@ describe('Decluttered console (S6)', () => {
       await goTo('/historial');
 
       expect(headers()).toEqual(['Fecha', 'Estado', 'Etapas', 'Total']);
-      // The target is named once per consecutive group, with its usual model.
+      // The target is named once per group (all its runs together), with the run count.
       expect(groupLabels()).toEqual([
-        'Pipeline de Desarrollo · llama3.2:3b',
-        'Generador de código · llama3.2:3b',
-        // Stored as 'Pipeline antiguo', but its id is in the catalog: the current name wins.
-        'Pipeline de Desarrollo · llama3.2:3b',
+        // The third run is stored as 'Pipeline antiguo', but its id is in the catalog: the current
+        // name wins and it joins the pipeline's group.
+        'Pipeline de Desarrollo · 3',
+        'Generador de código · 1',
       ]);
-      const [a, b, agent, legacy] = runRows().map(cells);
+      // Rows follow their group: the pipeline's three runs, then the agent's.
+      const [a, b, legacy, agent] = runRows().map(cells);
 
       // Each row shows only what differs: the target name is not repeated visibly.
       expect(visibleText(a['Fecha'])).not.toContain('Pipeline de Desarrollo');
       expect(text(a['Fecha'])).toContain('Pipeline de Desarrollo');
       expect(a['Fecha'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
-      // The model only shows when it differs from the group's.
-      expect(visibleText(a['Fecha'])).not.toContain('llama3.2:3b');
+      // The model shows on every row (the group header carries only the name and the count).
+      expect(visibleText(a['Fecha'])).toContain('llama3.2:3b');
       expect(visibleText(b['Fecha'])).toContain('qwen2.5:7b');
 
       expect(text(a['Total'])).toBe('12.3 s');

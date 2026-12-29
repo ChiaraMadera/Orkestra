@@ -249,21 +249,31 @@
   visibility: visible;
 }
 
+/* Angosto (artboard 02): nombre y valor comparten la primera línea; la pista y el eje ocupan todo el ancho. */
 @media (max-width: 760px) {
-  :host {
-    --wf-value: 10.5rem;
-  }
-
   .wf-axis {
     margin-left: 0;
+    margin-right: 0;
   }
 
   .wf-row {
-    grid-template-columns: minmax(0, 1fr) var(--wf-value);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name value'
+      'track track';
   }
 
   .wf-name {
-    grid-column: 1 / -1;
-    min-height: 28px;
+    grid-area: name;
+    min-height: 34px;
+  }
+
+  .wf-value {
+    grid-area: value;
+    min-height: 34px;
+  }
+
+  .wf-track {
+    grid-area: track;
   }
 }
