@@ -1,112 +1,30 @@
 /*
- * Rejilla de la consola de instrumentos (diseño 03), sin la franja del historial:
- *   spec | instr
- *   spec | output
- * La columna de especificación ocupa todo el alto; la salida, cuando hay, usa el ancho del instrumento.
- * Los bordes son líneas finas; no hay sombras, degradados ni tarjetas flotantes.
+ * Una sola columna centrada (diseño 01): unos 880px útiles de lectura, con relleno para pantallas
+ * angostas. Sin columnas laterales, sin tarjetas flotantes ni sombras.
  */
-.workspace {
-  display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    'spec instr'
-    'spec output';
-  min-height: calc(100vh - 49px);
+:host {
+  display: block;
 }
 
-.workspace > form {
-  grid-area: spec;
+.column {
+  display: block;
+  width: min(928px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--space-5) 96px;
 }
 
-.main-panel {
-  grid-area: instr;
-  min-width: 0;
-  padding: var(--space-4) var(--space-5) var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.column:focus {
+  outline: none;
 }
 
-/* Sin salida que mostrar, el instrumento ocupa también la fila de la salida (sin hueco). */
-.main-panel:last-child {
-  grid-row: 1 / -1;
+/* El aviso de error de la corrida (o del catálogo) se separa del prompt solo cuando existe. */
+app-error-banner.active {
+  display: block;
+  margin-top: var(--space-4);
 }
 
-.workspace > section {
-  grid-area: output;
-  align-self: start;
-  border-top: 1px solid var(--border-strong);
-}
-
-.saved-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-left: 2px solid var(--status-ok);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  font-size: 0.8125rem;
-}
-
-.saved-notice > svg {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  color: var(--status-ok);
-}
-
-.saved-notice > span {
-  flex: 1;
-}
-
-.saved-notice a {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.saved-notice a:hover {
-  color: var(--accent-hover);
-}
-
-.notice-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-}
-
-.notice-close:hover {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-
-.notice-close svg {
-  width: 10px;
-  height: 10px;
-}
-
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas:
-      'spec'
-      'instr'
-      'output';
-  }
-
-  .main-panel:last-child {
-    grid-row: auto;
-  }
-
-  .main-panel {
-    padding: var(--space-4);
+@media (max-width: 759px) {
+  .column {
+    padding: 0 var(--space-4) 96px;
   }
 }

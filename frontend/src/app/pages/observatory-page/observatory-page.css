@@ -1,0 +1,105 @@
+/*
+ * Observatorio (diseño 02, columna y carreras): la columna de lectura es la clase compartida
+ * `.reading-column` (styles.css), la misma del Workbench. Aquí solo los estados y el aviso de lista vieja.
+ */
+:host {
+  display: block;
+}
+
+.sec {
+  color: var(--text-secondary);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  padding: 48px 0;
+}
+
+.state h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.state p {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+}
+
+/* Botón tranquilo: borde de control, sin relleno (el mismo del diseño 02). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--border-subtle);
+}
+
+.btn:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.skel div {
+  height: 18px;
+  margin-bottom: 14px;
+  background: var(--border-subtle);
+}
+
+.skel .tall {
+  height: 26px;
+}
+
+.skel .gap {
+  margin-top: 30px;
+}
+
+.skel .w100 {
+  width: 100%;
+}
+
+.skel .w94 {
+  width: 94%;
+}
+
+.skel .w88 {
+  width: 88%;
+}
+
+.skel .w76 {
+  width: 76%;
+}
+
+.skel .w62 {
+  width: 62%;
+}
+
+.skel .w40 {
+  width: 40%;
+}
+
+.stale {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 759px) {
+  .btn {
+    min-block-size: 44px;
+  }
+}

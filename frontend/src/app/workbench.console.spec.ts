@@ -135,15 +135,15 @@ describe('Workbench instrument console', () => {
 
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input')!;
 
-  it('orders the specification column before the run instrument, with the history on its own page', async () => {
+  it('orders the prompt before the run in one column, with the history on its own page', async () => {
     await render();
 
-    const form = root.querySelector('form')!;
     const main = root.querySelector('main')!;
-    expect(labelledByText(form)).toBe('Especificación');
+    const form = main.querySelector('form')!;
+    expect(form.getAttribute('aria-label')).toBe('Especificación');
     expect(form.contains(prompt())).toBe(true);
     expect(main.querySelector('h1')?.id).toBe('workbench-heading');
-    expect(follows(form, main)).toBe(true);
+    expect(follows(form, main.querySelector('ol[aria-label="Etapas del pipeline"]')!)).toBe(true);
     // S1: the history is no longer part of the workbench; it is the main content of /historial.
     expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
     await goTo('/historial');
@@ -191,23 +191,31 @@ describe('Workbench instrument console', () => {
     expect(root.querySelector('.run-summary')).toBeNull();
   });
 
-  it('explains in the top bar that selectors are locked only while a run is in progress', async () => {
+  it('locks the selectors with the reason in a title, only while a run is in progress', async () => {
     await render();
-    const topbar = root.querySelector('header')!;
-    expect(text(topbar)).not.toContain(LOCK_NOTE);
+    const locked = () => [
+      ...Array.from(root.querySelectorAll<HTMLElement>('form [role="group"] button')),
+      root.querySelector<HTMLElement>('#model-select')!,
+      root.querySelector<HTMLElement>('#target-select')!,
+      prompt(),
+    ];
+    expect(locked().every((el) => el.getAttribute('title') === null)).toBe(true);
+    expect(text(root)).not.toContain(LOCK_NOTE);
 
     prompt().value = 'Crea un record Money inmutable';
     prompt().dispatchEvent(new Event('input'));
     await settle();
     button('Ejecutar pipeline')!.click();
     await settle();
-    expect(text(topbar)).toContain(LOCK_NOTE);
+    expect(locked().every((el) => el.getAttribute('title') === 'Bloqueado durante la corrida')).toBe(true);
+    // The reason is no longer visible copy.
+    expect(text(root)).not.toContain(LOCK_NOTE);
     expect(root.querySelectorAll('[aria-live]').length).toBe(1);
 
     server.close();
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
-    expect(text(topbar)).not.toContain(LOCK_NOTE);
+    expect(locked().every((el) => el.getAttribute('title') === null)).toBe(true);
   });
 });

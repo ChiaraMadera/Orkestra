@@ -3,122 +3,226 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Orkestra — Design system</title>
 <style>
+/* Valores copiados de frontend/src/styles.css (tokens y primitivas) y de los CSS de componentes citados. Solo oscuro. */
 :root {
   color-scheme: dark;
-  --bg-canvas: light-dark(#f6f5f0, #0a0c10);
-  --bg-chrome: light-dark(#eeede7, #10131a);
-  --bg-surface: light-dark(#ffffff, #141821);
-  --bg-elevated: light-dark(#f1efe9, #1b212e);
-  --bg-code: light-dark(#f4f3ee, #07090d);
-  --border-subtle: light-dark(#dfdCD3, #232936);
-  --border-strong: light-dark(#c5c0b4, #343e52);
-  --text-primary: light-dark(#14171f, #f2f4f8);
-  --text-secondary: light-dark(#4d5565, #98a2b3);
-  --text-muted: light-dark(#636a77, #768195);
-  --accent: light-dark(#9c5a0b, #e5a93c);
-  --accent-hover: light-dark(#7f4708, #f0b954);
-  --accent-tint: light-dark(rgba(180, 105, 14, 0.1), rgba(229, 169, 60, 0.12));
-  --accent-ink: light-dark(#ffffff, #0a0c10);
-  --status-run: light-dark(#1d4ed8, #60a5fa);
-  --status-ok: light-dark(#15803d, #34d399);
-  --status-err: light-dark(#b91c1c, #f87171);
-  --status-warn: light-dark(#a16207, #fbbf24);
-  --scroll-track: light-dark(#e7e5de, #10131a);
-  --scroll-thumb: light-dark(#9ca3af, #364054);
+  --bg-canvas: #0d0d11;
+  --bg-chrome: #0d0d11;
+  --bg-surface: #16171d;
+  --bg-elevated: #1e1f26;
+  --bg-code: #08080b;
+  --border-subtle: #252525;
+  --border-strong: #252525;
+  --control-border: #6b7280;
+  --text-primary: #e5e7eb;
+  --text-secondary: #9ca3af;
+  --text-muted: #8b929e;
+  --accent: #e5a93c;
+  --accent-hover: #f0b954;
+  --accent-tint: rgba(229, 169, 60, 0.12);
+  --accent-ink: #0d0d11;
+  --status-run: #e5a93c;
+  --status-ok: #78be87;
+  --status-err: #e5776e;
+  --status-cancel: #9ca3af;
+  --model-1: #6ea8e6;
+  --model-2: #a98bdb;
+  --model-3: #55bfc2;
+  --ramp-1: #a6d6af;
+  --ramp-2: #78be87;
+  --ramp-3: #4e9560;
+  --scroll-track: #0d0d11;
+  --scroll-thumb: #3a3b42;
   --shadow-elevated-dark: 0 12px 32px rgba(0, 0, 0, 0.38);
-  --shadow-elevated-light: 0 8px 24px rgba(20, 23, 31, 0.08);
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem;
+  --column-width: 928px;
+  --stage-cols: 200px minmax(0, 1fr) 68px 104px;
+  --wf-name: 13rem; --wf-value: 10.5rem; --wf-gap: var(--space-4);
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
 }
-:root[data-scheme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font: 16px/1.5 var(--font-sans); }
-:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-header { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border-subtle); background: var(--bg-chrome); }
-h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
-h2 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 var(--space-3); }
-main { max-width: 1440px; padding: var(--space-6); display: grid; gap: var(--space-6); }
-section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-4); }
+:where(a, button, input, select, textarea, pre[tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { min-block-size: 36px; min-inline-size: 36px; cursor: pointer; font: inherit; color: inherit; }
+@media (pointer: coarse) { button, select { min-block-size: 44px; min-inline-size: 44px; } }
+.sr-only { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap; }
+/* Barra de navegación (topbar.css): una fila de 40px, solo navegación. */
+.navbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); min-height: 40px; padding: 0 var(--space-3); background: var(--bg-chrome); border-bottom: 1px solid var(--border-strong); }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.brand svg { width: 20px; height: 20px; }
+.navbar ul { display: flex; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.nav-link { display: flex; align-items: center; min-block-size: 39px; padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.nav-link[aria-current="page"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+.src { font-size: 0.75rem; color: var(--text-secondary); }
+main { max-width: var(--column-width); margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-6); }
+section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+.section-label { margin: 0 0 var(--space-3); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
 .sw { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-surface); }
-.sw i { display: block; height: 44px; border-bottom: 1px solid var(--border-subtle); }
-.sw code { display: block; padding: var(--space-2); font: 0.76rem/1.4 var(--font-mono); color: var(--text-secondary); }
+.sw i { display: block; height: 40px; border-bottom: 1px solid var(--border-subtle); }
+.sw code { display: block; padding: var(--space-2); font: 0.75rem/1.4 var(--font-mono); color: var(--text-secondary); }
 .sw b { color: var(--text-primary); font-weight: 500; }
 .type p { margin: 0 0 var(--space-2); }
-.meta { color: var(--text-secondary); font: 0.76rem var(--font-mono); margin-left: var(--space-3); }
+.meta { color: var(--text-secondary); font: 0.75rem var(--font-mono); margin-left: var(--space-3); }
+.note { color: var(--text-secondary); font: 0.75rem var(--font-mono); margin: var(--space-2) 0 0; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-end; }
 .sp i { display: block; background: var(--accent); height: 12px; }
-.sp code, .rd code, .sh code { font: 0.76rem var(--font-mono); color: var(--text-secondary); }
-.rd i { display: block; width: 72px; height: 48px; border: 1px solid var(--border-strong); background: var(--bg-surface); }
+.sp code, .rd code, .sh code { font: 0.75rem var(--font-mono); color: var(--text-secondary); }
+.rd i { display: block; width: 72px; height: 48px; border: 1px solid var(--control-border); background: var(--bg-surface); }
 .sh i { display: block; width: 160px; height: 64px; background: var(--bg-elevated); border-radius: var(--radius-sm); }
-.btn { font: 600 0.9rem var(--font-sans); min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-sm); cursor: pointer; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); border: 0; }
-.btn-primary:hover { background: var(--accent-hover); }
-.btn-ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); }
-.btn-ghost:hover { background: var(--bg-elevated); }
-.btn-cancel { background: var(--bg-surface); color: var(--status-err); border: 1px solid var(--status-err); }
-.status { display: inline-flex; align-items: center; gap: var(--space-2); font: 0.84rem var(--font-sans); }
-.status svg { width: 12px; height: 12px; }
-label { display: block; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: var(--space-1); }
-textarea, select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); color: var(--text-primary); font: inherit; }
-textarea { width: 420px; font-family: var(--font-mono); font-size: 0.86rem; }
+.ghost-btn { display: inline-flex; align-items: center; gap: var(--space-2); background: transparent; border: 1px solid var(--control-border); border-radius: var(--radius-sm); padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 500; color: var(--text-primary); transition: background-color 150ms ease; }
+.ghost-btn:hover { background: var(--bg-elevated); }
+.ghost-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Controles de la columna (prompt-bar.css, styles.css .quiet-select). */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.875rem; color: var(--text-secondary); }
+.dot { color: var(--control-border); }
+.mode { display: inline-flex; gap: 2px; }
+.mode button { background: none; border: 0; padding: 0 8px; color: var(--text-secondary); font-size: 0.875rem; text-underline-offset: 7px; }
+.mode button[aria-pressed="true"] { color: var(--text-primary); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.quiet-select { position: relative; display: inline-flex; align-items: center; }
+.quiet-select::after { content: ''; position: absolute; right: 3px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 1.5px solid var(--text-secondary); border-bottom: 1.5px solid var(--text-secondary); transform: rotate(45deg); pointer-events: none; }
+.quiet-select select { appearance: none; font: inherit; font-size: var(--quiet-select-size, 0.875rem); color: var(--text-primary); background: transparent; border: 0; border-bottom: 1px solid var(--control-border); border-radius: 0; padding: 2px 20px 2px 0; cursor: pointer; min-block-size: 28px; }
+.quiet-select select option { background: var(--bg-surface); color: var(--text-primary); }
+.go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-left: auto; min-width: 128px; min-block-size: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--control-border); border-radius: 3px; color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; }
+.go.run { border-color: var(--accent); }
+.go:hover:not(:disabled) { background: var(--border-subtle); }
+.go:disabled { color: var(--text-secondary); cursor: not-allowed; }
+.shortcut { font-weight: 400; }
+textarea { display: block; width: 100%; min-height: 128px; resize: vertical; font: 400 1.25rem/1.55 var(--font-sans); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--control-border); border-radius: 4px; padding: 18px 20px; }
+textarea::placeholder { color: var(--text-secondary); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
+.st svg { width: 10px; height: 10px; flex-shrink: 0; }
+.status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--text-muted); display: inline-block; }
+.status-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+table { border-collapse: collapse; font-size: 0.8125rem; min-width: 640px; }
+thead th { padding: var(--space-2); border-bottom: 1px solid var(--border-strong); font-size: 0.75rem; font-weight: 600; text-align: left; color: var(--text-secondary); }
+tbody th, tbody td { padding: var(--space-1) var(--space-2); height: 44px; border-bottom: 1px solid var(--border-subtle); font-weight: 400; text-align: left; }
+.num { text-align: right !important; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody tr.selected { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--accent); }
+.state { padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); max-width: 440px; }
+.state.err { border-style: solid; border-color: var(--border-subtle); border-left: 2px solid var(--status-err); }
+.state-title { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.state-note { margin: 0.3rem 0 var(--space-3); color: var(--text-secondary); font-size: 0.84rem; line-height: 1.45; }
+.wf { display: grid; grid-template-columns: var(--wf-name) 1fr var(--wf-value); gap: var(--wf-gap); align-items: center; font-size: 0.8125rem; max-width: 900px; }
+.wf .track { height: 16px; position: relative; background: repeating-linear-gradient(to right, var(--border-subtle) 0 1px, transparent 1px 12.5%); }
+.wf .bar { position: absolute; top: 0; bottom: 0; background: var(--status-ok); }
+.wf .ghost { position: absolute; top: 0; bottom: 0; border: 1px dashed var(--text-secondary); }
+.wf .live { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--accent) 0 6px, var(--bg-canvas) 6px 9px); }
+.stack { display: flex; height: 12px; width: 320px; gap: 1px; }
+.stack i { display: block; height: 100%; }
+/* Etapas de la columna (stage-section.css, run-column.css). */
+.stg { display: grid; grid-template-columns: var(--stage-cols); column-gap: 14px; align-items: center; min-height: 44px; }
+.stg .nm { font-size: 1rem; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+.stg .nm.pend { color: var(--text-secondary); font-weight: 400; }
+.stg .tbar { position: relative; height: 24px; }
+.stg .trk { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--border-subtle); }
+.stg .seg { position: absolute; top: 9px; height: 6px; background: var(--tone); }
+.stg .seg.ghost { top: 8px; height: 8px; background: none; border: 1.5px solid var(--control-border); }
+.stg .head { position: absolute; top: 3px; width: 3px; height: 18px; margin-left: -2px; background: var(--status-run); }
+.stg .t { text-align: right; font: 0.875rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.stg .w { font-size: 0.8125rem; color: var(--text-secondary); }
+.out { margin: 2px 0 14px; padding: 4px 0 4px 18px; border-left: 2px solid var(--border-subtle); font: 400 0.84375rem/1.7 var(--font-mono); }
+.out.run { border-left-color: var(--status-run); }
+/* Observatorio (observatory-stage.css, observatory-race.css, observatory-sparkline.css). */
+.answer { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.3; font-weight: 500; }
+.answer .who { display: inline-flex; align-items: center; gap: 8px; color: var(--model-1); }
+.answer .excl { font-size: 0.875rem; font-weight: 400; color: var(--text-secondary); }
+.race { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px 84px; column-gap: 14px; align-items: center; min-height: 50px; }
+.race .nm { display: flex; flex-direction: column; font-size: 0.875rem; font-weight: 600; }
+.race .sub { font: 0.75rem var(--font-mono); font-weight: 400; color: var(--text-secondary); }
+.race .sub b { color: var(--accent); font: 600 0.75rem var(--font-sans); }
+.race svg { display: block; }
+.race .rate { text-align: right; font: 0.9375rem var(--font-mono); }
+.race .rate.low { color: var(--status-err); }
+.delta { font: 0.75rem var(--font-mono); color: var(--text-secondary); }
+.reading { width: min(var(--column-width), 100%); margin: 0 auto; border: 1px dashed var(--border-subtle); padding: var(--space-4) var(--space-5); }
 pre { margin: 0; background: var(--bg-code); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font: 0.84rem/1.6 var(--font-mono); overflow: auto; }
-kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
+kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--control-border); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
 .tabular { font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Orkestra — Design system <span class="meta">fuente: frontend/src/styles.css</span></h1>
-  <button type="button" class="btn btn-ghost" id="scheme">Ver tema claro</button>
+<header class="navbar">
+  <span class="brand">
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 10h14" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="1" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="15" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>
+    Orkestra — Design system
+  </span>
+  <span class="src">fuente: frontend/src/styles.css · solo oscuro · fuentes vía @fontsource (aquí, pilas de sistema)</span>
 </header>
 <main>
+  <h1 class="sr-only">Orkestra — Design system</h1>
   <section aria-labelledby="c1">
-    <h2 id="c1">Superficies y texto</h2>
+    <h2 id="c1" class="section-label">Superficies, bordes y texto</h2>
     <div class="swatches">
-      <div class="sw"><i style="background:var(--bg-canvas)"></i><code><b>--bg-canvas</b><br>#0a0c10 / #f6f5f0</code></div>
-      <div class="sw"><i style="background:var(--bg-chrome)"></i><code><b>--bg-chrome</b><br>#10131a / #eeede7</code></div>
-      <div class="sw"><i style="background:var(--bg-surface)"></i><code><b>--bg-surface</b><br>#141821 / #ffffff</code></div>
-      <div class="sw"><i style="background:var(--bg-elevated)"></i><code><b>--bg-elevated</b><br>#1b212e / #f1efe9</code></div>
-      <div class="sw"><i style="background:var(--bg-code)"></i><code><b>--bg-code</b><br>#07090d / #f4f3ee</code></div>
-      <div class="sw"><i style="background:var(--border-subtle)"></i><code><b>--border-subtle</b><br>#232936 / #dfdCD3</code></div>
-      <div class="sw"><i style="background:var(--border-strong)"></i><code><b>--border-strong</b><br>#343e52 / #c5c0b4</code></div>
-      <div class="sw"><i style="background:var(--text-primary)"></i><code><b>--text-primary</b><br>#f2f4f8 / #14171f</code></div>
-      <div class="sw"><i style="background:var(--text-secondary)"></i><code><b>--text-secondary</b><br>#98a2b3 / #4d5565</code></div>
-      <div class="sw"><i style="background:var(--text-muted)"></i><code><b>--text-muted</b><br>#768195 / #636a77</code></div>
+      <div class="sw"><i style="background:var(--bg-canvas)"></i><code><b>--bg-canvas</b><br>#0d0d11</code></div>
+      <div class="sw"><i style="background:var(--bg-chrome)"></i><code><b>--bg-chrome</b><br>#0d0d11</code></div>
+      <div class="sw"><i style="background:var(--bg-surface)"></i><code><b>--bg-surface</b><br>#16171d</code></div>
+      <div class="sw"><i style="background:var(--bg-elevated)"></i><code><b>--bg-elevated</b><br>#1e1f26</code></div>
+      <div class="sw"><i style="background:var(--bg-code)"></i><code><b>--bg-code</b><br>#08080b</code></div>
+      <div class="sw"><i style="background:var(--border-subtle)"></i><code><b>--border-subtle</b><br>#252525</code></div>
+      <div class="sw"><i style="background:var(--border-strong)"></i><code><b>--border-strong</b><br>#252525</code></div>
+      <div class="sw"><i style="background:var(--control-border)"></i><code><b>--control-border</b><br>#6b7280</code></div>
+      <div class="sw"><i style="background:var(--text-primary)"></i><code><b>--text-primary</b><br>#e5e7eb</code></div>
+      <div class="sw"><i style="background:var(--text-secondary)"></i><code><b>--text-secondary</b><br>#9ca3af</code></div>
+      <div class="sw"><i style="background:var(--text-muted)"></i><code><b>--text-muted</b><br>#8b929e</code></div>
+      <div class="sw"><i style="background:var(--scroll-track)"></i><code><b>--scroll-track</b><br>#0d0d11</code></div>
+      <div class="sw"><i style="background:var(--scroll-thumb)"></i><code><b>--scroll-thumb</b><br>#3a3b42</code></div>
     </div>
   </section>
   <section aria-labelledby="c2">
-    <h2 id="c2">Acento y estados</h2>
+    <h2 id="c2" class="section-label">Acento y estados</h2>
     <div class="swatches">
-      <div class="sw"><i style="background:var(--accent)"></i><code><b>--accent</b><br>#e5a93c / #9c5a0b</code></div>
-      <div class="sw"><i style="background:var(--accent-hover)"></i><code><b>--accent-hover</b><br>#f0b954 / #7f4708</code></div>
-      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>amber 12% / bronze 10%</code></div>
-      <div class="sw"><i style="background:var(--accent-ink)"></i><code><b>--accent-ink</b><br>#0a0c10 / #ffffff</code></div>
-      <div class="sw"><i style="background:var(--status-run)"></i><code><b>--status-run</b><br>#60a5fa / #1d4ed8</code></div>
-      <div class="sw"><i style="background:var(--status-ok)"></i><code><b>--status-ok</b><br>#34d399 / #15803d</code></div>
-      <div class="sw"><i style="background:var(--status-err)"></i><code><b>--status-err</b><br>#f87171 / #b91c1c</code></div>
-      <div class="sw"><i style="background:var(--status-warn)"></i><code><b>--status-warn</b><br>#fbbf24 / #a16207</code></div>
+      <div class="sw"><i style="background:var(--accent)"></i><code><b>--accent</b><br>#e5a93c</code></div>
+      <div class="sw"><i style="background:var(--accent-hover)"></i><code><b>--accent-hover</b><br>#f0b954</code></div>
+      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>rgba(229, 169, 60, 0.12)</code></div>
+      <div class="sw"><i style="background:var(--accent-ink)"></i><code><b>--accent-ink</b><br>#0d0d11</code></div>
+      <div class="sw"><i style="background:var(--status-run)"></i><code><b>--status-run</b><br>#e5a93c</code></div>
+      <div class="sw"><i style="background:var(--status-ok)"></i><code><b>--status-ok</b><br>#78be87</code></div>
+      <div class="sw"><i style="background:var(--status-err)"></i><code><b>--status-err</b><br>#e5776e</code></div>
+      <div class="sw"><i style="background:var(--status-cancel)"></i><code><b>--status-cancel</b><br>#9ca3af</code></div>
+    </div>
+    <p class="note">--accent-hover está declarado y ningún CSS de componente lo lee</p>
+  </section>
+  <section aria-labelledby="c3">
+    <h2 id="c3" class="section-label">Identidad de modelo y rampa de verdes</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:var(--model-1)"></i><code><b>--model-1</b><br>#6ea8e6</code></div>
+      <div class="sw"><i style="background:var(--model-2)"></i><code><b>--model-2</b><br>#a98bdb</code></div>
+      <div class="sw"><i style="background:var(--model-3)"></i><code><b>--model-3</b><br>#55bfc2</code></div>
+      <div class="sw"><i style="background:var(--ramp-1)"></i><code><b>--ramp-1</b><br>#a6d6af</code></div>
+      <div class="sw"><i style="background:var(--ramp-2)"></i><code><b>--ramp-2</b><br>#78be87</code></div>
+      <div class="sw"><i style="background:var(--ramp-3)"></i><code><b>--ramp-3</b><br>#4e9560</code></div>
+    </div>
+    <div class="row" style="margin-top:var(--space-4)">
+      <span class="st" style="color:var(--model-1)"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="currentColor"/></svg>llama3.2:3b</span>
+      <span class="st" style="color:var(--model-2)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.8" y="1.8" width="8.4" height="8.4" fill="currentColor"/></svg>mistral:7b</span>
+      <span class="st" style="color:var(--model-3)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.96 L10.83 9.57 L1.17 9.57 Z" fill="currentColor"/></svg>qwen3:8b</span>
+      <div class="stack" role="img" aria-label="Ejemplo de barra apilada del historial: tres etapas completadas en la rampa de verdes"><i style="width:30%;background:var(--ramp-1)"></i><i style="width:40%;background:var(--ramp-2)"></i><i style="width:30%;background:var(--ramp-3)"></i></div>
     </div>
   </section>
   <section aria-labelledby="t">
-    <h2 id="t">Tipografía</h2>
+    <h2 id="t" class="section-label">Tipografía</h2>
     <div class="type">
-      <p style="font-size:1.5rem;font-weight:600">Pipeline de Desarrollo (Código → Tests → Review)<span class="meta">1.5rem / 600 · --font-sans</span></p>
-      <p style="font-size:1rem">Genera código a partir de una especificación, crea sus tests JUnit 5 y realiza un code review.<span class="meta">1rem / 400</span></p>
-      <p style="font-size:0.88rem;color:var(--text-secondary)">Historial · Completado · 14 may 18:41<span class="meta">0.88rem secondary</span></p>
-      <p style="font:0.86rem var(--font-mono)" class="tabular">public record Money(BigDecimal amount, Currency currency) · 27.83 s<span class="meta">--font-mono, tabular-nums</span></p>
+      <p style="font-size:1.5rem;font-weight:500">Mejor: mistral:7b · 19.3 s · n=5<span class="meta">1.5rem / 500 · frase de respuesta del Observatorio</span></p>
+      <p style="font-size:1.375rem;color:var(--text-secondary)">Pipeline de desarrollo · últimos 30 días<span class="meta">1.375rem · frase de filtros</span></p>
+      <p style="font-size:1rem;font-weight:600">Generar código<span class="meta">1rem / 600 · nombre de etapa · h1 de /historial</span></p>
+      <p style="font-size:0.875rem;font-weight:600">llama3.2:3b<span class="meta">0.875rem / 600 · nombre en una carrera</span></p>
+      <p class="section-label" style="margin:0 0 var(--space-2)">Latencia por etapa<span class="meta">.section-label · 0.8125rem / 600 · sans, sin mayúsculas</span></p>
+      <p style="font-size:0.8125rem;color:var(--text-secondary)">Completado · 13 may<span class="meta">0.8125rem secondary</span></p>
+      <p style="font:0.8125rem var(--font-mono)" class="tabular">27.8 s · 862 ms · —<span class="meta">--font-mono solo para números y código · formatSeconds</span></p>
     </div>
   </section>
   <section aria-labelledby="s">
-    <h2 id="s">Espaciado · radio · sombra</h2>
+    <h2 id="s" class="section-label">Espaciado · radio · sombra</h2>
     <div class="row">
       <div class="sp"><i style="width:var(--space-1)"></i><code>--space-1 0.25rem</code></div>
       <div class="sp"><i style="width:var(--space-2)"></i><code>--space-2 0.5rem</code></div>
@@ -126,44 +230,135 @@ kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); bo
       <div class="sp"><i style="width:var(--space-4)"></i><code>--space-4 1rem</code></div>
       <div class="sp"><i style="width:var(--space-5)"></i><code>--space-5 1.5rem</code></div>
       <div class="sp"><i style="width:var(--space-6)"></i><code>--space-6 2rem</code></div>
+      <div class="sp"><i style="width:var(--column-width);max-width:100%"></i><code>--column-width 928px</code></div>
     </div>
     <div class="row" style="margin-top:var(--space-5)">
       <div class="rd"><i style="border-radius:var(--radius-sm)"></i><code>--radius-sm 6px</code></div>
       <div class="rd"><i style="border-radius:var(--radius-md)"></i><code>--radius-md 10px</code></div>
       <div class="rd"><i style="border-radius:var(--radius-lg)"></i><code>--radius-lg 14px</code></div>
       <div class="sh"><i style="box-shadow:var(--shadow-elevated-dark)"></i><code>--shadow-elevated-dark</code></div>
-      <div class="sh"><i style="box-shadow:var(--shadow-elevated-light)"></i><code>--shadow-elevated-light</code></div>
     </div>
+    <p class="note">--radius-md, --radius-lg y la sombra están declarados pero ningún CSS de componente los usa · la columna usa radios literales de 3px y 4px</p>
+  </section>
+  <section aria-labelledby="nv">
+    <h2 id="nv" class="section-label">Barra de navegación</h2>
+    <div class="navbar" style="max-width:720px">
+      <span class="brand"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 10h14" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="1" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="15" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>Orkestra</span>
+      <nav aria-label="Ejemplo de navegación"><ul>
+        <li><a class="nav-link" href="#nv">Workbench</a></li>
+        <li><a class="nav-link" href="#nv">Historial</a></li>
+        <li><a class="nav-link" href="#nv" aria-current="page">Observatorio</a></li>
+      </ul></nav>
+    </div>
+    <p class="note">solo navegación · igual en todas las páginas · sin selector de tema (topbar.css)</p>
   </section>
   <section aria-labelledby="k">
-    <h2 id="k">Componentes base</h2>
-    <div class="row">
-      <button type="button" class="btn btn-primary">Ejecutar pipeline</button>
-      <button type="button" class="btn btn-ghost">Actualizar</button>
-      <button type="button" class="btn btn-cancel">Cancelar</button>
-      <span class="status" style="color:var(--status-run)"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">En curso</span></span>
-      <span class="status" style="color:var(--status-ok)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">Completado</span></span>
-      <span class="status" style="color:var(--status-err)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">Error</span></span>
-      <span class="status" style="color:var(--status-warn)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg><span style="color:var(--text-primary)">Cancelado</span></span>
+    <h2 id="k" class="section-label">Controles de la columna</h2>
+    <textarea aria-label="Ejemplo de prompt" rows="3" placeholder="Describe lo que quieres generar"></textarea>
+    <div class="controls" style="margin-top:12px">
+      <div class="mode" role="group" aria-label="Modo"><button type="button" aria-pressed="true">Pipeline</button><button type="button" aria-pressed="false">Agente</button></div>
+      <span class="dot" aria-hidden="true">·</span>
+      <span class="quiet-select"><label class="sr-only" for="m">Modelo</label><select id="m"><option>llama3.2:3b</option><option>qwen3:8b</option><option>mistral:7b</option></select></span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span class="quiet-select"><label class="sr-only" for="pp">Pipeline</label><select id="pp"><option>Código → Tests → Review</option></select></span>
+      <button type="button" class="go run" style="margin-left:auto">Ejecutar <span class="shortcut">· Ctrl+Enter</span></button>
+    </div>
+    <div class="row" style="margin-top:var(--space-4)">
+      <button type="button" class="go" style="margin-left:0">Cancelar</button>
+      <button type="button" class="go" style="margin-left:0" disabled>Ejecutar</button>
+      <button type="button" class="ghost-btn">Actualizar</button>
       <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
     </div>
-    <div class="row" style="margin-top:var(--space-5)">
-      <div><label for="m">Modelo</label><select id="m"><option>llama3.2:3b</option><option>qwen2.5-coder:7b</option></select></div>
-      <div><label for="p">Especificación para el pipeline</label><textarea id="p" rows="2">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</textarea></div>
-      <pre tabindex="0" aria-label="Ejemplo de salida de código"><code>public Money plus(Money other) {
+    <p class="note">.go: 128px mín. · borde ámbar en Ejecutar · .quiet-select: sin caja, línea inferior --control-border (prompt-bar.css, styles.css)</p>
+  </section>
+  <section aria-labelledby="e">
+    <h2 id="e" class="section-label">Estados</h2>
+    <div class="row">
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-run)"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>En curso</span>
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-ok)"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span>
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-err)"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg>Error</span>
+      <span class="st" style="color:var(--text-secondary)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Cancelado</span>
+      <span class="status-pill" style="border-color:var(--status-ok);color:var(--status-ok)"><span class="status-dot" style="background:var(--status-ok)" aria-hidden="true"></span>Completado</span>
+      <span class="status-pill" style="border-color:var(--status-err);color:var(--status-err)"><span class="status-dot" style="background:var(--status-err)" aria-hidden="true"></span>Error</span>
+    </div>
+    <div class="row" style="margin-top:var(--space-5);align-items:flex-start">
+      <div class="state"><p class="state-title">Todavía no hay ejecuciones</p><p class="state-note">Ejecutá un pipeline desde el workbench y aparecerá acá.</p><button type="button" class="ghost-btn">Ir al workbench</button></div>
+      <div class="state err"><p class="state-title">No se pudo cargar el historial</p><p class="state-note">El backend no respondió. Tus ejecuciones siguen guardadas.</p><button type="button" class="ghost-btn">Reintentar</button></div>
+    </div>
+  </section>
+  <section aria-labelledby="wb">
+    <h2 id="wb" class="section-label">Workbench: etapas en la columna</h2>
+    <div class="stg" style="--tone:var(--status-ok)">
+      <span class="nm"><span aria-hidden="true" style="color:var(--tone)">✓</span>Generar código</span>
+      <span class="tbar"><span class="trk"></span><span class="seg" style="left:0;width:44%"></span></span>
+      <span class="t">18.2 s</span><span class="w" style="color:var(--text-primary)">completada</span>
+    </div>
+    <div class="stg" style="--tone:var(--status-run)">
+      <span class="nm" style="color:var(--status-run)"><span aria-hidden="true">●</span>Generar tests</span>
+      <span class="tbar"><span class="trk"></span><span class="seg" style="left:44%;width:20%"></span><span class="head" style="left:64%"></span></span>
+      <span class="t" style="color:var(--status-run)">8.1 s</span><span class="w" style="color:var(--status-run)">en curso</span>
+    </div>
+    <div class="out run">Generando respuesta con llama3.2:3b...</div>
+    <div class="stg" style="--tone:var(--text-secondary)">
+      <span class="nm pend"><span aria-hidden="true">○</span>Revisar código</span>
+      <span class="tbar"><span class="trk"></span><span class="seg ghost" style="left:64%;width:22%"></span></span>
+      <span class="t"></span><span class="w">en espera</span>
+    </div>
+    <p class="note">una sección por etapa sobre un eje compartido · la etapa en curso en ámbar · la pendiente, contorno en la posición prevista por las medianas (stage-section.css, run-column.css)</p>
+  </section>
+  <section aria-labelledby="ob">
+    <h2 id="ob" class="section-label">Observatorio: respuesta, carreras y evolución</h2>
+    <p class="answer">Mejor: <span class="who"><svg width="16" height="16" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.8" y="1.8" width="8.4" height="8.4" fill="currentColor"/></svg>mistral:7b</span> · 19.3 s · n=5 <span class="excl">· llama3.2:3b es más rápido, pero completa &lt;80 %</span></p>
+    <div class="race">
+      <div class="nm"><span style="color:var(--model-2)">mistral:7b</span><span class="sub">5 · <b>mejor</b></span></div>
+      <svg width="100%" height="50" viewBox="0 0 420 50" role="img" aria-label="Ejemplo: barra hasta la mediana, un punto por ejecución, un error y una cancelación">
+        <line x1="0" x2="420" y1="17" y2="17" stroke="var(--control-border)"/>
+        <rect x="0" y="33" width="190" height="8" fill="var(--model-2)"/><rect x="189" y="29" width="2" height="15" fill="var(--text-primary)"/>
+        <rect x="26" y="12" width="9" height="9" fill="var(--model-2)"/><rect x="150" y="12" width="9" height="9" fill="var(--model-2)"/><rect x="188" y="12" width="9" height="9" fill="var(--model-2)"/>
+        <path d="M262 12l9 9m0-9l-9 9" stroke="var(--status-err)" stroke-width="2.2" fill="none"/>
+        <rect x="330.5" y="12.5" width="9" height="9" fill="var(--bg-canvas)" stroke="var(--text-secondary)" stroke-width="1.6"/>
+      </svg>
+      <div class="nm" style="flex-direction:row;align-items:center;gap:8px"><svg width="96" height="24" viewBox="0 0 96 24" role="img" aria-label="Ejemplo de línea de evolución"><line x1="2" x2="94" y1="20" y2="20" stroke="var(--border-subtle)"/><polyline points="4,8 28,12 52,10 76,15 92,14" fill="none" stroke="var(--model-2)" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="delta">+0.4 s</span></div>
+      <div class="rate">100 %</div>
+    </div>
+    <div class="race">
+      <div class="nm"><span style="color:var(--model-1)">llama3.2:3b</span><span class="sub">4 / 5</span></div>
+      <svg width="100%" height="50" viewBox="0 0 420 50" role="img" aria-label="Ejemplo de carrera con la barra hueca de un modelo bajo 80 %">
+        <line x1="0" x2="420" y1="17" y2="17" stroke="var(--control-border)"/>
+        <rect x="0.75" y="33.75" width="120" height="6.5" fill="none" stroke="var(--model-1)" stroke-width="1.5"/><rect x="120" y="29" width="2" height="15" fill="var(--text-primary)"/>
+        <circle cx="60" cy="17" r="4.8" fill="var(--model-1)"/><circle cx="110" cy="17" r="4.8" fill="var(--model-1)"/><circle cx="130" cy="17" r="4.8" fill="var(--model-1)"/>
+        <path d="M222 12l9 9m0-9l-9 9" stroke="var(--status-err)" stroke-width="2.2" fill="none"/>
+      </svg>
+      <div class="nm" style="flex-direction:row;align-items:center;gap:8px"><svg width="96" height="24" viewBox="0 0 96 24" role="img" aria-label="Ejemplo de línea de evolución"><line x1="2" x2="94" y1="20" y2="20" stroke="var(--border-subtle)"/><polyline points="4,14 28,10 52,12 76,9 92,8" fill="none" stroke="var(--model-1)" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="delta">−0.3 s</span></div>
+      <div class="rate low">✕ 80 %</div>
+    </div>
+    <p class="note">ejemplo ilustrativo de la estructura, no son datos reales · barra a la mediana (--hue) · punto por ejecución en la forma del modelo ○ □ △ · ✕ rojo = error · □ hueco = cancelado · tasa en rojo con ✕ bajo 80 % · cambio = mediana reciente − anterior, "—" bajo 4 completadas (observatory-*.css)</p>
+  </section>
+  <section aria-labelledby="tb">
+    <h2 id="tb" class="section-label">Tabla y cascada de latencias (historial y detalle de una corrida)</h2>
+    <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Ejemplo de tabla del historial">
+      <table>
+        <thead><tr><th scope="col">Ejecución</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
+        <tbody>
+          <tr class="selected"><th scope="row" class="num" style="text-align:left!important">#412 · qwen3:8b</th><td>Completado</td><td class="num">41.6 s</td></tr>
+          <tr><th scope="row" class="num" style="text-align:left!important">#411 · llama3.2:3b</th><td>Error</td><td class="num">12.3 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="wf" style="margin-top:var(--space-4)" aria-label="Ejemplo de cascada">
+      <span>Código</span><span class="track"><span class="bar" style="left:0;width:44%"></span><span class="ghost" style="left:0;width:40%"></span></span><span class="num">18.2 s</span>
+      <span>Tests</span><span class="track"><span class="bar" style="left:44%;width:30%"></span><span class="ghost" style="left:40%;width:34%"></span></span><span class="num">12.4 s</span>
+      <span>Review</span><span class="track"><span class="live" style="left:74%;width:20%"></span></span><span class="num">En curso 8.1 s</span>
+    </div>
+    <p class="note">barra medida 16px (--status-ok) · mediana: borde discontinuo 1px --text-secondary · en curso: trama de --accent · --wf-name 13rem · --wf-value 10.5rem · --wf-gap var(--space-4) (pipeline-stage.css)</p>
+  </section>
+  <section aria-labelledby="cd">
+    <h2 id="cd" class="section-label">Código</h2>
+    <pre tabindex="0" aria-label="Ejemplo de salida de código"><code>public Money plus(Money other) {
     requireSameCurrency(other);
     return new Money(amount.add(other.amount), currency);
 }</code></pre>
-    </div>
   </section>
 </main>
-<script>
-const b = document.getElementById('scheme');
-b.addEventListener('click', () => {
-  const light = document.documentElement.dataset.scheme === 'light';
-  document.documentElement.dataset.scheme = light ? '' : 'light';
-  b.textContent = light ? 'Ver tema claro' : 'Ver tema oscuro';
-});
-</script>
 </body>
 </html>

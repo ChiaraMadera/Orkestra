@@ -1,0 +1,285 @@
+/*
+ * Una carrera (artboard 02): nombre | pista | evolución | completadas. Las mismas columnas que la fila
+ * de ejes de la etapa; en pantallas angostas se apila (nombre y tasa, pista, evolución).
+ */
+:host {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 150px 84px;
+  column-gap: 14px;
+  align-items: center;
+  min-height: 50px;
+}
+
+:host([data-m='0']) {
+  --hue: var(--model-1);
+}
+
+:host([data-m='1']) {
+  --hue: var(--model-2);
+}
+
+:host([data-m='2']) {
+  --hue: var(--model-3);
+}
+
+.nm {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.who app-model-glyph {
+  color: var(--hue);
+}
+
+.mn {
+  color: var(--hue);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub {
+  padding-left: 22px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.win {
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  min-width: 0;
+  height: 50px;
+}
+
+/* El eje va de 8 px a 10 px antes del borde derecho, como en el diseño. */
+.lane {
+  position: absolute;
+  inset: 0 10px 0 8px;
+}
+
+.grid {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--border-subtle);
+}
+
+.base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17px;
+  height: 1px;
+  background: var(--control-border);
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  top: 33px;
+  height: 8px;
+  background: var(--hue);
+}
+
+.bar.hollow {
+  top: 33.75px;
+  height: 6.5px;
+  background: none;
+  border: 1.5px solid var(--hue);
+  border-left: 0;
+}
+
+.med {
+  position: absolute;
+  top: 29px;
+  width: 2px;
+  height: 15px;
+  margin-left: -1px;
+  background: var(--text-primary);
+}
+
+.mlab {
+  position: absolute;
+  top: 30px;
+  font-size: 0.75rem;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.mlab.left {
+  transform: translateX(-100%);
+}
+
+.mlab.dim {
+  color: var(--text-secondary);
+}
+
+.mlab.at0 {
+  left: 0;
+}
+
+/* Un punto por paso: botón de 24 px (30 px en táctil) centrado en su posición. */
+.mk {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: -12px 0 0 -12px;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  color: var(--hue);
+  cursor: pointer;
+}
+
+.mk::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 3px;
+  border: 0 solid transparent;
+  pointer-events: none;
+}
+
+.mk:hover::before {
+  border: 1px solid var(--text-secondary);
+}
+
+.mk[aria-pressed='true']::before {
+  border: 1.5px solid var(--text-primary);
+}
+
+.mk:focus-visible {
+  outline: none;
+}
+
+.mk:focus-visible::before {
+  border: 2px solid var(--accent);
+}
+
+.mk svg {
+  display: block;
+  overflow: visible;
+}
+
+.mk .sh {
+  fill: currentColor;
+  stroke: none;
+  stroke-linejoin: round;
+}
+
+.mk.hollow .sh {
+  fill: var(--bg-canvas);
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.mk .x {
+  fill: none;
+  stroke: var(--status-err);
+  stroke-width: 2.2;
+}
+
+.mk .cx {
+  fill: var(--bg-canvas);
+  stroke: var(--text-secondary);
+  stroke-width: 1.6;
+}
+
+.trendc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dl {
+  min-width: 48px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.ratec {
+  text-align: right;
+  font-size: 0.9375rem;
+}
+
+.ratec.low {
+  color: var(--status-err);
+}
+
+.lbl {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nm rate'
+      'track track'
+      'trend trend';
+    column-gap: 10px;
+    padding: 6px 0 14px;
+  }
+
+  .nm {
+    grid-area: nm;
+  }
+
+  .track {
+    grid-area: track;
+  }
+
+  .trendc {
+    grid-area: trend;
+    padding-top: 2px;
+  }
+
+  .ratec {
+    grid-area: rate;
+  }
+
+  .lbl {
+    display: inline;
+    margin-right: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    color: var(--text-secondary);
+  }
+
+  .mk {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+  }
+
+  .mk::before {
+    inset: 6px;
+  }
+}

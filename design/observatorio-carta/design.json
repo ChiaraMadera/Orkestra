@@ -1,0 +1,35 @@
+{
+  "title": "Orkestra: flujo completo (tokens nuevos)",
+  "brief": "Flujo completo de Orkestra con tokens nuevos: tres pantallas, cada una con un solo trabajo, que comparten una única barra de navegación de 40 px (Workbench · Historial · Observatorio, interruptor de tema a la derecha). El Workbench es el único lugar donde se escribe el prompt (columna Especificación, cascada de latencia por etapa y salida en streaming). El Historial lista las ejecuciones agrupadas por pipeline. El Observatorio es la carta de observación: una banda por etapa y un modelo por instrumento, con los filtros en la cabecera de la carta. Dark mode sobrio y mate: fondo #0D0D11, paneles #16171D, bordes #252525, texto #E5E7EB y #9CA3AF, bordes de control #6B7280. El color lleva significado y es apagado: ámbar #e5a93c = lo activo, verde = completado, rojo = error (siempre con ✓/✕ y texto), azul, violeta y verde azulado = identidad de modelo. Poco texto: lo explicativo vive en title y texto oculto.",
+  "feature": "odd/tasks/observatorio.md",
+  "artboards": [
+    {
+      "file": "01-carta-de-observacion.html",
+      "title": "Observatorio",
+      "tradeoff": "Cada paso observado es una marca sobre un eje de tiempo compartido, con una banda por etapa; cada modelo tiene su matiz (azul, violeta, verde azulado) y su forma, y el ámbar marca la selección. A cambio, el ganador se lee en el rótulo de la banda y en Lectura (no en el gráfico), los errores pierden el matiz del modelo (van en rojo con ✕) y las explicaciones (n, «Mejor») pasan a title: menos texto, más descubrimiento por hover.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-workbench.html",
+      "title": "Workbench",
+      "tradeoff": "Única página donde se escribe el prompt. Verde = completada, ámbar = en curso, rojo = error, siempre con símbolo y palabra; las etiquetas repetidas (modo, modelo, pipeline) pasan a nombres accesibles y la razón del bloqueo, a title. A cambio, los controles ya no se rotulan a la vista y confían en que su valor se explique solo; la salida solo aparece mientras hay una corrida.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-historial.html",
+      "title": "Historial",
+      "tradeoff": "Tabla semántica agrupada por pipeline con una barra apilada en tonos de verde (claro, medio, oscuro) para etapas completadas, rojo para la que falló y contorno hueco para la que no se ejecutó. Es más escaneable por color, pero con 57 filas hay que desplazarse y en pantallas angostas la tabla se desplaza en horizontal.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "04-observatorio-por-modelo.html",
+      "title": "04 · Observatorio por modelo",
+      "tradeoff": "Orden de lectura para quien llega por primera vez: la respuesta por etapa en una frase («Más rápido: modelo · mediana · n»), el gráfico a ancho completo como evidencia (un modelo por columna, cada ejecución un punto), el detalle en un tooltip y los números y la Bitácora plegados en «Ver datos»; a cambio, el detalle ya no está siempre a la vista y comparar la evolución en el tiempo exige cambiar a la vista «En el tiempo».",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

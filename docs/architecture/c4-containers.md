@@ -14,7 +14,8 @@ sources:
   - backend/src/main/java/org/example/api/web/**
   - backend/src/main/java/org/example/api/persistence/**
   - frontend/src/app/core/services/**
-verified: 5b9d53a
+  - frontend/src/app/app.routes.ts
+verified: 03ee780
 status: current
 ---
 
@@ -48,11 +49,26 @@ The domain core is not a separate process: it is the code under `backend/src/mai
 
 | Container | Technology | Responsibility | Code | Deployed as |
 |---|---|---|---|---|
-| Web SPA | Angular 22, standalone components, signals | Pick a pipeline or agent, stream stages into the latency waterfall, cancel, browse history | `frontend/src/app/` | Docker: static files in `nginx:1.27-alpine`, port 80 published as `4200` (`frontend/Dockerfile`, `docker-compose.yml`). Dev: `pnpm --dir frontend start` on `:4200` |
+| Web SPA | Angular 22, standalone components, signals | Four routed pages (see below): pick a pipeline or agent and stream its stages into one reading column, browse and open saved runs, compare models in the Observatorio | `frontend/src/app/` | Docker: static files in `nginx:1.27-alpine`, port 80 published as `4200` (`frontend/Dockerfile`, `docker-compose.yml`). Dev: `pnpm --dir frontend start` on `:4200` |
 | API | Spring Boot 3.3.5 on Java 21, virtual threads | REST catalog and history, SSE execution, cancellation, persistence | `backend/src/main/java/org/example/api/` (`ApiApplication`) | Docker: `eclipse-temurin:21-jre-alpine`, non-root user `orkestra`, port `8080` (`backend/Dockerfile`). Dev: `mvn -f backend/pom.xml spring-boot:run` |
-| Run history | H2 file database via Spring Data JPA | Stores runs (`pipeline_runs`) and their steps | `api/persistence/` | File `./data/agentes-ia`; in Docker, volume `orkestra_data` at `/app/data` |
+| Run history | H2 file database via Spring Data JPA | Stores runs (`pipeline_runs`) and their steps | `api/persistence/` | File `./data/agentes-ia`; in Docker, volume `orkestra_data` at `/app/data`. |
 | Desktop and CLI | Swing (FlatLaf) / `System.in` | Run one agent at a time; Swing can export the result to a text file | `backend/src/main/java/org/example/ui/`, `Main` | Not containerized: `mvn -f backend/pom.xml exec:java` (add `-Dexec.args="--console"` for the CLI) |
 | Domain core | Plain Java 21 | Agent and pipeline registries, `AgentPipelineExecutor`, `LlmClient` port with `OllamaClient` | `agents/`, `pipeline/`, `prompts/`, `client/`, `config/` | Library inside the backend jar |
+
+## Routes of the SPA
+
+The SPA is client-side routed (`frontend/src/app/app.routes.ts`); the pages and their jobs are in [scope](scope.md#pages) and the decisions are [ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md) and [ADR 0011](../adr/0011-reading-column-interface.md) (the column).
+
+| Route | Page | API calls |
+|---|---|---|
+| `/` | Workbench | `GET /api/agents`, `/api/pipelines`, `/api/models`; `POST …/stream`; `GET /api/runs` (`WorkbenchStore.init`, then after each run) |
+| `/historial` | History | `GET /api/runs` |
+| `/historial/:id` | Run detail | `GET /api/runs/{id}` |
+| `/observatorio` | Observatorio | `GET /api/runs` (`steps[]`); no endpoint of its own, see [ADR 0009](../adr/0009-observatory-compares-models-by-latency-and-completion.md) |
+
+The History page and the Observatorio read the run list from the one `WorkbenchStore` provided at `App` (`history-panel.ts`, `observatory-page.ts`: `store.runs()`, `store.refreshHistory()`), so they share one list; the run detail page calls `GET /api/runs/{id}` itself.
+
+In Docker, nginx falls back to `index.html` for any path that is not a file (`try_files $uri $uri/ /index.html` in `frontend/nginx.conf`), so deep links such as `/observatorio` survive a reload.
 
 ## How the SPA reaches the API
 

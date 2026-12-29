@@ -1,0 +1,14 @@
+@let o = observation();
+<div class="tt">
+  <app-model-glyph [index]="modelIndex()" />
+  <span class="mn" [attr.data-m]="modelIndex() % 3">{{ o.model }}</span>
+  <span class="sec stage">· {{ o.displayName }}</span>
+</div>
+<div class="tr">
+  <span class="dur num">{{ formatDuration(o.durationMs) }}</span>
+  <app-status-mark [status]="o.status" />
+</div>
+<div class="tr">
+  <a class="num" [routerLink]="['/historial', o.runId]" [title]="o.runId">#{{ shortRunId(o.runId) }}</a>
+  <span class="num">{{ formatDateTime(o.createdAt) }}</span>
+</div>

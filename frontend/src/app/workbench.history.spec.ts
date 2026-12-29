@@ -187,15 +187,15 @@ describe('Workbench history table', () => {
     expect(headers()[3].classList.contains('num')).toBe(true);
     expect(bodyRows()).toHaveLength(3);
     expect(bodyRows().every((tr) => tr.cells[0].tagName === 'TH' && tr.cells[0].getAttribute('scope') === 'row')).toBe(true);
-    // S6: the target and its model are named once per group instead of on every row.
+    // The target is named once per group, whatever the position of its runs, with the run count.
     expect(groupLabels()).toEqual([
-      'Pipeline de Desarrollo · llama3.2:3b',
-      'Generador de código · qwen2.5:7b',
-      // A run stored under an older name is labelled with the current catalog name of its id.
-      'Pipeline de Desarrollo · llama3.2:3b',
+      // A run stored under an older name is grouped (and labelled) with the current catalog name of its id.
+      'Pipeline de Desarrollo · 2',
+      'Generador de código · 1',
     ]);
 
-    const [pipeline, agent, legacy] = bodyRows().map(cellsByHeader);
+    // Rows follow their group: the pipeline's two runs, then the agent's.
+    const [pipeline, legacy, agent] = bodyRows().map(cellsByHeader);
 
     // Target and model stay in the row header's accessible text; status as icon + word; date; seconds.
     expect(text(pipeline['Fecha'])).toContain('Pipeline de Desarrollo');
@@ -227,6 +227,34 @@ describe('Workbench history table', () => {
     expect(text(legacy['Total'])).toBe('400 ms');
   });
 
+  it('groups alternating runs by target: one group per target, newest group first, runs newest first', async () => {
+    const run = (id: string, pipelineId: string, pipelineName: string, createdAt: string) => ({
+      ...PIPELINE_RUN,
+      id,
+      pipelineId,
+      pipelineName,
+      createdAt,
+    });
+    // Newest first, targets alternating A, B, A.
+    await render([
+      run('a-new', 'code-dev-pipeline', 'Pipeline de Desarrollo', '2026-01-12T12:00:00Z'),
+      run('b-mid', 'agent:code-generator', 'Generador de código', '2026-01-11T12:00:00Z'),
+      run('a-old', 'code-dev-pipeline', 'Pipeline de Desarrollo', '2026-01-10T12:00:00Z'),
+    ]);
+
+    expect(groupLabels()).toEqual(['Pipeline de Desarrollo · 2', 'Generador de código · 1']);
+    expect(table()!.querySelectorAll('tbody')).toHaveLength(2);
+    expect(openers().map((a) => a.getAttribute('href'))).toEqual([
+      '/historial/a-new',
+      '/historial/a-old',
+      '/historial/b-mid',
+    ]);
+    const groups = Array.from(table()!.querySelectorAll('tbody'));
+    expect(groups.map((g) => g.querySelectorAll('th[scope="row"]').length)).toEqual([2, 1]);
+    expect(groups.every((g) => g.querySelectorAll('th[scope="rowgroup"]').length === 1)).toBe(true);
+    expect(groups[0].querySelector('th[scope="rowgroup"] [title]')?.getAttribute('title')).toBe('Generar código → Code review');
+  });
+
   it('puts the table in a labelled, focusable scroll region without the horizontal-scroll sentence', async () => {
     await render([PIPELINE_RUN]);
 
@@ -239,7 +267,7 @@ describe('Workbench history table', () => {
     // S6: the sentence is gone; an overflowing table fades its edge instead.
     expect(region.getAttribute('aria-describedby')).toBeNull();
     expect(text(panel())).not.toContain('La tabla se desplaza horizontalmente');
-    expect(text(panel())).toContain('1 corrida');
+    expect(text(panel().querySelector('.run-count'))).toBe('1');
     expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
   });
 
@@ -257,7 +285,7 @@ describe('Workbench history table', () => {
     await settle();
 
     expect(TestBed.inject(Router).url).toBe('/historial/run-1');
-    expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
+    expect(root.querySelector('main dl.run-summary')).not.toBeNull();
     // Viewing a saved run does not make it the workbench's current run.
     await goTo('/historial');
     expect(openers().every((b) => b.getAttribute('aria-current') === null)).toBe(true);

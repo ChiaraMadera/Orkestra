@@ -1,59 +1,44 @@
-/* Orkestra Design System — Studio Obsidian (oscuro por defecto, adaptable a claro sin FOUC) */
+/* Orkestra Design System — Studio Obsidian (solo oscuro) */
 :root {
-  /* Paleta oscura: obsidiana de estudio + acento ámbar técnico */
-  --bg-canvas-dark: #0a0c10;
-  --bg-chrome-dark: #10131a;
-  --bg-surface-dark: #141821;
-  --bg-elevated-dark: #1b212e;
-  --bg-code-dark: #07090d;
-  --border-subtle-dark: #232936;
-  --border-strong-dark: #343e52;
-  --text-primary-dark: #f2f4f8;
-  --text-secondary-dark: #98a2b3;
-  /* #6b7688 daba 4.26:1 sobre el lienzo; #768195 llega a 4.98:1 (lienzo), 4.73:1 (chrome) y 4.52:1 (superficie). */
-  --text-muted-dark: #768195;
+  /*
+   * Paleta oscura (S2/S3/S8): base #0D0D11, paneles #16171D, bordes 1px #252525 (solo divisores),
+   * texto #E5E7EB / #9CA3AF, acento ámbar. "Elevado" y "código" no existen en el diseño: se derivan de
+   * base y panel con pasos pequeños de luminosidad, sin tono nuevo (elevado = panel +4 %, código = base -3 %).
+   */
+  --bg-canvas-dark: #0d0d11;
+  --bg-chrome-dark: #0d0d11;
+  --bg-surface-dark: #16171d;
+  --bg-elevated-dark: #1e1f26;
+  --bg-code-dark: #08080b;
+  --border-subtle-dark: #252525;
+  --border-strong-dark: #252525;
+  /* Borde de controles (select, input, textarea, botón secundario): 3.70:1 sobre el panel, 4.01:1 sobre la base. */
+  --control-border-dark: #6b7280;
+  --text-primary-dark: #e5e7eb;
+  --text-secondary-dark: #9ca3af;
+  /* Tercer nivel del texto: 5.71:1 sobre el panel, 5.24:1 sobre el elevado. */
+  --text-muted-dark: #8b929e;
   --accent-dark: #e5a93c;
   --accent-hover-dark: #f0b954;
   --accent-tint-dark: rgba(229, 169, 60, 0.12);
-  --accent-ink-dark: #0a0c10;
-  --status-run-dark: #60a5fa;
-  --status-ok-dark: #34d399;
-  --status-err-dark: #f87171;
-  --status-warn-dark: #fbbf24;
-  --scroll-track-dark: #10131a;
-  --scroll-thumb-dark: #364054;
+  --accent-ink-dark: #0d0d11;
+  /* Estado en curso = ámbar (ya no hay azul de "running"); cancelado = neutro con □ hueco. */
+  --status-run-dark: #e5a93c;
+  --status-ok-dark: #78be87;
+  --status-err-dark: #e5776e;
+  --status-cancel-dark: #9ca3af;
+  /* Identidad de modelo (Observatorio): azul, violeta, verde azulado, apagados. */
+  --model-1-dark: #6ea8e6;
+  --model-2-dark: #a98bdb;
+  --model-3-dark: #55bfc2;
+  /* Rampa de verdes de la barra apilada del historial (clara, media, oscura). */
+  --ramp-1-dark: #a6d6af;
+  --ramp-2-dark: #78be87;
+  --ramp-3-dark: #4e9560;
+  --scroll-track-dark: #0d0d11;
+  --scroll-thumb-dark: #3a3b42;
   --shadow-elevated-dark: 0 12px 32px rgba(0, 0, 0, 0.38);
 
-  /* Paleta clara: papel técnico cálido + bronce profundo */
-  --bg-canvas-light: #f6f5f0;
-  --bg-chrome-light: #eeede7;
-  --bg-surface-light: #ffffff;
-  --bg-elevated-light: #f1efe9;
-  --bg-code-light: #f4f3ee;
-  --border-subtle-light: #dfdCD3;
-  --border-strong-light: #c5c0b4;
-  --text-primary-light: #14171f;
-  --text-secondary-light: #4d5565;
-  /* #6b7280 daba 4.43:1 sobre el lienzo; #636a77 llega a 4.99:1 (lienzo), 4.64:1 (chrome), 4.73:1 (elevado) y 5.44:1 (superficie). */
-  --text-muted-light: #636a77;
-  /*
-   * El bronce #b4690e como texto daba 3.87:1 sobre el lienzo (y blanco encima, 4.23:1); #9c5a0b llega a
-   * 4.96:1 (lienzo), 4.61:1 (chrome), 4.71:1 (elevado), 5.41:1 (superficie) y 5.41:1 con texto blanco.
-   * El hover se oscurece en la misma proporción para seguir distinguiéndose (blanco encima: 7.48:1).
-   */
-  --accent-light: #9c5a0b;
-  --accent-hover-light: #7f4708;
-  --accent-tint-light: rgba(180, 105, 14, 0.1);
-  --accent-ink-light: #ffffff;
-  --status-run-light: #1d4ed8;
-  --status-ok-light: #15803d;
-  --status-err-light: #b91c1c;
-  --status-warn-light: #a16207;
-  --scroll-track-light: #e7e5de;
-  --scroll-thumb-light: #9ca3af;
-  --shadow-elevated-light: 0 8px 24px rgba(20, 23, 31, 0.08);
-
-  /* Modo oscuro por defecto (fallback para navegadores sin light-dark()) */
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
   --bg-chrome: var(--bg-chrome-dark);
@@ -69,10 +54,17 @@
   --accent-hover: var(--accent-hover-dark);
   --accent-tint: var(--accent-tint-dark);
   --accent-ink: var(--accent-ink-dark);
+  --control-border: var(--control-border-dark);
   --status-run: var(--status-run-dark);
   --status-ok: var(--status-ok-dark);
   --status-err: var(--status-err-dark);
-  --status-warn: var(--status-warn-dark);
+  --status-cancel: var(--status-cancel-dark);
+  --model-1: var(--model-1-dark);
+  --model-2: var(--model-2-dark);
+  --model-3: var(--model-3-dark);
+  --ramp-1: var(--ramp-1-dark);
+  --ramp-2: var(--ramp-2-dark);
+  --ramp-3: var(--ramp-3-dark);
   --scroll-track: var(--scroll-track-dark);
   --scroll-thumb: var(--scroll-thumb-dark);
   --shadow-elevated: var(--shadow-elevated-dark);
@@ -89,59 +81,11 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  /* Ancho de la columna de lectura (Workbench y Observatorio): ver `.reading-column`. */
+  --column-width: 928px;
 
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
-}
-
-:root:has(> head > meta[name='color-scheme'][content='light']) {
-  color-scheme: light;
-  --bg-canvas: var(--bg-canvas-light);
-  --bg-chrome: var(--bg-chrome-light);
-  --bg-surface: var(--bg-surface-light);
-  --bg-elevated: var(--bg-elevated-light);
-  --bg-code: var(--bg-code-light);
-  --border-subtle: var(--border-subtle-light);
-  --border-strong: var(--border-strong-light);
-  --text-primary: var(--text-primary-light);
-  --text-secondary: var(--text-secondary-light);
-  --text-muted: var(--text-muted-light);
-  --accent: var(--accent-light);
-  --accent-hover: var(--accent-hover-light);
-  --accent-tint: var(--accent-tint-light);
-  --accent-ink: var(--accent-ink-light);
-  --status-run: var(--status-run-light);
-  --status-ok: var(--status-ok-light);
-  --status-err: var(--status-err-light);
-  --status-warn: var(--status-warn-light);
-  --scroll-track: var(--scroll-track-light);
-  --scroll-thumb: var(--scroll-thumb-light);
-  --shadow-elevated: var(--shadow-elevated-light);
-}
-
-@supports (color: light-dark(white, black)) {
-  :root {
-    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
-    --bg-chrome: light-dark(var(--bg-chrome-light), var(--bg-chrome-dark));
-    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
-    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
-    --bg-code: light-dark(var(--bg-code-light), var(--bg-code-dark));
-    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
-    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
-    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
-    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
-    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
-    --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
-    --accent-tint: light-dark(var(--accent-tint-light), var(--accent-tint-dark));
-    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
-    --status-run: light-dark(var(--status-run-light), var(--status-run-dark));
-    --status-ok: light-dark(var(--status-ok-light), var(--status-ok-dark));
-    --status-err: light-dark(var(--status-err-light), var(--status-err-dark));
-    --status-warn: light-dark(var(--status-warn-light), var(--status-warn-dark));
-    --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
-    --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
-  }
 }
 
 @supports not (scrollbar-color: auto) {
@@ -230,6 +174,101 @@ button {
   white-space: nowrap !important;
 }
 
+/*
+ * Columna de lectura compartida: ancho, relleno y margen inferior de las páginas de una sola columna.
+ * El Observatorio la usa; el `.column` del Workbench tiene los mismos valores y puede adoptarla.
+ */
+.reading-column {
+  display: block;
+  width: min(var(--column-width), 100%);
+  margin: 0 auto;
+  padding: 0 var(--space-5) 96px;
+}
+
+.reading-column:focus {
+  outline: none;
+}
+
+@media (max-width: 759px) {
+  .reading-column {
+    padding: 0 var(--space-4) 96px;
+  }
+}
+
+/*
+ * Select tranquilo: sin caja, subrayado fino y chevrón decorativo (envoltorio `.quiet-select`).
+ * Tamaño de letra con `--quiet-select-size` (0.875rem por defecto).
+ */
+.quiet-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.quiet-select::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--text-secondary);
+  border-bottom: 1.5px solid var(--text-secondary);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.quiet-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: var(--quiet-select-size, 0.875rem);
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  padding: 2px 20px 2px 0;
+  cursor: pointer;
+  min-block-size: 28px;
+  field-sizing: content;
+  max-width: 100%;
+}
+
+.quiet-select select:hover {
+  border-bottom-color: var(--text-primary);
+}
+
+.quiet-select select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 759px) {
+  .quiet-select select {
+    min-block-size: 44px;
+  }
+}
+
+.sr-only {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.sr-only:focus,
+.sr-only:focus-visible {
+  outline: none;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;
@@ -266,7 +305,7 @@ button {
 
 .control-select {
   background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   min-block-size: 36px;
   padding: 0 0.5rem;
@@ -283,7 +322,7 @@ button {
   align-items: center;
   gap: 0.4rem;
   background: transparent;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   padding: 0 0.625rem;
   font-size: 0.8125rem;
@@ -301,7 +340,7 @@ button {
 
 .icon-btn:hover,
 .ghost-btn:hover {
-  border-color: var(--border-strong);
+  border-color: var(--control-border);
   color: var(--text-primary);
   background: var(--bg-elevated);
 }
@@ -333,7 +372,7 @@ button {
 }
 
 .status-dot[data-status='CANCELLED'] {
-  background: var(--status-warn);
+  background: var(--status-cancel);
 }
 
 .status-pill {
@@ -364,8 +403,8 @@ button {
 }
 
 .status-pill[data-status='CANCELLED'] {
-  border-color: var(--status-warn);
-  color: var(--status-warn);
+  border-color: var(--status-cancel);
+  color: var(--status-cancel);
 }
 
 @media (prefers-reduced-motion: reduce) {

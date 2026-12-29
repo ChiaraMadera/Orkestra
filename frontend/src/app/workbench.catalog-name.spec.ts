@@ -122,7 +122,7 @@ describe('Catalog display names (S6, L14)', () => {
   it('labels an old run with the current catalog name of its id, so it groups with new runs', async () => {
     await renderHistory([NEW_RUN, OLD_RUN]);
 
-    expect(groupLabels()).toEqual([`${NEW_NAME} · llama3.2:3b`]);
+    expect(groupLabels()).toEqual([`${NEW_NAME} · 2`]);
     expect(openers().map(text).every((t) => t.startsWith(`${NEW_NAME} · `))).toBe(true);
     expect(text(history())).not.toContain(OLD_NAME);
   });
@@ -130,7 +130,7 @@ describe('Catalog display names (S6, L14)', () => {
   it('resolves agent runs by agent id and keeps the stored name for an id not in the catalog', async () => {
     await renderHistory([OLD_AGENT_RUN, UNKNOWN_RUN]);
 
-    expect(groupLabels()).toEqual(['Generador de código · llama3.2:3b', 'Pipeline retirado · llama3.2:3b']);
+    expect(groupLabels()).toEqual(['Generador de código · 1', 'Pipeline retirado · 1']);
     const [agent, unknown] = openers().map(text);
     expect(agent.startsWith('Generador de código · ')).toBe(true);
     expect(unknown.startsWith('Pipeline retirado · ')).toBe(true);

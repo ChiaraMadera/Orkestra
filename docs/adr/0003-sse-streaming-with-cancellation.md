@@ -10,7 +10,7 @@ sources:
   - frontend/src/app/core/services/sse-stream.service.ts
   - frontend/src/app/core/state/workbench.store.ts
   - frontend/nginx.conf
-verified: 5b9d53a
+verified: e7a13ae
 status: current
 ---
 

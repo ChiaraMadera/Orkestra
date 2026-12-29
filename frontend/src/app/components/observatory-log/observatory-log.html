@@ -1,0 +1,31 @@
+<div class="tscroll" tabindex="0" role="region" aria-label="Bitácora, desplazable">
+  <table>
+    <caption class="visually-hidden">
+      Últimas observaciones, de la más reciente a la más antigua. Cada ejecución abre su detalle en el historial.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Fecha</th>
+        <th scope="col">Ejecución</th>
+        <th scope="col">Etapa</th>
+        <th scope="col">Modelo</th>
+        <th scope="col" class="r">Duración</th>
+        <th scope="col">Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (o of rows(); track o.runId + ':' + o.stepId) {
+        <tr>
+          <td class="num">{{ formatDateTime(o.createdAt) }}</td>
+          <td>
+            <a class="num" [routerLink]="['/historial', o.runId]" [attr.aria-label]="rowLabel(o)" [title]="o.runId">#{{ shortRunId(o.runId) }}</a>
+          </td>
+          <td>{{ o.displayName }}</td>
+          <td class="model"><app-model-glyph [index]="modelIndex(o.model)" />{{ o.model }}</td>
+          <td class="r num">{{ formatDuration(o.durationMs) }}</td>
+          <td><app-status-mark [status]="o.status" /></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

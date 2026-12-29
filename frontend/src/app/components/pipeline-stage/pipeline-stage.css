@@ -60,9 +60,9 @@
   transform: translateX(-50%);
   font-family: var(--font-sans);
   font-size: 0.6875rem;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1;
-  color: var(--text-secondary);
+  color: var(--accent);
   white-space: nowrap;
   background: var(--bg-canvas);
   padding: 0 4px;
@@ -156,11 +156,11 @@
 }
 
 .bar-measured[data-status='CANCELLED'] {
-  background: var(--status-warn);
+  background: var(--status-cancel);
 }
 
 .bar-live {
-  background: repeating-linear-gradient(135deg, var(--status-run) 0 6px, var(--bg-canvas) 6px 9px);
+  background: repeating-linear-gradient(135deg, var(--accent) 0 6px, var(--bg-canvas) 6px 9px);
 }
 
 .now-line {
@@ -222,7 +222,13 @@
 }
 
 .wf-status[data-status='CANCELLED'] svg {
-  color: var(--status-warn);
+  color: var(--status-cancel);
+}
+
+.wf-status[data-status='CANCELLED'] rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 
 /* La mediana se lee al pasar el puntero o al enfocar la fila (también está en el texto accesible). */
@@ -243,21 +249,31 @@
   visibility: visible;
 }
 
+/* Angosto (artboard 02): nombre y valor comparten la primera línea; la pista y el eje ocupan todo el ancho. */
 @media (max-width: 760px) {
-  :host {
-    --wf-value: 10.5rem;
-  }
-
   .wf-axis {
     margin-left: 0;
+    margin-right: 0;
   }
 
   .wf-row {
-    grid-template-columns: minmax(0, 1fr) var(--wf-value);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name value'
+      'track track';
   }
 
   .wf-name {
-    grid-column: 1 / -1;
-    min-height: 28px;
+    grid-area: name;
+    min-height: 34px;
+  }
+
+  .wf-value {
+    grid-area: value;
+    min-height: 34px;
+  }
+
+  .wf-track {
+    grid-area: track;
   }
 }

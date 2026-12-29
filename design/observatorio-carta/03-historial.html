@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial de ejecuciones · Orkestra</title>
+<style>
+:root{
+  --base:#0D0D11; --panel:#16171D; --line:#252525;
+  --text:#E5E7EB; --text2:#9CA3AF; --accent:#e5a93c; --ctl:#6B7280;
+  --green:#78BE87; --red:#E5776E; --blue:#6EA8E6; --violet:#A98BDB; --teal:#55BFC2;
+  --g1:#A6D6AF; --g2:#78BE87; --g3:#4E9560;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--base);color:var(--text);font:400 13px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sec{color:var(--text2)}
+h1,h2,h3{margin:0;font-size:14px;font-weight:600;line-height:1.3}
+.label{font-size:12px;color:var(--text2)}
+a{color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-60px;z-index:10;background:var(--panel);border:1px solid var(--ctl);border-radius:3px;padding:6px 10px;color:var(--text)}
+.skip:focus{top:6px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+select,.btn{font:400 13px/1 var(--sans);color:var(--text);background:var(--base);border:1px solid var(--ctl);border-radius:3px;height:28px;padding:0 8px}
+select{padding-right:4px}
+.btn{cursor:pointer;background:transparent;display:inline-flex;align-items:center;gap:6px}
+.btn:hover,select:hover{background:var(--line)}
+.btn:disabled{cursor:not-allowed;color:var(--text2);background:transparent}
+select option{background:var(--panel);color:var(--text)}
+.status{display:flex;align-items:center;gap:16px;min-height:24px;padding:0 12px;border-top:1px solid var(--line);font-size:12px;color:var(--text2);background:var(--panel)}
+.status .sp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.status select{height:22px;font-size:12px;padding:0 2px}
+.status .rl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+/* nav compartida */
+header.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:40px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+.nav .brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.nav .brand svg{flex:none}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.nav li{display:flex}
+.nav li a{display:flex;align-items:center;height:39px;padding:0 10px;color:var(--text2);text-decoration:none;border-bottom:2px solid transparent}
+.nav li a:hover{color:var(--text);background:var(--line)}
+.nav li a[aria-current="page"]{color:var(--text);border-bottom-color:var(--accent)}
+.nav li a:focus-visible{outline-offset:-2px}
+.nav .theme{margin-left:auto;height:28px;padding:0 10px;font:400 13px/1 var(--sans);color:var(--text);background:transparent;border:1px solid var(--ctl);border-radius:3px;cursor:pointer}
+.nav .theme:hover{background:var(--line)}
+@media (max-width:759px){
+  header.nav{min-height:45px;gap:0 8px}
+  .nav ul{gap:0}
+  .nav li a{height:44px;padding:0 8px}
+  .nav .theme{height:44px}
+}
+@media (max-width:479px){
+  .nav .brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;min-height:640px}
+main.page{display:flex;flex-direction:column;min-height:0;min-width:0}
+.titlebar{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--base)}
+.titlebar h1{font-size:16px}
+.titlebar .meta{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text2)}
+.titlebar .btn[disabled]{color:var(--text2)}
+.tscroll{flex:1;min-height:0;overflow:auto}
+table{border-collapse:collapse;width:100%}
+thead th{position:sticky;top:0;z-index:1;background:var(--base);font-size:12px;font-weight:400;color:var(--text2);text-align:left;border-bottom:1px solid var(--ctl)}
+td,th{height:28px;padding:0 12px;vertical-align:middle;white-space:nowrap}
+th.n,td.n{text-align:right}
+tr.group th{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-weight:600;font-size:13px;text-align:left}
+tr.group .sec{font-weight:400;font-size:12px;margin-left:8px}
+tr.run{position:relative;border-bottom:1px solid var(--line)}
+tr.run:hover{background:var(--panel)}
+tr.run:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+tr.run th{font-weight:400;text-align:left}
+tr.run a{text-decoration:none}
+tr.run a:hover{text-decoration:underline;text-underline-offset:2px}
+tr.run a:focus-visible{outline:none}
+tr.run a::after{content:"";position:absolute;inset:0}
+.model{color:var(--text2);margin-left:8px}
+.stt{display:inline-flex;align-items:center;gap:6px}
+.stt svg{flex:none}
+col.c-f{width:300px} col.c-s{width:140px} col.c-t{width:110px}
+td.mix{padding-right:24px}
+.stack{display:flex;gap:1px;width:100%;max-width:480px;height:10px}
+.stack i{display:block;height:100%;min-width:2px}
+.stack i.s0{background:var(--g1)}
+.stack i.s1{background:var(--g2)}
+.stack i.s2{background:var(--g3)}
+.stack i.f{background:var(--red)}
+.stack i.x{background:transparent;border:1px solid var(--text2)}
+.ok{color:var(--green)} .er{color:var(--red)} .cx{color:var(--text2)}
+.state{padding:24px 12px;max-width:560px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.state p{margin:0}
+.state .t svg{color:var(--red)}
+.state .t{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.skelrow{display:grid;grid-template-columns:300px 140px 1fr 110px;gap:0 0;align-items:center;height:28px;padding:0 12px;border-bottom:1px solid var(--line)}
+.skelrow i{display:block;height:8px;border-radius:2px;background:var(--line)}
+.scrollnote[hidden]{display:none!important}
+.scrollnote{display:none;padding:6px 12px;font-size:12px;color:var(--text2);border-bottom:1px solid var(--line)}
+@media (max-width:1099px){
+  .app{height:auto;display:block}
+  .tscroll{overflow-x:auto}
+}
+@media (max-width:759px){
+  select,.btn{height:44px}
+  td,th{height:44px;padding:0 8px}
+  col.c-f{width:200px} col.c-s{width:136px} col.c-t{width:76px}
+  table{min-width:700px}
+  .scrollnote{display:block}
+  .titlebar{flex-wrap:wrap;padding:6px 12px}
+  .titlebar .meta{margin-left:0}
+  .status{flex-wrap:wrap;padding:6px 12px;gap:4px 12px}
+  .status .sp{margin-left:0}
+  .status select{height:44px;font-size:13px}
+  .status .rl{white-space:normal}
+  .skelrow{grid-template-columns:200px 136px 1fr 76px;min-width:700px;height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#hist">Saltar al historial</a>
+<div class="app">
+<header class="nav">
+  <span class="brand"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="2" fill="#e5a93c"/><rect x="1" y="7" width="9" height="2" fill="#E5E7EB"/><rect x="1" y="12" width="12" height="2" fill="#E5E7EB"/></svg><span class="brand-name">Orkestra</span></span>
+  <nav aria-label="Principal">
+    <ul>
+      <li><a href="02-workbench.html">Workbench</a></li>
+      <li><a href="03-historial.html" aria-current="page">Historial</a></li>
+      <li><a href="01-carta-de-observacion.html">Observatorio</a></li>
+    </ul>
+  </nav>
+  <button type="button" class="theme" aria-label="Cambiar a tema claro">Claro</button>
+</header>
+  <main class="page" id="main">
+    <div class="titlebar">
+      <h1 id="h-hist">Historial de ejecuciones</h1>
+      <span class="meta"><span id="count" title="Ejecuciones guardadas"></span>
+        <button type="button" class="btn" id="refresh" aria-label="Actualizar historial de ejecuciones"><svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.5-4M16 4v3h-3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actualizar</span></button></span>
+    </div>
+    <p class="scrollnote">← →</p>
+    <div class="tscroll" id="hist" tabindex="0" role="region" aria-labelledby="h-hist"></div>
+  </main>
+  <footer class="status">
+    <span class="rl vh" id="stline"></span>
+    <label class="sp"><span>Estado de demostración</span>
+      <select id="demo"><option value="normal">normal</option><option value="cargando">cargando</option><option value="vacío">vacío</option><option value="error">error</option></select></label>
+  </footer>
+</div>
+<div id="live" class="vh" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = {"now":"2026-05-14T18:41:00","models":["qwen3:8b","llama3.2:3b","mistral:7b"],"pipelines":[{"id":"dev-pipeline","name":"Desarrollo","stages":[{"agentId":"code-generator","name":"Código"},{"agentId":"test-generator","name":"Tests"},{"agentId":"code-reviewer","name":"Review"}]},{"id":"bugfix-pipeline","name":"Corrección de bugs","stages":[{"agentId":"bug-analyzer","name":"Diagnóstico"},{"agentId":"bug-fixer","name":"Corrección"},{"agentId":"regression-tester","name":"Test de regresión"}]},{"id":"stories-pipeline","name":"Historias de usuario","stages":[{"agentId":"story-writer","name":"Historias"},{"agentId":"criteria-writer","name":"Criterios"},{"agentId":"gherkin-writer","name":"Gherkin"}]}],"runs":[{"p":1,"m":0,"t":"2026-03-31T17:31:45","st":"COMPLETED","s":[[5942,"C"],[26874,"C"],[17626,"C"]],"tot":50442,"id":301},{"p":0,"m":0,"t":"2026-04-01T11:26:23","st":"COMPLETED","s":[[27115,"C"],[20359,"C"],[11306,"C"]],"tot":58780,"id":302},{"p":1,"m":1,"t":"2026-04-04T14:22:48","st":"COMPLETED","s":[[8100,"C"],[21819,"C"],[8896,"C"]],"tot":38815,"id":303},{"p":0,"m":1,"t":"2026-04-09T17:15:57","st":"COMPLETED","s":[[14970,"C"],[11265,"C"],[6863,"C"]],"tot":33098,"id":304},{"p":1,"m":0,"t":"2026-04-11T09:20:56","st":"COMPLETED","s":[[13420,"C"],[26637,"C"],[16127,"C"]],"tot":56184,"id":305},{"p":0,"m":1,"t":"2026-04-11T09:31:25","st":"COMPLETED","s":[[11405,"C"],[10957,"C"],[6802,"C"]],"tot":29164,"id":306},{"p":0,"m":0,"t":"2026-04-11T20:34:26","st":"COMPLETED","s":[[32273,"C"],[23658,"C"],[12167,"C"]],"tot":68098,"id":307},{"p":0,"m":0,"t":"2026-04-13T18:05:33","st":"COMPLETED","s":[[32503,"C"],[17513,"C"],[10043,"C"]],"tot":60059,"id":308},{"p":1,"m":1,"t":"2026-04-15T14:05:32","st":"FAILED","s":[[8646,"C"],[7547,"F"],[null,"P"]],"tot":16193,"id":309},{"p":0,"m":0,"t":"2026-04-15T16:34:48","st":"FAILED","s":[[29593,"C"],[14581,"F"],[null,"P"]],"tot":44174,"id":310},{"p":0,"m":1,"t":"2026-04-16T09:59:06","st":"COMPLETED","s":[[15687,"C"],[15634,"C"],[10165,"C"]],"tot":41486,"id":311},{"p":1,"m":0,"t":"2026-04-17T20:10:18","st":"COMPLETED","s":[[9498,"C"],[25997,"C"],[17817,"C"]],"tot":53312,"id":312},{"p":1,"m":0,"t":"2026-04-18T17:37:21","st":"COMPLETED","s":[[10647,"C"],[29288,"C"],[13840,"C"]],"tot":53775,"id":313},{"p":0,"m":0,"t":"2026-04-18T20:17:53","st":"COMPLETED","s":[[29487,"C"],[13811,"C"],[14169,"C"]],"tot":57467,"id":314},{"p":0,"m":0,"t":"2026-04-19T18:35:18","st":"COMPLETED","s":[[21488,"C"],[18046,"C"],[13412,"C"]],"tot":52946,"id":315},{"p":1,"m":2,"t":"2026-04-19T20:38:36","st":"COMPLETED","s":[[9764,"C"],[21969,"C"],[10824,"C"]],"tot":42557,"id":316},{"p":0,"m":0,"t":"2026-04-21T16:36:49","st":"COMPLETED","s":[[31829,"C"],[19886,"C"],[10054,"C"]],"tot":61769,"id":317},{"p":0,"m":1,"t":"2026-04-21T19:00:42","st":"FAILED","s":[[15664,"C"],[5238,"F"],[null,"P"]],"tot":20902,"id":318},{"p":0,"m":2,"t":"2026-04-22T11:11:46","st":"COMPLETED","s":[[24375,"C"],[13109,"C"],[15004,"C"]],"tot":52488,"id":319},{"p":0,"m":0,"t":"2026-04-22T16:53:03","st":"COMPLETED","s":[[31171,"C"],[16752,"C"],[13078,"C"]],"tot":61001,"id":320},{"p":1,"m":1,"t":"2026-04-25T09:31:51","st":"COMPLETED","s":[[5970,"C"],[13347,"C"],[7535,"C"]],"tot":26852,"id":321},{"p":2,"m":0,"t":"2026-04-25T11:57:37","st":"COMPLETED","s":[[12265,"C"],[8711,"C"],[11603,"C"]],"tot":32579,"id":322},{"p":1,"m":1,"t":"2026-04-25T14:00:50","st":"FAILED","s":[[7195,"C"],[14451,"F"],[null,"P"]],"tot":21646,"id":323},{"p":1,"m":0,"t":"2026-04-25T15:40:28","st":"COMPLETED","s":[[8481,"C"],[26548,"C"],[14887,"C"]],"tot":49916,"id":324},{"p":2,"m":1,"t":"2026-04-25T17:35:18","st":"COMPLETED","s":[[8589,"C"],[6041,"C"],[9405,"C"]],"tot":24035,"id":325},{"p":1,"m":0,"t":"2026-04-26T14:26:54","st":"COMPLETED","s":[[11399,"C"],[25528,"C"],[16844,"C"]],"tot":53771,"id":326},{"p":0,"m":1,"t":"2026-04-27T09:57:39","st":"COMPLETED","s":[[19257,"C"],[14268,"C"],[10079,"C"]],"tot":43604,"id":327},{"p":2,"m":0,"t":"2026-04-27T12:45:47","st":"COMPLETED","s":[[13502,"C"],[8643,"C"],[16978,"C"]],"tot":39123,"id":328},{"p":0,"m":1,"t":"2026-04-28T09:57:15","st":"FAILED","s":[[13132,"C"],[6936,"F"],[null,"P"]],"tot":20068,"id":329},{"p":0,"m":1,"t":"2026-04-28T10:06:46","st":"FAILED","s":[[12387,"C"],[9526,"F"],[null,"P"]],"tot":21913,"id":330},{"p":0,"m":2,"t":"2026-04-29T11:30:51","st":"COMPLETED","s":[[18653,"C"],[18538,"C"],[15028,"C"]],"tot":52219,"id":331},{"p":0,"m":0,"t":"2026-04-30T10:43:57","st":"COMPLETED","s":[[33590,"C"],[17445,"C"],[11584,"C"]],"tot":62619,"id":332},{"p":0,"m":1,"t":"2026-04-30T11:04:45","st":"COMPLETED","s":[[15762,"C"],[9095,"C"],[6077,"C"]],"tot":30934,"id":333},{"p":2,"m":1,"t":"2026-04-30T16:28:34","st":"COMPLETED","s":[[8125,"C"],[5549,"C"],[8381,"C"]],"tot":22055,"id":334},{"p":1,"m":1,"t":"2026-04-30T20:29:31","st":"COMPLETED","s":[[8525,"C"],[17365,"C"],[8812,"C"]],"tot":34702,"id":335},{"p":0,"m":1,"t":"2026-05-01T12:49:31","st":"COMPLETED","s":[[11578,"C"],[11442,"C"],[10171,"C"]],"tot":33191,"id":336},{"p":2,"m":1,"t":"2026-05-01T13:23:32","st":"COMPLETED","s":[[8331,"C"],[9379,"C"],[8712,"C"]],"tot":26422,"id":337},{"p":2,"m":1,"t":"2026-05-01T15:43:14","st":"COMPLETED","s":[[5958,"C"],[7449,"C"],[12569,"C"]],"tot":25976,"id":338},{"p":0,"m":1,"t":"2026-05-02T15:16:27","st":"FAILED","s":[[13991,"C"],[7766,"F"],[null,"P"]],"tot":21757,"id":339},{"p":0,"m":1,"t":"2026-05-03T09:48:54","st":"COMPLETED","s":[[14485,"C"],[10221,"C"],[10830,"C"]],"tot":35536,"id":340},{"p":0,"m":0,"t":"2026-05-04T10:36:19","st":"COMPLETED","s":[[26014,"C"],[15613,"C"],[11117,"C"]],"tot":52744,"id":341},{"p":1,"m":0,"t":"2026-05-04T19:51:13","st":"FAILED","s":[[10910,"C"],[15700,"F"],[null,"P"]],"tot":26610,"id":342},{"p":0,"m":0,"t":"2026-05-05T15:40:10","st":"COMPLETED","s":[[21977,"C"],[22956,"C"],[7783,"C"]],"tot":52716,"id":343},{"p":1,"m":1,"t":"2026-05-06T12:58:09","st":"COMPLETED","s":[[8047,"C"],[14380,"C"],[9483,"C"]],"tot":31910,"id":344},{"p":1,"m":0,"t":"2026-05-06T14:43:54","st":"COMPLETED","s":[[11082,"C"],[38013,"C"],[13319,"C"]],"tot":62414,"id":345},{"p":0,"m":2,"t":"2026-05-06T17:49:34","st":"FAILED","s":[[19264,"C"],[15180,"C"],[4337,"F"]],"tot":38781,"id":346},{"p":0,"m":1,"t":"2026-05-07T09:37:54","st":"COMPLETED","s":[[12004,"C"],[11588,"C"],[7523,"C"]],"tot":31115,"id":347},{"p":0,"m":1,"t":"2026-05-07T14:45:06","st":"COMPLETED","s":[[11610,"C"],[15854,"C"],[5835,"C"]],"tot":33299,"id":348},{"p":1,"m":0,"t":"2026-05-08T13:50:40","st":"COMPLETED","s":[[12730,"C"],[28255,"C"],[15319,"C"]],"tot":56304,"id":349},{"p":1,"m":2,"t":"2026-05-08T15:12:21","st":"COMPLETED","s":[[8475,"C"],[18244,"C"],[14608,"C"]],"tot":41327,"id":350},{"p":0,"m":0,"t":"2026-05-09T14:02:36","st":"COMPLETED","s":[[28640,"C"],[17524,"C"],[13794,"C"]],"tot":59958,"id":351},{"p":0,"m":0,"t":"2026-05-10T11:28:01","st":"CANCELLED","s":[[10506,"X"],[null,"P"],[null,"P"]],"tot":10506,"id":352},{"p":0,"m":1,"t":"2026-05-11T11:35:47","st":"COMPLETED","s":[[10458,"C"],[11642,"C"],[8628,"C"]],"tot":30728,"id":353},{"p":0,"m":0,"t":"2026-05-12T14:34:57","st":"COMPLETED","s":[[23105,"C"],[15378,"C"],[10499,"C"]],"tot":48982,"id":354},{"p":0,"m":2,"t":"2026-05-12T14:47:31","st":"FAILED","s":[[24039,"C"],[15993,"C"],[11699,"F"]],"tot":51731,"id":355},{"p":0,"m":0,"t":"2026-05-12T16:48:00","st":"COMPLETED","s":[[19657,"C"],[20695,"C"],[9452,"C"]],"tot":49804,"id":356},{"p":0,"m":0,"t":"2026-05-13T15:02:34","st":"COMPLETED","s":[[26078,"C"],[19147,"C"],[10297,"C"]],"tot":55522,"id":357}]};
+const P = DATA.pipelines, M = DATA.models;
+const MON = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const pad = (n) => String(n).padStart(2, '0');
+const fDT = (d) => d.getDate() + ' ' + MON[d.getMonth()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+const fS = (ms) => (ms / 1000).toFixed(1) + ' s';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const num = (x) => `<span class="num">${x}</span>`;
+const RUN_TXT = { COMPLETED: 'Completada', FAILED: 'Error', CANCELLED: 'Cancelada' };
+const STEP_TXT = { C: 'completada', F: 'error', X: 'cancelada', P: 'pendiente' };
+const IC = {
+  COMPLETED: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  FAILED: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  CANCELLED: '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="2" y="2" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+};
+const S = { demo: 'normal' };
+const live = $('#live'); const say = (m) => { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); };
+
+function groups() {
+  return P.map((pl, pi) => ({ pl, rows: DATA.runs.filter((r) => r.p === pi).sort((a, b) => (a.t < b.t ? 1 : -1)) })).filter((g) => g.rows.length);
+}
+function mix(r, pl) {
+  const segs = r.s.map((s, i) => ({ ms: s[0], st: s[1], i })).filter((s) => s.st !== 'X' || s.ms);
+  const tot = r.s.reduce((a, s) => a + (s[0] || 0), 0);
+  const bar = segs.map((s) => s.st === 'P'
+    ? '<i class="x" style="width:8%"></i>'
+    : `<i class="${s.st === 'C' ? 's' + s.i : s.st === 'F' ? 'f' : 'x'}" style="width:${(s.ms / tot * 84).toFixed(2)}%"></i>`).join('');
+  const txt = r.s.map((s, i) => `${pl.stages[i].name}: ${s[1] === 'P' ? 'no se ejecutó' : STEP_TXT[s[1]] + ' en ' + fS(s[0])}`).join('; ');
+  return `<span class="stack" aria-hidden="true">${bar}</span><span class="vh">${esc(txt)}</span>`;
+}
+function table() {
+  const gs = groups();
+  let h = `<table><caption class="vh">Corridas guardadas, agrupadas por pipeline, de la más reciente a la más antigua: fecha, estado, reparto de la duración por etapa y total. Cada fila enlaza a la corrida.</caption>
+    <colgroup><col class="c-f"><col class="c-s"><col><col class="c-t"></colgroup>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col">Etapas</th><th scope="col" class="n">Total</th></tr></thead>`;
+  gs.forEach((g) => {
+    h += `<tbody><tr class="group"><th scope="rowgroup" colspan="4">${esc(g.pl.name)}<span class="sec" title="${g.pl.stages.map((s) => esc(s.name)).join(' → ')}">· ${num(g.rows.length)}</span></th></tr>`;
+    g.rows.forEach((r) => {
+      h += `<tr class="run"><th scope="row"><a href="/historial/${r.id}" data-run="${r.id}"><span class="vh">${esc(g.pl.name)} · </span><time class="num" datetime="${r.t}">${fDT(new Date(r.t))}</time><span class="model">${esc(M[r.m])}</span></a></th>
+        <td><span class="stt ${r.st === 'COMPLETED' ? 'ok' : r.st === 'FAILED' ? 'er' : 'cx'}">${IC[r.st]}<span>${RUN_TXT[r.st]}</span></span></td>
+        <td class="mix">${mix(r, g.pl)}</td><td class="n num">${fS(r.tot)}</td></tr>`;
+    });
+    h += '</tbody>';
+  });
+  return h + '</table>';
+}
+function skeleton() {
+  return Array.from({ length: 9 }, (_, i) => `<div class="skelrow" aria-hidden="true"><i style="width:${70 + (i % 3) * 10}%"></i><i style="width:60%"></i><i style="width:${40 + (i * 13) % 45}%"></i><i style="width:40px;justify-self:end"></i></div>`).join('');
+}
+function render(announce) {
+  const box = $('#hist'), n = DATA.runs.length;
+  const ok = S.demo === 'normal';
+  $('#count').innerHTML = ok ? `${num(n)}` : '';
+  $('#refresh').disabled = S.demo === 'cargando';
+  $('#refresh').setAttribute('aria-busy', S.demo === 'cargando' ? 'true' : 'false');
+  document.querySelector('.scrollnote').hidden = !ok;
+  let msg, line;
+  if (S.demo === 'cargando') {
+    box.innerHTML = `<div class="state" style="padding-bottom:8px"><p class="t">Cargando historial…</p></div>` + skeleton();
+    msg = 'Cargando historial.'; line = 'Historial: cargando…';
+  } else if (S.demo === 'vacío') {
+    box.innerHTML = `<div class="state"><p class="t">Sin corridas guardadas</p><p class="sec">Elegí un ejemplo en el editor y ejecutá el pipeline para registrar cada etapa con su duración y modelo.</p><a class="btn" href="02-workbench.html" style="text-decoration:none">Ir al Workbench</a></div>`;
+    msg = 'Sin corridas guardadas.'; line = 'Historial: 0 ejecuciones guardadas';
+  } else if (S.demo === 'error') {
+    box.innerHTML = `<div class="state"><p class="t"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>No se pudo cargar el historial</p><p class="sec">La API de corridas no respondió. Verificá que el backend esté corriendo y reintentá.</p><button type="button" class="btn" id="retry" aria-label="Reintentar carga del historial">Reintentar</button></div>`;
+    msg = 'Error: no se pudo cargar el historial.'; line = 'Historial: no disponible · no se modificó ningún dato';
+  } else {
+    box.innerHTML = table();
+    const ms = DATA.runs.map((r) => r.t).sort();
+    msg = `Historial cargado: ${n} ejecuciones.`;
+    line = `Historial: ${n} ejecuciones · ${fDT(new Date(ms[0]))} – ${fDT(new Date(ms[ms.length - 1]))} · ${P.length} pipelines · ${M.length} modelos`;
+  }
+  $('#stline').textContent = line;
+  if (announce) say(msg);
+}
+$('#demo').addEventListener('change', (e) => { S.demo = e.target.value; render(true); });
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-run]');
+  if (a) { e.preventDefault(); say(`Abriría la corrida ${a.dataset.run} en /historial/${a.dataset.run} (demostración).`); return; }
+  if (e.target.closest('#retry')) { S.demo = 'normal'; $('#demo').value = 'normal'; render(true); $('#hist').focus(); return; }
+  if (e.target.closest('#refresh') && S.demo !== 'cargando') { say(S.demo === 'normal' ? 'Historial actualizado.' : 'Reintentando.'); }
+});
+const q0 = new URLSearchParams(location.search).get('s'); if (q0) { S.demo = q0; $('#demo').value = q0; }
+render(false);
+</script>
+</body>
+</html>

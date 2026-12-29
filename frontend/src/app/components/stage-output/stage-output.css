@@ -42,12 +42,6 @@
   font-weight: 600;
 }
 
-.agent-tag {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
 .output-actions {
   display: flex;
   flex-wrap: wrap;

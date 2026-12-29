@@ -17,7 +17,7 @@ describe('App', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  it('crea Orkestra en modo oscuro con rail de pipeline y presets rápidos', async () => {
+  it('crea Orkestra en modo oscuro con la columna de etapas y presets rápidos', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
@@ -48,15 +48,12 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(fixture.componentInstance.theme.scheme()).toBe('dark');
     expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
-    expect(compiled.querySelectorAll('.wf-row').length).toBe(3);
-    // S6: idle, the output panel is hidden; selecting a stage shows its output.
-    expect(compiled.querySelectorAll('.output-panel').length).toBe(0);
-    compiled.querySelector<HTMLButtonElement>('.wf-row')!.click();
-    fixture.detectChanges();
-    expect(compiled.querySelectorAll('.output-panel').length).toBe(1);
+    expect(compiled.querySelectorAll('main li.stage').length).toBe(3);
+    // S10: idle, no stage has output to show, and a stage that has not started is not a disclosure.
+    expect(compiled.querySelectorAll('.out').length).toBe(0);
+    expect(compiled.querySelectorAll('main li.stage h3 button').length).toBe(0);
 
     // Aplicar un ejemplo rápido carga el prompt automáticamente
     fixture.componentInstance.applyPreset(fixture.componentInstance.presets[0]);

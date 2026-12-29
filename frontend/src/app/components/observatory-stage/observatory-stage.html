@@ -1,0 +1,53 @@
+@let s = sentence();
+<section [attr.aria-labelledby]="'stage-h' + index()">
+  <div class="shead">
+    <h2 [id]="'stage-h' + index()"><span class="num">{{ index() + 1 }}</span>{{ row().stage.name }}</h2>
+    <p class="answer" [class.none]="s.kind === 'none'">
+      @if (s.kind === 'best') {
+        Mejor: <span class="who" [attr.data-m]="sentenceModelIndex() % 3"><app-model-glyph [index]="sentenceModelIndex()" [size]="16" /><span class="wn">{{ s.model }}</span></span>&ngsp;<span class="nw">· <span class="num">{{ s.median }}</span> · <span class="num">n={{ s.n }}</span></span>
+        @if (s.excluded; as excluded) {
+          <span class="excl"> · {{ excluded.text }}</span>
+        }
+      } @else {
+        <span class="none">{{ s.text }}</span>
+      }
+    </p>
+  </div>
+
+  <div class="race" role="group" [attr.aria-label]="groupLabel()">
+    <div class="head">
+      <div class="axis" #axis aria-hidden="true">
+        <div class="lane">
+          @for (t of ticks(); track t.ms; let first = $first; let last = $last) {
+            <span class="tick num" [class.first]="first" [class.last]="last" [style.left.%]="tickLeft(t.ms)">{{ t.label }}</span>
+          }
+        </div>
+      </div>
+      <div class="hl">Evolución</div>
+      <div class="hr">Completadas</div>
+    </div>
+    @for (r of races(); track r.cell.model) {
+      <app-observatory-race
+        [cell]="r.cell"
+        [series]="r.series"
+        [stageName]="row().stage.name"
+        [index]="r.index"
+        [best]="r.best"
+        [domain]="domain()"
+        [ticks]="ticks()"
+        [time]="time()"
+        [width]="width()"
+        [pinnedKey]="pinnedKey()"
+        [currentKey]="currentKey()"
+        (markEnter)="markEnter.emit($event)"
+        (markLeave)="markLeave.emit($event)"
+        (markFocus)="markFocus.emit($event)"
+        (markClick)="markClick.emit($event)"
+        (markKeydown)="markKeydown.emit($event)"
+      />
+    }
+  </div>
+  @if (active(); as o) {
+    <app-observatory-tooltip [observation]="o" [modelIndex]="modelIndex(o.model)" (mouseenter)="tipEnter.emit()" (mouseleave)="tipLeave.emit()" />
+  }
+</section>

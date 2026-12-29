@@ -1,8 +1,0 @@
-/* Corrida guardada: marca de acento a la izquierda, texto en primario (el acento claro no llega a 4.5:1 como texto). */
-:host {
-  margin: 0.25rem 0 0;
-  padding-left: var(--space-2);
-  box-shadow: inset 2px 0 0 var(--accent);
-  font-size: 0.8125rem;
-  color: var(--text-primary);
-}

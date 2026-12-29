@@ -1,0 +1,33 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { statusLabel } from '../../core/utils/formatters';
+import { Observation, ObservatoryModel, formatDateTime, formatDuration, shortRunId } from '../../core/utils/observatory';
+import { ModelGlyph } from '../observatory-bands/model-glyph';
+import { StatusMark } from './status-mark';
+
+/**
+ * The Bitácora: the latest observations as a table, newest first, folded under "Ver datos". It is
+ * the text equivalent of the chart (S6); each row links to its run in the history (`/historial/:id`).
+ */
+@Component({
+  selector: 'app-observatory-log',
+  imports: [RouterLink, ModelGlyph, StatusMark],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './observatory-log.html',
+  styleUrl: './observatory-log.css',
+})
+export class ObservatoryLog {
+  readonly rows = input.required<readonly Observation[]>();
+  readonly models = input.required<readonly ObservatoryModel[]>();
+  readonly formatDateTime = formatDateTime;
+  readonly formatDuration = formatDuration;
+  readonly shortRunId = shortRunId;
+
+  modelIndex(model: string): number {
+    return this.models().find((m) => m.model === model)?.index ?? 0;
+  }
+
+  rowLabel(o: Observation): string {
+    return `Ejecución ${o.runId}, ${o.displayName}, ${o.model}, ${formatDuration(o.durationMs)}, ${statusLabel(o.status).toLowerCase()}`;
+  }
+}

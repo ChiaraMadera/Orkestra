@@ -185,7 +185,7 @@ describe('Run detail route (S2, S3)', () => {
     return region ? (region.textContent ?? '') : null;
   }
 
-  it('renders a deep-linked saved run with banner, summary, specification, waterfall and outputs', async () => {
+  it('renders a deep-linked saved run with summary, specification, waterfall and outputs', async () => {
     await render(HISTORY, '/historial/run-1');
     // Loading state until the run arrives.
     expect(text(heading())).toBe('Cargando ejecución…');
@@ -200,7 +200,7 @@ describe('Run detail route (S2, S3)', () => {
     expect(heading()!.id).toBe('run-detail-heading');
     expect(heading()!.getAttribute('tabindex')).toBe('-1');
     expect(document.title).toBe(`${NAME} — Historial | Orkestra`);
-    expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
+    expect(root.querySelector('.history-banner')).toBeNull();
 
     const dl = root.querySelector('main dl.run-summary')!;
     expect(Array.from(dl.querySelectorAll('dt')).map(text)).toEqual(['Estado', 'Total', 'Modelo', 'Fecha']);
@@ -350,7 +350,9 @@ describe('Run detail route (S2, S3)', () => {
     await go('/');
     expect(prompt()!.value).toBe(PROMPT);
     expect(button('Cancelar')).not.toBeNull();
-    expect(text(row('Generar código'))).toContain('En curso');
+    // S10: the workbench's stages are sections of the column, not the waterfall rows.
+    const running = Array.from(root.querySelectorAll('main li.stage')).find((li) => text(li.querySelector('h3')).includes('Generar código'))!;
+    expect(text(running)).toContain('ejecutando');
     expect(outputOf('Generar código')).toBe('record Money() {}');
     expect(text(root)).not.toContain('Inspeccionando corrida guardada');
 

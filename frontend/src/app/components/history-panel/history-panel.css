@@ -128,7 +128,7 @@ tbody td.num {
   white-space: normal;
 }
 
-.group-model {
+.group-count {
   font-weight: 400;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -194,22 +194,35 @@ td.mix {
 .seg {
   height: 100%;
   min-width: 2px;
-  background: var(--status-ok);
+  background: transparent;
+  /* Etapa que no corrió (u otro estado sin medida): contorno, sin relleno. */
+  border: 1px solid var(--text-secondary);
 }
 
-.seg[data-position='1'],
-.seg[data-position='3'] {
-  opacity: 0.65;
+/* Completadas: rampa de verdes por posición (clara, media, oscura). */
+.seg[data-status='COMPLETED'] {
+  border: 0;
+  background: var(--ramp-1);
+}
+
+.seg[data-status='COMPLETED'][data-position='1'],
+.seg[data-status='COMPLETED'][data-position='3'] {
+  background: var(--ramp-2);
+}
+
+.seg[data-status='COMPLETED'][data-position='2'] {
+  background: var(--ramp-3);
 }
 
 .seg[data-status='FAILED'] {
+  border: 0;
   background: var(--status-err);
-  opacity: 1;
 }
 
+/* Cancelada: neutro, nunca un tono propio. */
 .seg[data-status='CANCELLED'] {
-  background: var(--status-warn);
-  opacity: 1;
+  border: 0;
+  background: var(--status-cancel);
 }
 
 
@@ -234,7 +247,13 @@ td.mix {
 }
 
 .st[data-status='CANCELLED'] svg {
-  color: var(--status-warn);
+  color: var(--status-cancel);
+}
+
+.st[data-status='CANCELLED'] rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 
 .history-state {

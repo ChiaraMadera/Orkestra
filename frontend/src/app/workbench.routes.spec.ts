@@ -220,7 +220,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       // The run count and "Actualizar" sit in the title's row.
       const titleRow = heading()!.parentElement!;
       expect(titleRow.contains(button('Actualizar historial de ejecuciones'))).toBe(true);
-      expect(text(titleRow)).toContain('2 corridas');
+      expect(text(titleRow.querySelector('.run-count'))).toBe('2');
 
       // The table's scroll region keeps an accessible name.
       const region = root.querySelector('table')!.closest('[role="region"]')!;
@@ -238,36 +238,41 @@ describe('Routes: workbench and history page (S1, S3)', () => {
   });
 
   describe('top bar access', () => {
-    it('links to /historial with the run count and the last run status as icon and word', async () => {
+    const lastStatus = () => text(root.querySelector('tbody tr.run-row td:nth-child(2)'));
+
+    it('links to /historial; the run count and the last run status as icon and word live on the history page', async () => {
       await render([NEW_RUN, OLD_RUN]);
 
       const access = topbarLink()!;
       expect(access).not.toBeNull();
-      expect(text(access)).toBe('Historial · 2 Completado');
-      expect(access.getAttribute('aria-label')).toBe('Historial, 2 ejecuciones, última: Completado');
-      expect(access.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(text(access)).toBe('Historial');
       expect(access.getAttribute('aria-current')).toBeNull();
 
       await clickAndSettle(access);
       expect(router.url).toBe('/historial');
       expect(topbarLink()!.getAttribute('aria-current')).toBe('page');
       expect(topbarLink()!.classList.contains('active')).toBe(true);
+      expect(text(root.querySelector('.run-count'))).toBe('2');
+      expect(lastStatus()).toBe('Completado');
+      expect(root.querySelector('tbody tr.run-row td:nth-child(2) svg[aria-hidden="true"]')).not.toBeNull();
 
       await go('/');
       expect(topbarLink()!.getAttribute('aria-current')).toBeNull();
     });
 
-    it('uses the singular for one run and omits the status when there are no runs', async () => {
-      await render([OLD_RUN]);
-      expect(text(topbarLink())).toBe('Historial · 1 Error');
-      expect(topbarLink()!.getAttribute('aria-label')).toBe('Historial, 1 ejecución, última: Error');
+    it('shows the count as a bare number for one run, with its status', async () => {
+      await render([OLD_RUN], '/historial');
+      expect(text(topbarLink())).toBe('Historial');
+      expect(text(root.querySelector('.run-count'))).toBe('1');
+      expect(lastStatus()).toBe('Error');
     });
 
-    it('shows a zero count and no status for an empty history', async () => {
-      await render([]);
-      expect(text(topbarLink())).toBe('Historial · 0');
-      expect(topbarLink()!.getAttribute('aria-label')).toBe('Historial, 0 ejecuciones');
-      expect(topbarLink()!.querySelector('svg')).toBeNull();
+    it('shows no count and no status for an empty history', async () => {
+      await render([], '/historial');
+      expect(text(topbarLink())).toBe('Historial');
+      expect(root.querySelector('.run-count')).toBeNull();
+      expect(root.querySelector('tbody tr.run-row')).toBeNull();
+      expect(root.querySelector('.history-state[data-state="empty"]')).not.toBeNull();
     });
   });
 
@@ -290,7 +295,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(notice()!.getAttribute('role')).toBeNull();
       expect(root.querySelectorAll('[aria-live]').length).toBe(1);
       expect(announcement()).toBe('Ejecución completada en 2.5 s. Guardada en el historial.');
-      expect(text(topbarLink())).toBe('Historial · 2 Completado');
+      expect(text(topbarLink())).toBe('Historial');
 
       const toHistory = link('Ver en historial')!;
       expect(notice()!.contains(toHistory)).toBe(true);
@@ -384,7 +389,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
 
       // S2: the run has its own page; the workbench is not overwritten.
       expect(router.url).toBe('/historial/run-1');
-      expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
+      expect(root.querySelector('main dl.run-summary')).not.toBeNull();
       await go('/');
       expect(prompt()!.value).toBe(PROMPT);
       expect(text(root)).not.toContain('Inspeccionando corrida guardada');

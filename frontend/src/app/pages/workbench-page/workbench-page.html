@@ -1,36 +1,17 @@
 <!--
-  Consola de instrumentos (diseño 03) a pantalla completa: columna de especificación | instrumento
-  de la corrida (cascada de latencias) y, debajo del instrumento, la salida solo cuando hay algo para
-  mostrar (corrida en curso o con salida, corrida guardada o etapa elegida). El historial vive en /historial.
+  Columna de lectura (diseño 01): el prompt arriba, una línea de controles tranquila y la corrida debajo,
+  una sección por etapa. El historial vive en /historial.
 -->
-<div class="workspace">
-  <form app-composer (ngSubmit)="store.execute()"></form>
+<main class="column">
+  <h1 id="workbench-heading" class="sr-only" tabindex="-1">
+    {{ store.mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
+  </h1>
 
-  <main class="main-panel">
-    <div app-workbench-header></div>
+  <form app-prompt-bar (ngSubmit)="store.execute()"></form>
 
-    @if (store.savedNotice()) {
-      <!-- Visual only: the single live region already announced the save. -->
-      <p class="saved-notice">
-        <svg aria-hidden="true" viewBox="0 0 10 10"><path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
-        <span>Guardada · <a routerLink="/historial">Ver en historial</a></span>
-        <button
-          type="button"
-          class="notice-close"
-          aria-label="Cerrar aviso de ejecución guardada"
-          (click)="store.dismissSavedNotice()"
-        >
-          <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2.5 2.5 5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.5" /></svg>
-        </button>
-      </p>
-    }
-
+  @if (!bannerRedundant()) {
     <app-error-banner />
-
-    <section app-pipeline-stage></section>
-  </main>
-
-  @if (store.outputVisible()) {
-    <section app-output-panel></section>
   }
-</div>
+
+  <section app-run-column></section>
+</main>

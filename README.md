@@ -11,11 +11,13 @@
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
 
-Architecture docs: [docs/README.md](docs/README.md)
+Architecture docs: [docs/README.md](docs/README.md) (12 architecture decision records)
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
-![Orkestra instrument console: specification column with the selected pipeline and its examples, per-stage latency waterfall with the median of previous runs, and run history grouped by pipeline with stacked stage bars and totals in seconds](docs/orkestra-demo.png)
+<!-- Add screenshots of Orkestra with real runs in docs/ (for example docs/orkestra-workbench.png) and uncomment:
+![Orkestra Workbench](docs/orkestra-workbench.png)
+-->
 
 ---
 
@@ -25,7 +27,8 @@ Architecture docs: [docs/README.md](docs/README.md)
 - **Typed Multi-Agent Orchestration:** 8 agents and 3 linear pipelines, *Código → Tests → Review* (`code-dev-pipeline`), *Diagnóstico → Corrección → Test de regresión* (`bugfix-pipeline`) and *Historias → Criterios → Gherkin* (`user-stories-pipeline`), built on Java 21 `sealed interface` events (`PipelineEvent`) and immutable `record` contracts. Each step can read the original input and every previous output (`PipelineContext`).
 - **Real-Time SSE Streaming & Cooperative Cancellation:** Requests execute on Java 21 **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`). Clicking **Cancel** in Angular aborts the `fetch` stream, triggering `Future.cancel(true)` on the backend to immediately interrupt the Ollama HTTP stream.
 - **Persisted Run History & Metrics:** Every pipeline and single-agent run is stored via Spring Data JPA + H2 with per-step outputs, status, model, and execution duration (`ms`).
-- **Instrument console UI (Angular 22):** A specification column (pipeline or agent, prompt, examples for the selected pipeline), a per-stage latency waterfall against the median of previous runs with an "ahora" marker, an output panel shown only when relevant, and a history table grouped by pipeline or agent with stacked stage bars and totals in seconds. Standalone components, Signals with a read-only `WorkbenchStore`, Zoneless change detection, dark-mode first (FOUC-free `<meta name="color-scheme">` + `light-dark()`), and WCAG AA contrast.
+- **Four pages, one job each (Angular 22):** the **Workbench** (`/`) is the only place where the prompt is written, in one centered reading column: the prompt, a controls line (Pipeline | Agente tabs, model and pipeline selects, **Ejecutar** · Ctrl+Enter or **Cancelar**), the examples while idle, and one disclosure section per stage on a shared time axis, with the running stage in amber. **Historial** (`/historial`) lists saved runs grouped by pipeline or agent with stacked stage bars and totals in seconds, and `/historial/:id` opens one run. The top bar is navigation only (Workbench, Historial, Observatorio). Standalone components, Signals with a read-only `WorkbenchStore` provided once so the workbench survives navigation, Zoneless change detection, a dark-only palette (`color-scheme: dark`) and WCAG AA contrast.
+- **Observatorio (`/observatorio`):** which local model performs best per stage, in the same reading column as the Workbench. The filters read as an editable sentence (pipeline, period). Per stage, the sentence "Mejor: …" (only models with n ≥ 3 and ≥ 80 % completed compete; lowest median wins, never an invented score; a gray clause says when a faster model was excluded by that rule), then one "carrera" row per model: a bar to the median, a point per run, ✕ for failed and a hollow □ for cancelled steps, a trend line with its change (median of the recent half minus the older half, "—" under 4 completed runs) and the completion rate, with a tooltip per point. The exact numbers and the run log are folded under "Ver datos" as the text equivalent, and the rows can be navigated with the keyboard. Computed in the browser from `GET /api/runs`; muted semantic colors, status never by color alone.
 
 ---
 
@@ -58,7 +61,7 @@ pnpm --dir frontend install
 pnpm --dir frontend start
 ```
 
-Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into the waterfall and the run is saved to the history table.
+Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into its section of the column and the run is saved; browse it in **Historial** and compare models in **Observatorio** from the top bar.
 
 > **Legacy desktop & CLI adapters** run single agents on the same Java core (no pipelines or console features):
 > ```bash
@@ -115,11 +118,12 @@ Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or wr
 │   ├── Dockerfile            # Multi-stage Node 22 + pnpm + Nginx
 │   ├── nginx.conf            # /api/ proxy with proxy_buffering off for live SSE
 │   └── src/app/
-│       ├── components/       # topbar, composer, pipeline-stage (waterfall), output-panel, history-panel…
+│       ├── pages/            # workbench, history, run-detail, observatory
+│       ├── components/       # topbar (navigation), prompt-bar, run-column, stage-section (Workbench column), history-panel, pipeline-stage + output-panel (run detail), observatory-* (Observatorio column)…
 │       ├── core/models/      # TypeScript contracts mirroring backend ApiDtos
-│       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController), ThemeService
+│       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController)
 │       ├── core/state/       # WorkbenchStore (read-only signals + explicit transitions)
-│       ├── core/utils/       # latency (medians, scale), presets, formatters, output-kind…
+│       ├── core/utils/       # latency (medians, scale), stage-row, observatory (best model per stage, trend), presets, formatters…
 │       └── app.*             # Root shell wiring the components
 └── docker-compose.yml
 ```
@@ -156,7 +160,7 @@ Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or wr
 # Backend — 66 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
-# Frontend — 85 Vitest unit + behavior tests (streaming, cancel, history, errors), then production build
+# Frontend — 305 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -177,6 +181,8 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 5. Safety net: CI for both sides, frontend behavior tests, and the UI split into standalone components.
 6. Instrument console redesign: latency waterfall, grouped history with per-stage breakdown, and contrast fixes.
 7. Bug fix and user stories pipelines, with examples per pipeline and readable text output.
+8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio.
+9. A reading column for the Workbench and the Observatorio, and a dark-only app.
 
 It started as a Swing desktop app; the same hexagonal core now powers the web UI, the Swing UI and the CLI. The Swing UI is legacy and lacks the new console features.
 

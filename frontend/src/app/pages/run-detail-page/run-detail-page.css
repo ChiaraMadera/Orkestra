@@ -1,6 +1,6 @@
 /* Página de una corrida guardada: encabezado con la vuelta al historial, resumen, especificación, cascada y salida. */
 .run-detail-page {
-  min-height: calc(100vh - 49px);
+  min-height: calc(100vh - 41px);
   display: flex;
   flex-direction: column;
 }
@@ -111,11 +111,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.use-spec-note {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
 }
 
 .run-spec {

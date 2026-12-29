@@ -1,0 +1,87 @@
+<div class="sth">
+  <h3 class="name">
+    @if (canToggle()) {
+      <button
+        type="button"
+        class="tog"
+        [attr.aria-expanded]="row().open"
+        [attr.aria-controls]="outId()"
+        (click)="toggled.emit()"
+      >
+        <span class="chev" aria-hidden="true"></span>
+        <span class="sg" aria-hidden="true">{{ glyph() }}</span>&ngsp;<span class="nm">{{ row().step.displayName }}</span>
+      </button>
+    } @else {
+      <span class="tog static">
+        <span class="chev hidden" aria-hidden="true"></span>
+        <span class="sg" aria-hidden="true">{{ glyph() }}</span>&ngsp;<span class="nm">{{ row().step.displayName }}</span>
+      </span>
+    }
+  </h3>
+
+  <span class="tbar" [attr.title]="row().medianText">
+    <span class="visually-hidden">{{ row().barText }}</span>
+    <span class="trk" aria-hidden="true"></span>
+    @if (domain(); as d) {
+      @if (row().tone === 'pend' && row().layout.ghostMs !== null) {
+        <span
+          class="seg ghost"
+          aria-hidden="true"
+          [style.left.%]="percentOf(row().layout.startMs, d)"
+          [style.width.%]="percentOf(row().layout.ghostMs!, d)"
+        ></span>
+      }
+      @if (row().layout.barMs !== null) {
+        <span
+          class="seg"
+          [class.live]="row().layout.live"
+          aria-hidden="true"
+          [style.left.%]="percentOf(row().layout.startMs, d)"
+          [style.width.%]="percentOf(row().layout.barMs!, d) "
+        ></span>
+        @if (row().layout.live) {
+          <span class="head" aria-hidden="true" [style.left.%]="percentOf(row().layout.startMs + row().layout.barMs!, d)"></span>
+        }
+        @if (row().tone === 'err') {
+          <span class="xm" aria-hidden="true" [style.left.%]="percentOf(row().layout.startMs + row().layout.barMs!, d)">✕</span>
+        }
+      }
+    }
+  </span>
+
+  <!-- En curso, el texto de la barra ya dice el transcurrido: se oculta acá para leerlo una sola vez. -->
+  <span class="st-time" [attr.aria-hidden]="row().layout.live ? 'true' : null">{{ time() }}</span>
+  <span class="st-word">{{ word() }}</span>
+</div>
+
+@if (canToggle()) {
+  <div class="out" [id]="outId()" [class.fold]="!row().open" [attr.data-output-kind]="kind()">
+    @if (row().step.output) {
+      <figure>
+        <figcaption [id]="'caption-' + row().step.stepId" class="visually-hidden">
+          Salida generada por {{ row().step.displayName }}
+        </figcaption>
+        <div class="txt" role="region" [attr.aria-labelledby]="'caption-' + row().step.stepId">{{ row().step.output }}@if (row().tone === 'run') {<span class="caret" aria-hidden="true"></span>}</div>
+      </figure>
+    } @else if (row().tone === 'run') {
+      <p class="note">Generando respuesta con {{ row().step.model || store.selectedModel() }}...<span class="caret" aria-hidden="true"></span></p>
+    } @else {
+      <p class="note">Sin salida</p>
+    }
+
+    @if (row().step.errorMessage) {
+      <p class="step-error" role="alert">{{ row().step.errorMessage }}</p>
+    }
+
+    @if (row().open && row().step.output) {
+      <button
+        type="button"
+        class="copy"
+        [attr.aria-label]="'Copiar salida de ' + row().step.displayName"
+        (click)="store.copyOutput(row().step)"
+      >
+        {{ store.copiedStepId() === row().step.stepId ? 'Copiado' : 'Copiar' }}
+      </button>
+    }
+  </div>
+}

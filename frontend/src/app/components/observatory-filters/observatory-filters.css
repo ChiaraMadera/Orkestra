@@ -1,0 +1,36 @@
+/* La frase editable de filtros (artboard 02): letra grande y tenue, los selects subrayados en primario. */
+:host {
+  display: block;
+}
+
+.ask {
+  --quiet-select-size: 1.375rem;
+  margin: 14px 0 22px;
+  font-size: 1.375rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ask .quiet-select select {
+  min-block-size: 36px;
+}
+
+.sep {
+  margin: 0 6px;
+}
+
+@media (max-width: 759px) {
+  .ask {
+    --quiet-select-size: 1.1875rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 8px 0 32px;
+    font-size: 1.1875rem;
+  }
+
+  .sep {
+    display: none;
+  }
+}

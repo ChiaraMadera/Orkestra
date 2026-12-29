@@ -1,0 +1,19 @@
+<form class="ask" aria-label="Filtros" (submit)="$event.preventDefault()">
+  <label for="obs-pipeline" class="sr-only">Pipeline</label>
+  <span class="quiet-select">
+    <select id="obs-pipeline" (change)="onPipeline($event)">
+      @for (option of pipelines(); track option.id) {
+        <option [value]="option.id" [title]="option.name" [selected]="option.id === pipelineId()">{{ option.label }}</option>
+      }
+    </select>
+  </span>
+  <span class="sep" aria-hidden="true">·</span>
+  <label for="obs-period" class="sr-only">Período</label>
+  <span class="quiet-select">
+    <select id="obs-period" (change)="onPeriod($event)">
+      @for (option of periods; track option.value) {
+        <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
+      }
+    </select>
+  </span>
+</form>

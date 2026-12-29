@@ -1,0 +1,24 @@
+<svg [attr.width]="w" [attr.height]="h" [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="label()">
+  <line class="base" x1="2" [attr.x2]="w - 2" [attr.y1]="h - 4" [attr.y2]="h - 4" />
+  @if (dots().length > 1) {
+    <polyline class="line" [class.dashed]="!enough()" [attr.points]="points()" />
+  }
+  @for (d of marked(); track $index) {
+    <g class="pt" [attr.transform]="'translate(' + d.x + ' ' + d.y + ')'">
+      @switch (slot()) {
+        @case (0) {
+          <circle r="3.4" [class.hollow]="!enough()" />
+        }
+        @case (1) {
+          <rect x="-3.4" y="-3.4" width="6.8" height="6.8" [class.hollow]="!enough()" />
+        }
+        @default {
+          <path d="M0 -4.1 L3.9 2.9 L-3.9 2.9 Z" [class.hollow]="!enough()" />
+        }
+      }
+    </g>
+  }
+  @for (fx of failures(); track $index) {
+    <path class="fail" [attr.d]="'M' + (fx - 3) + ' ' + (h - 11) + 'l6 6m0 -6l-6 6'" />
+  }
+</svg>

@@ -5,7 +5,6 @@ import { filter, map } from 'rxjs';
 import { Topbar } from './components/topbar/topbar';
 import { RUN_VIEW } from './core/state/run-view';
 import { PromptPreset, WorkbenchStore } from './core/state/workbench.store';
-import { ThemeService } from './core/services/theme.service';
 
 export type { PromptPreset } from './core/state/workbench.store';
 
@@ -13,6 +12,7 @@ export type { PromptPreset } from './core/state/workbench.store';
 const HISTORY_HEADING_ID = 'history-page-heading';
 const RUN_DETAIL_HEADING_ID = 'run-detail-heading';
 const WORKBENCH_HEADING_ID = 'workbench-heading';
+const OBSERVATORY_HEADING_ID = 'observatory-heading';
 
 /**
  * App shell: top bar, skip link, the routed page (`/` workbench, `/historial` history,
@@ -32,10 +32,6 @@ const WORKBENCH_HEADING_ID = 'workbench-heading';
 export class App implements OnInit {
   readonly store = inject(WorkbenchStore);
 
-  // Facade kept for app.spec.ts: `theme`, `presets`, `promptInput` and `applyPreset` only
-  // delegate to ThemeService / WorkbenchStore. The view components use the store directly.
-  readonly theme = inject(ThemeService);
-
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -54,6 +50,9 @@ export class App implements OnInit {
     if (path.startsWith('/historial/')) {
       return RUN_DETAIL_HEADING_ID;
     }
+    if (path === '/observatorio') {
+      return OBSERVATORY_HEADING_ID;
+    }
     return path === '/historial' ? HISTORY_HEADING_ID : WORKBENCH_HEADING_ID;
   });
 
@@ -63,6 +62,8 @@ export class App implements OnInit {
         return 'Saltar al historial';
       case RUN_DETAIL_HEADING_ID:
         return 'Saltar a la ejecución';
+      case OBSERVATORY_HEADING_ID:
+        return 'Saltar al observatorio';
       default:
         return 'Saltar al área de trabajo';
     }

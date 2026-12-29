@@ -1,0 +1,51 @@
+<div class="run-line" [attr.data-phase]="phase()">
+  @if (glyph(); as g) {
+    <span class="sg" aria-hidden="true">{{ g }}</span>
+  }
+  <h2 id="run-heading" class="run-title">{{ title() }}</h2>
+
+  <div class="run-tail">
+    @if (time(); as t) {
+      <span class="run-time">{{ t }}</span>
+    }
+    @if (phase() === 'completed' && store.savedNotice()) {
+      <!-- Visual only: the single live region already announced the save. -->
+      <span class="saved-notice">
+        <span>Guardada · <a routerLink="/historial">Ver en historial</a></span>
+        <button
+          type="button"
+          class="notice-close"
+          aria-label="Cerrar aviso de ejecución guardada"
+          (click)="store.dismissSavedNotice()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2.5 2.5 5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+      </span>
+    }
+    @if (phase() === 'failed') {
+      <button type="button" class="retry" [disabled]="!store.canSubmit()" (click)="store.execute()">Reintentar</button>
+    }
+  </div>
+</div>
+
+@if (domain(); as d) {
+  <div class="axis" aria-hidden="true">
+    <div class="ax">
+      @for (tick of d.ticks; track tick; let last = $last) {
+        <span [style.left.%]="percentOf(tick, d)">{{ tickLabel(tick, d, last) }}</span>
+      }
+    </div>
+  </div>
+}
+
+<ol class="stages" [attr.aria-label]="listLabel()">
+  @for (row of rows(); track row.step.stepId) {
+    <li app-stage-section [row]="row" [domain]="domain()" (toggled)="toggle(row)"></li>
+  }
+</ol>
+
+@if (phase() === 'idle') {
+  <p class="idle-note">
+    Cada etapa aparece acá mientras se ejecuta.@if (!hasMedian()) {&ngsp;Sin corridas anteriores para comparar.}
+  </p>
+}
