@@ -5,9 +5,11 @@ sources:
   - frontend/src/app/core/utils/observatory.ts
   - frontend/src/app/pages/observatory-page/**
   - frontend/src/app/components/observatory-chart/**
-  - frontend/src/app/components/observatory-readout/**
+  - frontend/src/app/components/observatory-stage/**
+  - frontend/src/app/components/observatory-race/**
+  - frontend/src/app/components/observatory-data/**
   - odd/tasks/observatorio.md
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
@@ -47,3 +49,12 @@ We will compare models with the two signals the data has, latency and completion
 - **Good:** every number on the page can be traced to persisted steps and to a visible `n`; every number comes from real runs, never from sample data.
 - **Bad:** the ranking says nothing about output quality: a fast model that writes poor code wins. > Inferred: failed steps do not enter the median (only COMPLETED ones do), so completion only matters through the 80 % gate and the tie-break. `GET /api/runs` has no limit ([0005](0005-run-summary-step-projection.md), open question), so the page reads the whole history on every load.
 - **Open question:** the page needs a few real runs with at least two local models, and n ≥ 3 per stage and model, to say anything; until then it shows "n<3: insuficiente".
+
+## Update 2026-12-29: the page is now the column of 0011
+
+The decision above is kept as written. The page is the reading column of [ADR 0011](0011-reading-column-interface.md); the S4 rule is unchanged (`MIN_SAMPLES = 3`, `MIN_RATE = 0.8`, `eligible`, `pickBest` in `core/utils/observatory.ts`). What changed around it, found in the code:
+
+- The "Instrumentos" panel, the "Carta de observación", the "Lectura" panel and the status line no longer exist. Per stage the page shows the sentence "Mejor: <modelo> · <mediana> · n=<n>" (`bestSentence`), with a gray clause when a faster model with n ≥ 3 was excluded by the 80 % rule (`fasterExcluded`), and one "carrera" row per model.
+- When there is no winner the sentence reads "Sin ganador: pocas ejecuciones (n<3)", "Sin ganador: ninguno llega a 80 % completadas" or "Sin datos" (`bestSentence`). `noBestText` (the wording quoted above) is still exported and tested but no template uses it. The rule is not shown as its own short line anymore.
+- The quartiles, range and completion table per stage and the "Bitácora" now sit folded under "Ver datos" (`observatory-data`).
+- New and not part of the ranking: a trend line per model and stage (median of the recent half minus the median of the older half; "—" under 4 completed steps) and the completion rate, red with ✕ under 80 %. There is still no quality score.

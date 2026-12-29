@@ -7,13 +7,13 @@ sources:
   - frontend/src/app/**
   - frontend/src/styles.css
   - odd/tasks/redesign-instrument-console.md
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
 # 0007. Instrument console as the UI design
 
-- **Status:** accepted
+- **Status:** superseded by [0011](0011-reading-column-interface.md) for the layout of the Workbench (the waterfall panels and the output panel); accepted on 2026-12-27
 - **Date:** 2026-12-27 (design directions `ffc0eaa`; implementation `4110704` to `25d1e24`; declutter `4cff78b`)
 - **Deciders:** the user (project maintainer)
 - **Affects:** Angular frontend (`frontend/src/app/components/*`, `WorkbenchStore`), `GET /api/runs` (see [0005](0005-run-summary-step-projection.md))
@@ -41,3 +41,7 @@ After the user's feedback ("hay mucho texto y esta sobrecargado", L10) the conso
 - **Good:** model or prompt regressions are visible at a glance through stage latencies against the median (`design.json`, direction 03).
 - **Bad:** the code output is a secondary panel (tradeoff of 03). The median is computed in the frontend only from previous `COMPLETED` steps of the same pipeline, so stages without samples show no bar (README "Honest median waterfall").
 - **Follow-ups:** artboard parts not built, recorded in L4 and L7: Esc to cancel, the "cargado" preset marker, numbered stage buttons, the median tick line and the Transcurrido/Etapa/Mediana summary row.
+
+## Update 2026-12-29: layout superseded by 0011
+
+The decision above is kept as written. The user later found the whole app "un panel generico" (S10 in `odd/tasks/observatorio.md`), and [ADR 0011](0011-reading-column-interface.md) replaced the Workbench layout with one reading column: the waterfall and the output panel became one disclosure section per stage on a shared time axis (`run-column`, `stage-section`). What still stands from this ADR, found in the code: the history as a table grouped by target at `/historial` (`history-panel`), the waterfall and output components used by the run detail page (`pipeline-stage`, `output-panel`, which L17 of the spec says must not change), the median computed from previous `COMPLETED` steps (`core/utils/latency.ts`) and the tokens of `design/system.md`. The running stage of the column carries an amber live head at the end of its bar (`stage-section.css`, `.head`).

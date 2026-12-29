@@ -15,8 +15,14 @@ sources:
   - docker-compose.yml
   - frontend/src/app/app.routes.ts
   - frontend/src/app/pages/**
+  - frontend/src/app/components/prompt-bar/**
+  - frontend/src/app/components/run-column/**
+  - frontend/src/app/components/stage-section/**
+  - frontend/src/app/components/observatory-stage/**
+  - frontend/src/app/components/observatory-race/**
+  - frontend/src/styles.css
   - frontend/src/app/core/utils/observatory.ts
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
@@ -34,7 +40,7 @@ Orkestra is a local-first multi-agent pipeline workbench. A user picks a [pipeli
 
 - Run the three predefined pipelines and any of the eight agents against a local Ollama model (`PipelineRegistry.defaultRegistry`, `AgentRegistry.defaultRegistry`).
 - Stream every stage live and let the user cancel mid-stream (see [NFR: cancellation](nfr.md#cancellation-and-timeouts)).
-- Persist every run with per-step status, model and duration, and show a latency waterfall against the [median](../glossary.md#median) of previous runs (`RunHistoryService`, `frontend/src/app/core/utils/latency.ts`).
+- Persist every run with per-step status, model and duration, and show each stage on a shared time axis against the [median](../glossary.md#median) of previous runs (`RunHistoryService`, `frontend/src/app/core/utils/latency.ts`, `stage-row.ts`).
 - Compare models per pipeline stage by latency and completion rate in the [Observatorio](../glossary.md#observatorio) (`frontend/src/app/core/utils/observatory.ts`; [ADR 0009](../adr/0009-observatory-compares-models-by-latency-and-completion.md)).
 - Keep the domain core framework-free so several interfaces can share it (`CoreConfig` wires the pure core into Spring; `Main` wires it into Swing and CLI).
 
@@ -53,14 +59,14 @@ Verified against the code at the commit in the front matter:
 
 ## Pages
 
-The web UI has four pages, each with one job; the top bar is navigation only and identical on all of them ([ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md), `frontend/src/app/app.routes.ts`). Any other path redirects to `/`.
+The web UI has four pages, each with one job; the top bar is navigation only (brand, Workbench, Historial, Observatorio) and identical on all of them ([ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md), `frontend/src/app/app.routes.ts`). The Workbench and the Observatorio are one centered [reading column](../glossary.md#reading-column) ([ADR 0011](../adr/0011-reading-column-interface.md)), and the app is dark only ([ADR 0012](../adr/0012-dark-only.md)). Any other path redirects to `/`.
 
 | Route | Page | What it is for | Code |
 |---|---|---|---|
-| `/` | Workbench | The only place where the prompt is written. The "Especificación" column holds the mode switch (Pipeline/Agente), the model select, the target, the prompt, the examples and the run button; the main area shows the latency waterfall of the live run and, when there is something to show, its output. | `pages/workbench-page/`, `components/composer/` |
+| `/` | Workbench | The only place where the prompt is written. One column: the prompt, a controls line (Pipeline \| Agente tabs, model select, pipeline or agent select, Ejecutar · Ctrl+Enter or Cancelar), the Ejemplos while idle, then one disclosure section per stage on a shared time axis; the running stage is amber and opens by itself, completed stages fold to a preview. The page title is only for assistive technology. | `pages/workbench-page/`, `components/prompt-bar/`, `components/run-column/`, `components/stage-section/` |
 | `/historial` | History | Browse saved runs, grouped by pipeline or agent, newest first; each row opens its run. | `pages/history-page/`, `components/history-panel/` |
 | `/historial/:id` | Run detail | Read one saved run with its per-stage outputs (`GET /api/runs/{id}`). | `pages/run-detail-page/` |
-| `/observatorio` | Observatorio | Which model performs best per stage: marks per observation, a median tick per model, the "Mejor" rule and the latest observations as a table (the "Bitácora"). Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
+| `/observatorio` | Observatorio | Which model performs best per stage, in the same column: the filters as an editable sentence (pipeline, period); per stage the sentence "Mejor: …" (plus a gray clause when a faster model is excluded by the 80 % rule) and one race per model (a bar to the median, a point per run, ✕ and hollow □ marks, a trend line with its change, the completion rate); the exact numbers and the "Bitácora" folded under "Ver datos". Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
 
 ## Pipelines
 

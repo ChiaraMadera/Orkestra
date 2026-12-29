@@ -6,11 +6,11 @@ sources:
   - frontend/src/app/app.html
   - frontend/src/app/app.routes.ts
   - frontend/src/app/components/topbar/**
-  - frontend/src/app/components/composer/**
+  - frontend/src/app/components/prompt-bar/**
   - frontend/src/app/core/state/workbench.store.ts
   - frontend/src/app/pages/**
   - odd/tasks/observatorio.md
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
@@ -57,3 +57,12 @@ And:
 - **Good:** each screen can be read at a glance; the prompt has one home; a run keeps streaming while the user looks at the history or the Observatorio (> Inferred: because the store is not destroyed on route change; the code comment states that state survives route changes, and no test in the list above exercises a run across navigation).
 - **Bad:** the store lives as long as the app, so its state is never reset by navigating; the shell has to move focus and the skip-link target per route (`App.mainHeadingId`, `skipLabel`).
 - **Follow-ups:** none recorded.
+
+## Update 2026-12-29: column and dark only
+
+The decision above is kept as written; two parts of its wording changed in the code.
+
+- **The Especificación column was replaced by the prompt bar** ([ADR 0011](0011-reading-column-interface.md)). The mode switch and the model select are still next to the prompt, now on one controls line below the textarea: the Pipeline | Agente tabs, the model select, the target select and Ejecutar · Ctrl+Enter or Cancelar (`components/prompt-bar/prompt-bar.html`; test `workbench.navigation.spec.ts`, "holds the prompt, then the mode tabs, model, target and run button on one controls line, then the examples"). `components/composer/` no longer exists.
+- **The theme toggle no longer exists** ([ADR 0012](0012-dark-only.md)): the top bar has the brand and the three links (`topbar.html`).
+- The Observatorio's filters are now an editable sentence at the top of its column instead of a chart header (`observatory-filters`), and the Workbench `h1` is `.sr-only` (S11): it is still the skip-link and focus target (`App.mainHeadingId`).
+- The store provided once at `App`, the four routes and the one-job-per-page rule are unchanged (`app.ts`, `app.routes.ts`).

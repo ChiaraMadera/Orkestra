@@ -15,7 +15,7 @@ sources:
   - backend/src/main/java/org/example/api/persistence/**
   - frontend/src/app/core/services/**
   - frontend/src/app/app.routes.ts
-verified: e7a13ae
+verified: 03ee780
 status: current
 ---
 
@@ -49,7 +49,7 @@ The domain core is not a separate process: it is the code under `backend/src/mai
 
 | Container | Technology | Responsibility | Code | Deployed as |
 |---|---|---|---|---|
-| Web SPA | Angular 22, standalone components, signals | Four routed pages (see below): pick a pipeline or agent and stream stages into the latency waterfall, browse and open saved runs, compare models in the Observatorio | `frontend/src/app/` | Docker: static files in `nginx:1.27-alpine`, port 80 published as `4200` (`frontend/Dockerfile`, `docker-compose.yml`). Dev: `pnpm --dir frontend start` on `:4200` |
+| Web SPA | Angular 22, standalone components, signals | Four routed pages (see below): pick a pipeline or agent and stream its stages into one reading column, browse and open saved runs, compare models in the Observatorio | `frontend/src/app/` | Docker: static files in `nginx:1.27-alpine`, port 80 published as `4200` (`frontend/Dockerfile`, `docker-compose.yml`). Dev: `pnpm --dir frontend start` on `:4200` |
 | API | Spring Boot 3.3.5 on Java 21, virtual threads | REST catalog and history, SSE execution, cancellation, persistence | `backend/src/main/java/org/example/api/` (`ApiApplication`) | Docker: `eclipse-temurin:21-jre-alpine`, non-root user `orkestra`, port `8080` (`backend/Dockerfile`). Dev: `mvn -f backend/pom.xml spring-boot:run` |
 | Run history | H2 file database via Spring Data JPA | Stores runs (`pipeline_runs`) and their steps | `api/persistence/` | File `./data/agentes-ia`; in Docker, volume `orkestra_data` at `/app/data`. |
 | Desktop and CLI | Swing (FlatLaf) / `System.in` | Run one agent at a time; Swing can export the result to a text file | `backend/src/main/java/org/example/ui/`, `Main` | Not containerized: `mvn -f backend/pom.xml exec:java` (add `-Dexec.args="--console"` for the CLI) |
@@ -57,7 +57,7 @@ The domain core is not a separate process: it is the code under `backend/src/mai
 
 ## Routes of the SPA
 
-The SPA is client-side routed (`frontend/src/app/app.routes.ts`); the pages and their jobs are in [scope](scope.md#pages) and the decision is [ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md).
+The SPA is client-side routed (`frontend/src/app/app.routes.ts`); the pages and their jobs are in [scope](scope.md#pages) and the decisions are [ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md) and [ADR 0011](../adr/0011-reading-column-interface.md) (the column).
 
 | Route | Page | API calls |
 |---|---|---|

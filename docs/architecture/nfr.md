@@ -18,18 +18,23 @@ sources:
   - frontend/angular.json
   - frontend/src/index.html
   - frontend/src/styles.css
-  - frontend/src/app/components/composer/composer.ts
+  - frontend/src/app/components/prompt-bar/**
   - frontend/src/app/components/observatory-chart/**
+  - frontend/src/app/components/observatory-race/**
+  - frontend/src/app/components/observatory-data/**
   - frontend/src/app/components/observatory-log/**
+  - frontend/src/app/pages/workbench-page/**
+  - frontend/src/app/pages/observatory-page/**
   - frontend/src/app/app.ts
   - frontend/src/app/app.html
   - frontend/src/app/app.routes.ts
   - frontend/src/app/workbench.observatory.spec.ts
+  - frontend/src/app/workbench.dark-only.spec.ts
   - docker-compose.yml
   - .github/workflows/ci.yml
   - odd/tasks/redesign-instrument-console.md
   - odd/tasks/observatorio.md
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
@@ -82,20 +87,20 @@ Every value below is read from code or config, cited next to it. Where the repos
 
 ## Accessibility
 
-Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a single live region, and WCAG AA") and S5 (contrast fixes); for the Observatorio, `odd/tasks/observatorio.md` S6 and S8 (every text color at least 4.5:1 and every mark or control boundary at least 3:1 on `#16171D` and `#0D0D11`).
+Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a single live region, and WCAG AA") and S5 (contrast fixes); for the Observatorio, `odd/tasks/observatorio.md` S6 and S8 (every text color at least 4.5:1 and every mark or control boundary at least 3:1 on `#16171D` and `#0D0D11`). The app is dark only ([ADR 0012](../adr/0012-dark-only.md)), so there is one palette to measure.
 
 | Requirement | Evidence |
 |---|---|
-| WCAG AA contrast | Measured ratios as written in `frontend/src/styles.css` (comments next to each token) and `odd/tasks/observatorio.md` L8, where every pair of the new palette was measured with 0 failures. Dark: `--text-muted-dark` #8b929e 5.71:1 on the panel and 5.24:1 on the elevated surface; `--control-border-dark` #6b7280 3.70:1 on the panel and 4.01:1 on the base. Light: `--text-muted-light` #636a77 4.99:1 on the canvas; `--accent-light` #9c5a0b 4.96:1 on the canvas; `--control-border-light` #737985 3.73:1 on the chrome at worst (L8); green #1a7433 4.99–5.85, red #b3362e 5.14–6.03, model hues at least 4.86; the green ramp of the history bars 3.23–7.97. Older ratios: `odd/tasks/redesign-instrument-console.md` L4 (`.danger-btn` 6.42:1 dark). Not checked automatically by a test. |
-| Status never by color alone | ✓ Completado, ✕ Error, □ Cancelado with the word (`status-mark.ts`); on the chart, the model is also told by the shape ○ □ △, an error is a ✕ and a cancelled step a hollow □ (`observatory-chart.html`). Test `workbench.observatory.spec.ts`: "draws one mark per observation, with the shape of its model, ✕ for failed and a hollow □ for cancelled". |
-| Observatorio: keyboard navigation in the chart | One tab stop per band (roving `tabindex`, on the newest mark by default); ←/→/Home/End move inside a band; ↑/↓ jump to the closest observation in time of the neighbouring band; focus shows an amber ring and selects the mark (`ObservatoryChart.onKeydown`). Tests `workbench.observatory.spec.ts`, `keyboard`: "keeps one tab stop per band…", "moves with Left/Right/Home/End…", "jumps between bands with Up/Down…", "ignores other keys". |
-| Observatorio: text equivalent of the chart | The "Bitácora" table (caption: "Equivalente en texto de la carta…") lists the latest observations, each row linking to `/historial/:id`; every mark has an `aria-label` with model, stage, duration, status and run, and every median tick a `<title>`. Tests: "lists the 7 latest observations as links to their run, with a caption and the count", "names each mark with model, stage, duration, status and run". |
-| Title and focus on navigation | Each route sets a document title and has one `h1`; after the first load, focus moves to the new page's heading, and the skip link targets it (`App.mainHeadingId`). Tests: "renders with its title, a visually hidden h1 and the skip link on it", "moves focus to the heading on in-app navigation, not on the first load". |
-| Keyboard: run with Ctrl/Cmd+Enter | `Composer.onTextareaKeydown` (`composer.ts`), `aria-keyshortcuts="Control+Enter Meta+Enter"` (`composer.html`); tests `workbench.structure.spec.ts` (`pressEnter('ctrlKey')`), `workbench.declutter.spec.ts` |
+| WCAG AA contrast (dark palette) | Ratios as written in `frontend/src/styles.css` next to each token: `--text-muted-dark` #8b929e 5.71:1 on the panel and 5.24:1 on the elevated surface; `--control-border-dark` #6b7280 3.70:1 on the panel and 4.01:1 on the base. `odd/tasks/observatorio.md` L8 records that every pair of the palette was measured with 0 failures; older ratios: `odd/tasks/redesign-instrument-console.md` L4 (`.danger-btn` 6.42:1 dark). Not checked automatically by a test. > Inferred: no ratio is recorded for the Workbench and Observatorio columns built after L8 (L18, L22); they use the same tokens (`--text-secondary`, `--model-1..3`, `--status-*`), so they are not re-measured. |
+| Status never by color alone | ✓ Completado, ✕ Error, □ Cancelado with the word (`status-mark.ts`); in the Observatorio the model is also told by the shape ○ □ △, a failed step is a ✕ and a cancelled one a hollow □ (`observatory-race.html`), and a completion rate under 80 % carries a ✕ next to the red. Tests `workbench.observatory.spec.ts`: "marks ✕ red for failed and a hollow □ for cancelled", "shows the completion rate, red with ✕ under 80 % and neutral otherwise". |
+| Observatorio: keyboard navigation in the rows | One tab stop per stage (roving `tabindex` on the points, the first point of the first row by default); ←/→/Home/End move among the points of a row (ordered by duration), ↑/↓ jump to the closest point by duration in the neighbouring row of the same stage; Enter or Space pins the tooltip and Escape closes it (from inside the tooltip it returns focus to the point); focus shows an amber ring and opens the tooltip (`ObservatoryChart.onKeydown`, `onEscape`). The group of each stage names the keys (`ObservatoryStage.groupLabel`). Tests `workbench.observatory.spec.ts`, `keyboard` and `tooltip`: "keeps one tab stop per stage (roving tabindex)…", "moves with Left/Right/Home/End among the points of a row…", "jumps between rows with Up/Down…", "ignores other keys", "names the group of each stage with the keys that move around it", "Enter pins it (aria-pressed)… Escape closes it". |
+| Observatorio: text equivalent of the chart | The folded "Ver datos" (a real `<details>`, closed by default) holds one captioned table per stage (model, n, median, quartiles, range, completion) and the "Bitácora" table, whose rows link to `/historial/:id`. Every point has an `aria-label` (model, stage, date, duration, status and run), every track a group label (model, stage, count and median or n<3) and every trend line a `role="img"` label. Tests: "has one table per stage with model, n, median, quartiles, range and completion, units in the header", "lists the 7 latest observations in the Bitácora as links to their run, with a caption and the count", "names each point with model, stage, date, duration, status and run", "names each track with model, stage, count and median (or n<3)". |
+| Title and focus on navigation | Each route sets a document title and has one `h1`; the Workbench and Observatorio `h1` use `.sr-only` (clipped even when focused, so the Workbench title never flashes), while History and run detail keep a visible `h1`. After the first load, focus moves to the new page's heading, and the skip link targets it (`App.mainHeadingId`). Tests: `workbench.observatory.spec.ts` "renders with its title, an h1 for assistive technology only (.sr-only) and the skip link on it", "moves focus to the heading on in-app navigation, not on the first load"; `workbench.dark-only.spec.ts` "is an h1 with sr-only, the skip link target, and stays clipped when focused"; the group "other pages keep a visible h1" (`/historial`, `/historial/:id`). |
+| Keyboard: run with Ctrl/Cmd+Enter | `PromptBar.onTextareaKeydown` (`prompt-bar.ts`), `aria-keyshortcuts="Control+Enter Meta+Enter"` (`prompt-bar.html`); tests `workbench.column.spec.ts` "runs with Ctrl+Enter or Cmd+Enter only when the prompt is not blank, and with the prompt as typed", `workbench.declutter.spec.ts` |
 | Keyboard: visible focus | `:focus-visible` rule in `frontend/src/styles.css` |
 | Keyboard: history rows and scroll region | `workbench.history.spec.ts`: "puts the table in a labelled, focusable scroll region…", row-header button as the keyboard path |
 | Reduced motion | `@media (prefers-reduced-motion: reduce)` in `frontend/src/styles.css` shortens animations and transitions to 0.01 ms. No test. |
-| One live region, resolvable ARIA references | `workbench.structure.spec.ts`: "keeps ids unique, every id reference resolvable and exactly one live region across states"; on the Observatorio, "has exactly one live region (the app's) and a labelled heading for each area" |
+| One live region, resolvable ARIA references | `workbench.structure.spec.ts`: "keeps ids unique, every id reference resolvable and exactly one live region across states"; on the Observatorio, "has exactly one live region (the app's), also with the tooltip open" |
 | Semantic history table | `workbench.history.spec.ts`: "renders the saved runs as a captioned table…" |
 
 ## Supported runtimes

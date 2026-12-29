@@ -6,11 +6,11 @@ sources:
   - frontend/src/index.html
   - frontend/src/app/components/pipeline-stage/pipeline-stage.css
   - frontend/src/app/components/history-panel/history-panel.css
-  - frontend/src/app/components/observatory-chart/observatory-chart.css
+  - frontend/src/app/components/observatory-race/observatory-race.css
   - frontend/src/app/components/observatory-log/status-mark.ts
   - design/system.md
   - odd/tasks/observatorio.md
-verified: 1d2604d
+verified: 03ee780
 status: current
 ---
 
@@ -50,3 +50,7 @@ We will use the user's tokens everywhere (S3: app-wide through `styles.css`, no 
 - **Good:** states and models are told apart at a glance without depending on color alone; one palette for all pages; contrast is recorded next to each token.
 - **Bad:** more tokens to keep in sync (`design/system.md` and `design/system.html` copy them by hand). Model hues repeat after three models (`index % 3`, `MODEL_SLOTS`), so a fourth model shares a hue and shape with the first (`model-glyph.ts`).
 - **Follow-ups:** none recorded.
+
+## Update 2026-12-29: light theme superseded by 0012
+
+The decision above is kept as written. The light-theme part (the bullet "Light theme kept", the light value of `--control-border` and the light contrast ratios) is superseded by [ADR 0012](0012-dark-only.md): the light variants and the toggle were removed, and `frontend/src/styles.css` declares the dark values only. The roles of the palette (amber = active, green = completed, red = error, neutral □ = cancelled, cool hues = model identity), the dark values, `--control-border` and the rule "status is never color alone" stay.
