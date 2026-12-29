@@ -5,7 +5,6 @@ import { filter, map } from 'rxjs';
 import { Topbar } from './components/topbar/topbar';
 import { RUN_VIEW } from './core/state/run-view';
 import { PromptPreset, WorkbenchStore } from './core/state/workbench.store';
-import { ThemeService } from './core/services/theme.service';
 
 export type { PromptPreset } from './core/state/workbench.store';
 
@@ -32,10 +31,6 @@ const OBSERVATORY_HEADING_ID = 'observatory-heading';
 })
 export class App implements OnInit {
   readonly store = inject(WorkbenchStore);
-
-  // Facade kept for app.spec.ts: `theme`, `presets`, `promptInput` and `applyPreset` only
-  // delegate to ThemeService / WorkbenchStore. The view components use the store directly.
-  readonly theme = inject(ThemeService);
 
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

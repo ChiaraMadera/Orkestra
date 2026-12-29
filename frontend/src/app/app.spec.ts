@@ -48,7 +48,6 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(fixture.componentInstance.theme.scheme()).toBe('dark');
     expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
     expect(compiled.querySelectorAll('main li.stage').length).toBe(3);

@@ -152,12 +152,12 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
   }
 
   describe('top bar', () => {
-    it('is navigation only: brand, three real links and the theme toggle', async () => {
+    it('is navigation only: brand and three real links', async () => {
       await render();
 
       expect(
         Array.from(bar().querySelectorAll('a, button')).map((el) => el.getAttribute('aria-label') ?? text(el)),
-      ).toEqual(['Workbench', 'Historial', 'Observatorio', 'Cambiar a tema claro']);
+      ).toEqual(['Workbench', 'Historial', 'Observatorio']);
       expect(text(bar().querySelector('.brand'))).toBe('Orkestra');
       expect(['Workbench', 'Historial', 'Observatorio'].map((n) => navLink(n).getAttribute('href'))).toEqual([
         '/',
@@ -165,7 +165,6 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
         '/observatorio',
       ]);
       expect(bar().querySelector('nav')!.getAttribute('aria-label')).toBe('Principal');
-      expect(button('Cambiar a tema claro')).not.toBeNull();
       expect(bar().querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     });
 
@@ -174,9 +173,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
 
       expect(bar().querySelector('select')).toBeNull();
       expect(bar().querySelector('[role="group"]')).toBeNull();
-      expect(Array.from(bar().querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
-        'Cambiar a tema claro',
-      ]);
+      expect(bar().querySelectorAll('button')).toHaveLength(0);
       expect(text(bar())).not.toContain('Modelo');
       expect(text(bar())).not.toContain('Selectores bloqueados');
       expect(bar().querySelector('a[href="/historial"]')!.getAttribute('aria-label')).toBeNull();
@@ -331,7 +328,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       const h1 = root.querySelector<HTMLElement>('main h1')!;
       expect(h1.id).toBe('workbench-heading');
       expect(h1.getAttribute('tabindex')).toBe('-1');
-      expect(h1.closest('.visually-hidden')).not.toBeNull();
+      expect(h1.closest('.sr-only')).not.toBeNull();
     });
   });
 

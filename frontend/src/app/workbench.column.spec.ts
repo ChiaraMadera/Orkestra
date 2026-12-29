@@ -201,7 +201,7 @@ describe('Workbench reading column (S10, T10a)', () => {
     const main = root.querySelector('main')!;
     const form = main.querySelector('form')!;
     expect(main.querySelector('h1')?.id).toBe('workbench-heading');
-    expect(main.querySelector('h1')!.classList.contains('visually-hidden')).toBe(true);
+    expect(main.querySelector('h1')!.classList.contains('sr-only')).toBe(true);
     expect(form.getAttribute('aria-label')).toBe('Especificación');
     expect(form.contains(prompt())).toBe(true);
 

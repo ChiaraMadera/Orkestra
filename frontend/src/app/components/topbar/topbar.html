@@ -21,12 +21,3 @@
     </li>
   </ul>
 </nav>
-
-<button
-  type="button"
-  class="icon-btn theme-btn"
-  (click)="theme.toggle()"
-  [attr.aria-label]="theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
->
-  {{ theme.scheme() === 'dark' ? 'Claro' : 'Oscuro' }}
-</button>

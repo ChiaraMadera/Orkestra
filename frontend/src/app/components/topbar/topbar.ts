@@ -2,12 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { ThemeService } from '../../core/services/theme.service';
 
 /**
  * Top bar (S7): navigation only, identical on every page. Brand, the links Workbench (`/`),
- * Historial (`/historial`, also current on `/historial/:id`) and Observatorio (`/observatorio`),
- * and the theme toggle on the right. The mode switch and the model picker live in the workbench's
+ * Historial (`/historial`, also current on `/historial/:id`) and Observatorio (`/observatorio`).
+ * The mode switch and the model picker live in the workbench's
  * specification column.
  */
 @Component({
@@ -18,7 +17,6 @@ import { ThemeService } from '../../core/services/theme.service';
   host: { class: 'topbar' },
 })
 export class Topbar {
-  readonly theme = inject(ThemeService);
   readonly #router = inject(Router);
 
   readonly #path = toSignal(

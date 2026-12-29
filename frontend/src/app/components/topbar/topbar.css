@@ -70,10 +70,6 @@ a:focus-visible {
   outline-offset: -2px;
 }
 
-.theme-btn {
-  margin-left: auto;
-}
-
 @media (max-width: 759px) {
   :host {
     gap: 0 var(--space-2);

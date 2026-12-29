@@ -1,4 +1,4 @@
-/* Orkestra Design System — Studio Obsidian (oscuro por defecto, adaptable a claro sin FOUC) */
+/* Orkestra Design System — Studio Obsidian (solo oscuro) */
 :root {
   /*
    * Paleta oscura (S2/S3/S8): base #0D0D11, paneles #16171D, bordes 1px #252525 (solo divisores),
@@ -39,49 +39,6 @@
   --scroll-thumb-dark: #3a3b42;
   --shadow-elevated-dark: 0 12px 32px rgba(0, 0, 0, 0.38);
 
-  /* Paleta clara: papel técnico cálido + bronce profundo */
-  --bg-canvas-light: #f6f5f0;
-  --bg-chrome-light: #eeede7;
-  --bg-surface-light: #ffffff;
-  --bg-elevated-light: #f1efe9;
-  --bg-code-light: #f4f3ee;
-  --border-subtle-light: #dfdCD3;
-  --border-strong-light: #c5c0b4;
-  --text-primary-light: #14171f;
-  --text-secondary-light: #4d5565;
-  /* #6b7280 daba 4.43:1 sobre el lienzo; #636a77 llega a 4.99:1 (lienzo), 4.64:1 (chrome), 4.73:1 (elevado) y 5.44:1 (superficie). */
-  --text-muted-light: #636a77;
-  /*
-   * El bronce #b4690e como texto daba 3.87:1 sobre el lienzo (y blanco encima, 4.23:1); #9c5a0b llega a
-   * 4.96:1 (lienzo), 4.61:1 (chrome), 4.71:1 (elevado), 5.41:1 (superficie) y 5.41:1 con texto blanco.
-   * El hover se oscurece en la misma proporción para seguir distinguiéndose (blanco encima: 7.48:1).
-   */
-  --accent-light: #9c5a0b;
-  --accent-hover-light: #7f4708;
-  --accent-tint-light: rgba(180, 105, 14, 0.1);
-  --accent-ink-light: #ffffff;
-  /*
-   * Bordes de control (3:1): #737985 da 4.01:1 (lienzo), 3.73:1 (chrome), 4.37:1 (superficie), 3.80:1 (elevado).
-   * Verde, rojo y matices de modelo oscurecidos para texto (>= 4.5:1 sobre lienzo, chrome, elevado y superficie):
-   * verde #1a7433 4.99-5.85; rojo #b3362e 5.14-6.03; azul #2766ad, violeta #7448b8, verde azulado #137274 >= 4.86.
-   * La rampa de verdes (marcas, >= 3:1) va de #4d9160 (3.23-3.79) a #1e5c33 (6.80-7.97).
-   */
-  --control-border-light: #737985;
-  --status-run-light: #9c5a0b;
-  --status-ok-light: #1a7433;
-  --status-err-light: #b3362e;
-  --status-cancel-light: #4d5565;
-  --model-1-light: #2766ad;
-  --model-2-light: #7448b8;
-  --model-3-light: #137274;
-  --ramp-1-light: #4d9160;
-  --ramp-2-light: #1a7433;
-  --ramp-3-light: #1e5c33;
-  --scroll-track-light: #e7e5de;
-  --scroll-thumb-light: #9ca3af;
-  --shadow-elevated-light: 0 8px 24px rgba(20, 23, 31, 0.08);
-
-  /* Modo oscuro por defecto (fallback para navegadores sin light-dark()) */
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
   --bg-chrome: var(--bg-chrome-dark);
@@ -127,70 +84,6 @@
 
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
-}
-
-:root:has(> head > meta[name='color-scheme'][content='light']) {
-  color-scheme: light;
-  --bg-canvas: var(--bg-canvas-light);
-  --bg-chrome: var(--bg-chrome-light);
-  --bg-surface: var(--bg-surface-light);
-  --bg-elevated: var(--bg-elevated-light);
-  --bg-code: var(--bg-code-light);
-  --border-subtle: var(--border-subtle-light);
-  --border-strong: var(--border-strong-light);
-  --text-primary: var(--text-primary-light);
-  --text-secondary: var(--text-secondary-light);
-  --text-muted: var(--text-muted-light);
-  --accent: var(--accent-light);
-  --accent-hover: var(--accent-hover-light);
-  --accent-tint: var(--accent-tint-light);
-  --accent-ink: var(--accent-ink-light);
-  --control-border: var(--control-border-light);
-  --status-run: var(--status-run-light);
-  --status-ok: var(--status-ok-light);
-  --status-err: var(--status-err-light);
-  --status-cancel: var(--status-cancel-light);
-  --model-1: var(--model-1-light);
-  --model-2: var(--model-2-light);
-  --model-3: var(--model-3-light);
-  --ramp-1: var(--ramp-1-light);
-  --ramp-2: var(--ramp-2-light);
-  --ramp-3: var(--ramp-3-light);
-  --scroll-track: var(--scroll-track-light);
-  --scroll-thumb: var(--scroll-thumb-light);
-  --shadow-elevated: var(--shadow-elevated-light);
-}
-
-@supports (color: light-dark(white, black)) {
-  :root {
-    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
-    --bg-chrome: light-dark(var(--bg-chrome-light), var(--bg-chrome-dark));
-    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
-    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
-    --bg-code: light-dark(var(--bg-code-light), var(--bg-code-dark));
-    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
-    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
-    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
-    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
-    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
-    --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
-    --accent-tint: light-dark(var(--accent-tint-light), var(--accent-tint-dark));
-    --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
-    --control-border: light-dark(var(--control-border-light), var(--control-border-dark));
-    --status-run: light-dark(var(--status-run-light), var(--status-run-dark));
-    --status-ok: light-dark(var(--status-ok-light), var(--status-ok-dark));
-    --status-err: light-dark(var(--status-err-light), var(--status-err-dark));
-    --status-cancel: light-dark(var(--status-cancel-light), var(--status-cancel-dark));
-    --model-1: light-dark(var(--model-1-light), var(--model-1-dark));
-    --model-2: light-dark(var(--model-2-light), var(--model-2-dark));
-    --model-3: light-dark(var(--model-3-light), var(--model-3-dark));
-    --ramp-1: light-dark(var(--ramp-1-light), var(--ramp-1-dark));
-    --ramp-2: light-dark(var(--ramp-2-light), var(--ramp-2-dark));
-    --ramp-3: light-dark(var(--ramp-3-light), var(--ramp-3-dark));
-    --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
-    --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
-  }
 }
 
 @supports not (scrollbar-color: auto) {
@@ -277,6 +170,23 @@ button {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+.sr-only {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.sr-only:focus,
+.sr-only:focus-visible {
+  outline: none;
 }
 
 .skip-link {
