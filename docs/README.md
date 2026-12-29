@@ -20,7 +20,7 @@ Follow the [Quick Start in the root README](../README.md#quick-start): Docker Co
 
 - [Scope](architecture/scope.md): what Orkestra is and is not, its pipelines, agents and interfaces.
 - [Glossary](glossary.md): pipeline, step, agent, run, SSE events, median.
-- [System context](architecture/c4-context.md): the developer, Orkestra, Ollama and Google Fonts (C4 level 1).
+- [System context](architecture/c4-context.md): the developer, Orkestra and Ollama (C4 level 1).
 - [Containers](architecture/c4-containers.md): SPA, API, H2, legacy Swing/CLI and the shared core, plus the API surface (C4 level 2).
 - [Non-functional requirements](architecture/nfr.md): privacy, timeouts, cancellation, persistence, accessibility, runtimes and CI.
 
