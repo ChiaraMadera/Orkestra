@@ -1,0 +1,19 @@
+# History page and run detail route
+
+Objective: Move the run history out of the workbench into its own page, and give each saved run its own URL, so the workbench gets the full screen. These are steps 1–2 of the approved plan; step 3 (Observatorio: trends and comparison) gets a canvas design first.
+Branch: `feat/history-page` (stacked on `chore/self-host-fonts` @ `de808bd`) | Runners: `CI=true pnpm --dir frontend test --watch=false`, `pnpm --dir frontend build`.
+
+## Specs
+
+- **S1 (History on its own page):** "que te pareceria separar el historial y ponerlo en una nueva pagina y dejar mas espacio para lo principal?" Approved plan, quoted from the parent: "Rutas `/` y `/historial`, el workbench a pantalla completa, un acceso discreto arriba y el aviso 'Guardada · Ver en historial'". `/` is the workbench without the history table (specification + waterfall + output, using the freed space); `/historial` holds the existing history table unchanged in behavior (groups, stacked bars, states, retry, refresh). The top bar has a discreet access "Historial · N ejecuciones" (N is the current count) showing the last run's status. After a run is saved, a polite notice "Guardada · Ver en historial" with a link appears in the workbench. The median waterfall keeps working on `/` (it uses history data, not the table).
+- **S2 (Run detail with its own URL):** "El detalle de una ejecución con su URL … abrir una ejecución vieja te pisa el workbench." `/historial/:id` shows a saved run (banner, waterfall, stage outputs) on its own page, deep-linkable and reload-safe, with a back link to `/historial`. Opening a run from the table navigates there. The workbench state (prompt, mode, target, model, an in-progress run) is never overwritten by viewing a saved run, and is preserved when navigating between routes. An unknown id shows a not-found state with a link back.
+- **S3 (Navigation accessibility):** each route sets `document.title`; focus moves to the page heading on navigation; the single live region is kept; links are real links (`routerLink`), with keyboard access and the active route indicated.
+
+## Tasks
+
+- [ ] **T1** (`S1`, `S3`) — route: `gentle-ai-worker` — Router, `/` workbench full width, `/historial` page, top-bar access, saved notice, tests. Risk: none | Commit: —
+- [ ] **T2** (`S2`, `S3`) — route: `gentle-ai-worker` — `/historial/:id` detail page, workbench state preserved, not-found state, tests. Risk: none | Commit: —
+
+## Log
+
+- **L1:** User, verbatim: "que te pareceria separar el historial y ponerlo en una nueva pagina y dejar mas espacio para lo principal? No lo hagas, estamos charlando. Hagamos algo piolax" → "Que harias vos?" → "empecemos entonces". Order: self-host fonts (done, `de808bd`; native review approved, verifier met all 6 points), then this feature (steps 1–2), then the Observatorio design in the canvas (step 3), and comparing two runs later.
