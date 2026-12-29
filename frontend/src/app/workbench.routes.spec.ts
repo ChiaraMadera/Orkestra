@@ -205,6 +205,30 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(heading()?.id).toBe('workbench-heading');
     });
 
+    it('shows a single visible "Historial…" heading on /historial, with the toolbar in its row and a named table region', async () => {
+      await render([NEW_RUN, OLD_RUN], '/historial');
+
+      const hidden = (el: Element) => !!el.closest('.visually-hidden');
+      const headings = Array.from(root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6'));
+      const visible = headings.filter((h) => !hidden(h));
+      expect(visible).toHaveLength(1);
+      expect(text(visible[0])).toMatch(/^Historial/);
+      expect(visible[0]).toBe(heading());
+      // A valid outline: the page's only heading is its h1 (no orphan or skipped levels).
+      expect(headings.map((h) => h.tagName)).toEqual(['H1']);
+
+      // The run count and "Actualizar" sit in the title's row.
+      const titleRow = heading()!.parentElement!;
+      expect(titleRow.contains(button('Actualizar historial de ejecuciones'))).toBe(true);
+      expect(text(titleRow)).toContain('2 corridas');
+
+      // The table's scroll region keeps an accessible name.
+      const region = root.querySelector('table')!.closest('[role="region"]')!;
+      const labelIds = (region.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+      const name = labelIds.map((id) => text(root.querySelector(`#${id}`))).join(' ') || region.getAttribute('aria-label') || '';
+      expect(name).toMatch(/^Historial/);
+    });
+
     it('redirects an unknown path to the workbench', async () => {
       await render([], '/no-existe');
 

@@ -234,7 +234,8 @@ describe('Workbench history table', () => {
     expect(region).toBeTruthy();
     expect(region.getAttribute('tabindex')).toBe('0');
     const labelId = region.getAttribute('aria-labelledby')!;
-    expect(text(root.querySelector(`#${labelId}`))).toBe('Historial');
+    // Named by the page's single title (S1 declutter: no second, repeated heading).
+    expect(text(root.querySelector(`#${labelId}`))).toBe('Historial de ejecuciones');
     // S6: the sentence is gone; an overflowing table fades its edge instead.
     expect(region.getAttribute('aria-describedby')).toBeNull();
     expect(text(panel())).not.toContain('La tabla se desplaza horizontalmente');

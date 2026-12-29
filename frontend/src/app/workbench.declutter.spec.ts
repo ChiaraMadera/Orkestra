@@ -389,7 +389,8 @@ describe('Decluttered console (S6)', () => {
       expect(text(history())).not.toContain('La tabla se desplaza horizontalmente');
       const region = history().querySelector('[role="region"]')!;
       expect(region.getAttribute('tabindex')).toBe('0');
-      expect(text(root.querySelector(`#${region.getAttribute('aria-labelledby')}`))).toBe('Historial');
+      // Named by the history page's single title.
+      expect(text(root.querySelector(`#${region.getAttribute('aria-labelledby')}`))).toBe('Historial de ejecuciones');
       expect(region.getAttribute('aria-describedby')).toBeNull();
     });
   });

@@ -1,4 +1,7 @@
-/* Página del historial: la tabla a todo el ancho, debajo de un encabezado compacto con la vuelta al workbench. */
+/*
+ * Página del historial: la vuelta al workbench y, en una sola fila, el título de la página con la
+ * cantidad de corridas y "Actualizar" (la fila de herramientas del panel); debajo, la tabla a todo el ancho.
+ */
 .history-page {
   min-height: calc(100vh - 49px);
   display: flex;
@@ -10,10 +13,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-5) var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-1);
 }
 
-.page-head h1 {
+/* Proyectado en la fila de herramientas del panel del historial. */
+h1 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
@@ -42,17 +46,15 @@
   flex-shrink: 0;
 }
 
-.page-alerts:not(:empty) {
-  padding: 0 var(--space-5) var(--space-3);
-}
-
-.history-page > section {
-  border-top: 1px solid var(--border-strong);
+/* Solo ocupa lugar cuando hay un error que mostrar (ErrorBanner marca su host con .active). */
+.page-alert.active {
+  display: block;
+  padding: var(--space-3) var(--space-5) 0;
 }
 
 @media (max-width: 900px) {
   .page-head,
-  .page-alerts:not(:empty) {
+  .page-alert.active {
     padding-inline: var(--space-4);
   }
 }

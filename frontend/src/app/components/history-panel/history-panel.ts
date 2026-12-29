@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
 import { WorkbenchStore } from '../../core/state/workbench.store';
@@ -42,6 +42,10 @@ export interface HistoryGroup {
  * The per-stage durations are in the row's accessible text and in the run detail. Loading, empty
  * and error states; each row links to the saved run's own page (`/historial/:id`), which never
  * touches the workbench, so the rows stay available during a run.
+ *
+ * The host page projects its title (`[history-title]`) into the toolbar row, next to the run count
+ * and "Actualizar", and passes its id as `titleId` to name the table's scroll region; other
+ * projected content (alerts) goes under that row.
  */
 @Component({
   selector: 'section[app-history-panel]',
@@ -57,6 +61,8 @@ export interface HistoryGroup {
 })
 export class HistoryPanel {
   readonly store = inject(WorkbenchStore);
+  /** Id of the projected title that names the table's scroll region. */
+  readonly titleId = input.required<string>();
   private readonly clock = inject(CLOCK);
   private readonly router = inject(Router);
   readonly formatSeconds = formatSeconds;

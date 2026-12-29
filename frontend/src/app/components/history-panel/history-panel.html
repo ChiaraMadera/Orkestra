@@ -1,5 +1,6 @@
+<!-- The page's title is projected here, so the run count and "Actualizar" share its row (S1). -->
 <div class="panel-h">
-  <h2 id="history-heading" class="section-label">Historial</h2>
+  <ng-content select="[history-title]" />
   <span class="panel-meta">
     @if (store.runs().length > 0) {
       <span class="run-count tabular">{{ runCountLabel() }}</span>
@@ -19,6 +20,8 @@
   </span>
 </div>
 
+<ng-content />
+
 @if (store.runs().length > 0) {
   @if (store.historyError()) {
     <p class="history-note">
@@ -32,7 +35,7 @@
     [class.fade]="overflowing()"
     role="region"
     tabindex="0"
-    aria-labelledby="history-heading"
+    [attr.aria-labelledby]="titleId()"
   >
     <table>
       <caption class="visually-hidden">

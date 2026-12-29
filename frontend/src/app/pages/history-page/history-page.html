@@ -6,12 +6,11 @@
       </svg>
       <span>Volver al área de trabajo</span>
     </a>
-    <h1 id="history-page-heading" tabindex="-1">Historial de ejecuciones</h1>
   </div>
 
-  <div class="page-alerts">
-    <app-error-banner />
-  </div>
-
-  <section app-history-panel></section>
+  <!-- The page's only heading, in the panel's toolbar row (count and "Actualizar"). -->
+  <section app-history-panel titleId="history-page-heading">
+    <h1 history-title id="history-page-heading" tabindex="-1">Historial de ejecuciones</h1>
+    <app-error-banner class="page-alert" />
+  </section>
 </main>
