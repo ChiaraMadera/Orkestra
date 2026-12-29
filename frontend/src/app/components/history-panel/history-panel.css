@@ -1,6 +1,6 @@
 /*
- * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6): ocupa la franja
- * inferior entera salvo cuando se muestra la salida. Corridas agrupadas por objetivo, una barra
+ * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6), en su propia
+ * página (/historial). Corridas agrupadas por objetivo, una barra
  * apilada con el reparto por etapa y el total en segundos. Líneas finas, sin tarjetas.
  */
 :host {
@@ -25,26 +25,6 @@
   gap: var(--space-3);
   font-size: 0.75rem;
   color: var(--text-secondary);
-}
-
-.new-run-bar {
-  padding: var(--space-2) var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-/* Base, svg y hover vienen del grupo global de botones en styles.css. */
-.new-run-btn {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/*
- * Esta regla con encapsulación (clase + atributo) le gana al hover global (clase + pseudo-clase),
- * así que se repiten los colores de hover para que sigan ganando sobre el acento, como antes del split.
- */
-.new-run-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
 }
 
 .history-note {
@@ -169,18 +149,17 @@ tbody tr.run-row.selected {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-tbody tr.run-row.locked {
-  cursor: default;
-}
-
 tbody th[scope='row'] {
   width: 1%;
 }
 
 .row-open {
   display: inline-flex;
-  /* centrado: el botón global tiene un alto mínimo (área de toque) */
+  /* centrado, con el mismo alto mínimo (área de toque) que los botones globales */
+  min-block-size: 36px;
   align-items: center;
+  color: inherit;
+  text-decoration: none;
   gap: var(--space-2);
   vertical-align: middle;
   line-height: 1.25;
@@ -233,9 +212,6 @@ td.mix {
   opacity: 1;
 }
 
-.row-open:disabled {
-  cursor: not-allowed;
-}
 
 .st {
   display: inline-flex;
@@ -296,7 +272,6 @@ td.mix {
 
 @media (max-width: 900px) {
   .panel-h,
-  .new-run-bar,
   .history-note {
     padding-inline: var(--space-4);
   }

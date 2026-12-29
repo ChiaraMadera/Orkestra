@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { isSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 import { WorkbenchStore } from './core/state/workbench.store';
 
 /**
@@ -67,7 +69,7 @@ describe('Workbench robustness', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -85,10 +87,17 @@ describe('Workbench robustness', () => {
     }
   }
 
-  function create(): void {
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
+  async function create(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
   }
 
   async function flushCatalog(): Promise<void> {
@@ -108,7 +117,7 @@ describe('Workbench robustness', () => {
   }
 
   async function render(): Promise<void> {
-    create();
+    await create();
     await flushCatalog();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
@@ -133,9 +142,10 @@ describe('Workbench robustness', () => {
   const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
   const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
 
-  function historyEntries(): HTMLButtonElement[] {
+  function historyEntries(): HTMLAnchorElement[] {
     const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
-    return panel ? Array.from(panel.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button')) : [];
+    // S2: the row headers are links to each run's page.
+    return panel ? Array.from(panel.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a')) : [];
   }
 
   async function typePrompt(value: string): Promise<void> {
@@ -234,7 +244,7 @@ describe('Workbench robustness', () => {
   // ---- S4b: catalog retry ----
 
   it('offers a retry when the catalog fails and clears the alert and enables Run on success', async () => {
-    create();
+    await create();
     await failCatalog();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
@@ -267,19 +277,22 @@ describe('Workbench robustness', () => {
     expect(button('Ejecutar pipeline')?.disabled).toBe(false);
     expect(server.calls).toHaveLength(0);
 
-    // A successful retry also refreshes the history.
+    // A successful retry also refreshes the history (listed on /historial, S1).
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
+    await goTo('/historial');
     expect(historyEntries()).toHaveLength(1);
   });
 
   it('loads the persisted history after a successful retry when catalog and runs failed at startup', async () => {
-    create();
+    await create();
     await failCatalog();
     http
       .expectOne('/api/runs')
       .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
     await settle();
+    // The history and the catalog alert with its retry are on /historial (S1).
+    await goTo('/historial');
 
     expect(alerts()).toEqual([CATALOG_ERROR]);
     expect(historyEntries()).toEqual([]);
@@ -295,11 +308,12 @@ describe('Workbench robustness', () => {
     expect(entries).toHaveLength(2);
     expect(text(entries[0])).toContain('Pipeline de Desarrollo');
     expect(text(entries[1])).toContain('qwen2.5:7b');
-    expect(entries.every((b) => !b.disabled)).toBe(true);
+    expect(entries.every((a) => /^\/historial\/[^/]+$/.test(a.getAttribute('href') ?? ''))).toBe(true);
   });
 
   it('keeps the loaded history when a later history refresh fails', async () => {
     await render();
+    await goTo('/historial');
     expect(historyEntries()).toHaveLength(1);
 
     await clickAndSettle(button('Actualizar historial de ejecuciones'));

@@ -1,16 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 
 /**
  * History as a table (S1, S2, design 03; decluttered in S6): a captioned table with column headers,
  * runs grouped under their target name, a stacked bar with each stage's share (durations in the
  * accessible text, or a marked "—" when not available), status as icon + word, date, model only
- * when it differs, and the total in seconds; each row opens the saved run; loading, empty and
- * error states.
+ * when it differs, and the total in seconds; each row links to the saved run's page; loading, empty
+ * and error states. The table lives on its own page, `/historial` (S1); an opened run shows on
+ * `/historial/:id` (S2).
  */
 
 const PIPELINES = [
@@ -108,7 +111,7 @@ describe('Workbench history table', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -125,14 +128,22 @@ describe('Workbench history table', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function renderCatalog(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
     await settle();
+    await goTo('/historial');
   }
 
   async function render(runs: unknown[]): Promise<void> {
@@ -158,7 +169,7 @@ describe('Workbench history table', () => {
   const bodyRows = () =>
     Array.from(table()!.querySelectorAll<HTMLTableRowElement>('tbody tr')).filter((tr) => tr.querySelector('th[scope="row"]'));
   const groupLabels = () => Array.from(table()!.querySelectorAll('tbody th[scope="rowgroup"]')).map(text);
-  const openers = () => Array.from(panel().querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button'));
+  const openers = () => Array.from(panel().querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a'));
   /** Cells of a body row keyed by their column header text. */
   function cellsByHeader(row: HTMLTableRowElement): Record<string, Element> {
     const names = headers().map(text);
@@ -223,7 +234,8 @@ describe('Workbench history table', () => {
     expect(region).toBeTruthy();
     expect(region.getAttribute('tabindex')).toBe('0');
     const labelId = region.getAttribute('aria-labelledby')!;
-    expect(text(root.querySelector(`#${labelId}`))).toBe('Historial');
+    // Named by the page's single title (S1 declutter: no second, repeated heading).
+    expect(text(root.querySelector(`#${labelId}`))).toBe('Historial de ejecuciones');
     // S6: the sentence is gone; an overflowing table fades its edge instead.
     expect(region.getAttribute('aria-describedby')).toBeNull();
     expect(text(panel())).not.toContain('La tabla se desplaza horizontalmente');
@@ -231,35 +243,41 @@ describe('Workbench history table', () => {
     expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
   });
 
-  it('opens a saved run from its row, marks it current and keeps "Nueva ejecución"', async () => {
+  it('opens a saved run from its row on its own page and keeps the table untouched by viewing it', async () => {
     await render([PIPELINE_RUN, AGENT_RUN]);
-    expect(openers().map((b) => b.type)).toEqual(['button', 'button']);
+    // S2: the row headers are real links to each run's page.
+    expect(openers().map((a) => a.tagName)).toEqual(['A', 'A']);
+    expect(openers().map((a) => a.getAttribute('href'))).toEqual(['/historial/run-2', '/historial/run-1']);
     expect(openers().every((b) => b.getAttribute('aria-current') === null)).toBe(true);
 
-    // Clicking anywhere on the row opens the run (the button is the keyboard path).
+    // Clicking anywhere on the row opens the run (the link is the keyboard path).
     (bodyRows()[1].cells[3] as HTMLElement).click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(DETAIL);
     await settle();
 
-    expect(openers()[1].getAttribute('aria-current')).toBe('true');
-    expect(openers()[0].getAttribute('aria-current')).toBeNull();
-    expect(bodyRows()[1].classList.contains('selected')).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/historial/run-1');
     expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
+    // Viewing a saved run does not make it the workbench's current run.
+    await goTo('/historial');
+    expect(openers().every((b) => b.getAttribute('aria-current') === null)).toBe(true);
+    expect(bodyRows().some((tr) => tr.classList.contains('selected'))).toBe(false);
 
-    // The keyboard path: the row-header button opens the other run.
+    // The keyboard path: the row-header link opens the other run.
     openers()[0].focus();
     expect(document.activeElement).toBe(openers()[0]);
     openers()[0].click();
     await settle();
     http.expectOne('/api/runs/run-2').flush({ ...DETAIL, id: 'run-2', pipelineName: 'Pipeline de Desarrollo' });
     await settle();
-    expect(openers()[0].getAttribute('aria-current')).toBe('true');
-    expect(openers()[1].getAttribute('aria-current')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/historial/run-2');
 
-    expect(button('Nueva ejecución')).not.toBeNull();
-    button('Nueva ejecución')!.click();
+    // "Volver al historial" returns to the table.
+    const back = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) => text(a) === 'Volver al historial')!;
+    back.click();
     await settle();
+    expect(TestBed.inject(Router).url).toBe('/historial');
+    expect(openers()).toHaveLength(2);
     expect(openers().every((b) => b.getAttribute('aria-current') === null)).toBe(true);
   });
 

@@ -2,9 +2,6 @@
   <h1 id="workbench-heading" tabindex="-1">
     {{ store.mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
   </h1>
-  @if (store.viewingHistoryRun(); as saved) {
-    <p app-saved-run-banner [run]="saved"></p>
-  }
 </div>
 
 @if (!store.isRunning() && store.runStatus(); as status) {

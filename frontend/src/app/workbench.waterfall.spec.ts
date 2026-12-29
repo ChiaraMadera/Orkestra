@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
 
 /**
@@ -11,7 +13,7 @@ import { CLOCK } from './core/utils/clock';
  * stage with its status in the accessible text (icon + word on screen only when running, failed or
  * cancelled), a bar on a shared time scale, a live bar with an "ahora" marker for the running
  * stage, a ghost bar for the median of previous COMPLETED runs of the same target, and the stage
- * output in the bottom strip next to the history.
+ * output in the panel under the instrument (the history moved to /historial, history-page S1).
  */
 
 const PIPELINES = [
@@ -152,7 +154,7 @@ describe('Workbench latency waterfall', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: CLOCK, useValue: () => now }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes), { provide: CLOCK, useValue: () => now }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -169,10 +171,17 @@ describe('Workbench latency waterfall', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
@@ -321,7 +330,9 @@ describe('Workbench latency waterfall', () => {
 
   it('shows a saved run in the waterfall and selects a stage to show its output in the bottom panel', async () => {
     await render([SAVED_SUMMARY, ...HISTORY]);
-    const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
+    // Saved runs are opened from the history page (S1) on their own page (S2).
+    await goTo('/historial');
+    const entry = root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(SAVED_DETAIL);
@@ -334,10 +345,10 @@ describe('Workbench latency waterfall', () => {
     expect(waterfall().querySelectorAll('.bar-measured').length).toBe(2);
 
     const panel = outputPanel()!;
-    const main = root.querySelector('main')!;
-    const history = root.querySelector('[aria-label="Historial de ejecuciones"]')!;
-    expect(main.contains(panel)).toBe(false);
-    expect(panel.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // S2: on the run's page the output panel follows the waterfall; the history is not next to it.
+    expect(waterfall().compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(waterfall().contains(panel)).toBe(false);
+    expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
     expect(text(root.querySelector('#output-heading'))).toBe('Salida · Generar código');
     expect(output('Generar código')).toBe('class CuitValidator {}');
 

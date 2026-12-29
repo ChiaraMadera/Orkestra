@@ -1,4 +1,5 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
@@ -39,10 +40,16 @@ export interface HistoryGroup {
  * the same target grouped under one name, and per row only what differs: date (and model when it
  * differs), status, a stacked bar with each stage's share of the total, and the total in seconds.
  * The per-stage durations are in the row's accessible text and in the run detail. Loading, empty
- * and error states; each row opens the saved run.
+ * and error states; each row links to the saved run's own page (`/historial/:id`), which never
+ * touches the workbench, so the rows stay available during a run.
+ *
+ * The host page projects its title (`[history-title]`) into the toolbar row, next to the run count
+ * and "Actualizar", and passes its id as `titleId` to name the table's scroll region; other
+ * projected content (alerts) goes under that row.
  */
 @Component({
-  selector: 'aside[app-history-panel]',
+  selector: 'section[app-history-panel]',
+  imports: [RouterLink],
   templateUrl: './history-panel.html',
   styleUrl: './history-panel.css',
   host: {
@@ -54,7 +61,10 @@ export interface HistoryGroup {
 })
 export class HistoryPanel {
   readonly store = inject(WorkbenchStore);
+  /** Id of the projected title that names the table's scroll region. */
+  readonly titleId = input.required<string>();
   private readonly clock = inject(CLOCK);
+  private readonly router = inject(Router);
   readonly formatSeconds = formatSeconds;
   readonly formatTimestamp = formatTimestamp;
   readonly statusLabel = statusLabel;
@@ -105,13 +115,13 @@ export class HistoryPanel {
     this.#resizeTick.update((tick) => tick + 1);
   }
 
-  /** Pointer convenience: a click anywhere on the row opens it; the row-header button is the keyboard path. */
+  /** Pointer convenience: a click anywhere on the row opens it; the row-header link is the keyboard path. */
   openFromRow(event: MouseEvent, runId: string): void {
     const target = event.target as Element | null;
-    if (target?.closest('button') || this.store.isRunning()) {
+    if (target?.closest('a, button')) {
       return;
     }
-    void this.store.openHistoryRun(runId);
+    void this.router.navigate(['/historial', runId]);
   }
 
   shortDate(iso: string): string {

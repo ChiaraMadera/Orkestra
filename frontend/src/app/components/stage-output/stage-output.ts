@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { StepViewState } from '../../core/models/api.models';
-import { WorkbenchStore } from '../../core/state/workbench.store';
+import { RUN_VIEW } from '../../core/state/run-view';
 import { formatSeconds, lineCount, statusLabel } from '../../core/utils/formatters';
 import { outputKind } from '../../core/utils/output-kind';
 
@@ -19,7 +19,7 @@ import { outputKind } from '../../core/utils/output-kind';
   },
 })
 export class StageOutput {
-  readonly store = inject(WorkbenchStore);
+  readonly view = inject(RUN_VIEW);
   readonly step = input.required<StepViewState>();
   readonly index = input.required<number>();
   readonly kind = computed(() => outputKind(this.step().agentId));

@@ -1,5 +1,6 @@
+<!-- The page's title is projected here, so the run count and "Actualizar" share its row (S1). -->
 <div class="panel-h">
-  <h2 id="history-heading" class="section-label">Historial</h2>
+  <ng-content select="[history-title]" />
   <span class="panel-meta">
     @if (store.runs().length > 0) {
       <span class="run-count tabular">{{ runCountLabel() }}</span>
@@ -19,16 +20,7 @@
   </span>
 </div>
 
-@if (store.viewingHistoryRun()) {
-  <div class="new-run-bar">
-    <button type="button" class="new-run-btn" (click)="store.startNewRun()">
-      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M10 4.5v11M4.5 10h11" stroke-linecap="round" />
-      </svg>
-      <span>Nueva ejecución</span>
-    </button>
-  </div>
-}
+<ng-content />
 
 @if (store.runs().length > 0) {
   @if (store.historyError()) {
@@ -43,12 +35,12 @@
     [class.fade]="overflowing()"
     role="region"
     tabindex="0"
-    aria-labelledby="history-heading"
+    [attr.aria-labelledby]="titleId()"
   >
     <table>
       <caption class="visually-hidden">
         Corridas guardadas, agrupadas por objetivo: fecha, estado, reparto de la duración por etapa y total.
-        Cada fila abre la corrida.
+        Cada fila enlaza a la corrida.
       </caption>
       <thead>
         <tr>
@@ -69,16 +61,13 @@
             <tr
               class="run-row"
               [class.selected]="store.activeRunId() === row.run.id"
-              [class.locked]="store.isRunning()"
               (click)="openFromRow($event, row.run.id)"
             >
               <th scope="row">
-                <button
-                  type="button"
+                <a
                   class="row-open"
-                  [disabled]="store.isRunning()"
+                  [routerLink]="['/historial', row.run.id]"
                   [attr.aria-current]="store.activeRunId() === row.run.id ? 'true' : null"
-                  (click)="store.openHistoryRun(row.run.id)"
                 >
                   <span class="visually-hidden">{{ row.name + ' · ' }}</span>
                   @if (row.run.createdAt) {
@@ -93,7 +82,7 @@
                   } @else {
                     <span class="visually-hidden">{{ ' · ' + row.run.model }}</span>
                   }
-                </button>
+                </a>
               </th>
               <td>
                 <span class="st" [attr.data-status]="row.run.status">

@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
   let httpMock: HttpTestingController;
@@ -10,7 +12,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -18,6 +20,7 @@ describe('App', () => {
   it('crea Orkestra en modo oscuro con rail de pipeline y presets rápidos', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
 
     httpMock.expectOne('/api/pipelines').flush([
       {

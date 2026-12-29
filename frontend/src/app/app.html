@@ -1,49 +1,7 @@
-<a href="#workbench-heading" class="skip-link visually-hidden">Saltar al área de trabajo</a>
+<a [attr.href]="'#' + mainHeadingId()" class="skip-link visually-hidden" (click)="skipToMain($event)">{{ skipLabel() }}</a>
 
 <header app-topbar></header>
 
-<!--
-  Consola de instrumentos (diseño 03): columna de especificación | instrumento de la corrida
-  (cascada de latencias), y debajo una franja inferior con el historial y, solo cuando hay algo
-  para mostrar (corrida en curso o con salida, corrida guardada o etapa elegida), la salida.
--->
-<div class="workspace">
-  <form app-composer (ngSubmit)="store.execute()"></form>
-
-  <main class="main-panel">
-    <div app-workbench-header></div>
-
-    @if (store.errorMessage(); as error) {
-      <div class="error-banner">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-          <circle cx="10" cy="10" r="7.5" />
-          <path d="M10 6.5v4.2M10 13.4v.2" stroke-linecap="round" />
-        </svg>
-        <div class="error-text" role="alert"><strong>Error:</strong> {{ error }}</div>
-        @if (store.catalogFailed()) {
-          <button
-            type="button"
-            class="ghost-btn error-retry"
-            aria-label="Reintentar carga del catálogo"
-            [disabled]="store.loadingCatalog()"
-            [attr.aria-busy]="store.loadingCatalog()"
-            (click)="store.reloadCatalog()"
-          >
-            Reintentar
-          </button>
-        }
-      </div>
-    }
-
-    <section app-pipeline-stage></section>
-  </main>
-
-  <div class="console-bottom">
-    @if (store.outputVisible()) {
-      <section app-output-panel></section>
-    }
-    <aside app-history-panel></aside>
-  </div>
-</div>
+<router-outlet />
 
 <p class="visually-hidden" aria-live="polite" aria-atomic="true">{{ store.announcement() }}</p>
