@@ -1,5 +1,4 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 import {
   AgentDto,
@@ -31,7 +30,8 @@ const CATALOG_ERROR =
 
 /**
  * Single source of truth for the workbench: catalog, editor, run streaming and history.
- * Provided by the root `App` component so every view component shares one instance.
+ * Provided by the root `App` component so every view component shares one instance, and the
+ * workbench state (prompt, mode, target, model, a run in progress) survives route changes.
  *
  * State is private and writable only here; views read it through the public read-only
  * signals below and change it through the explicit methods (`setPrompt`, `setModel`,
@@ -42,7 +42,6 @@ const CATALOG_ERROR =
 export class WorkbenchStore {
   private readonly api = inject(ApiService);
   private readonly sse = inject(SseStreamService);
-  private readonly titleService = inject(Title);
   private readonly clock = inject(CLOCK);
 
   readonly #mode = signal<WorkbenchMode>('pipeline');
@@ -74,6 +73,9 @@ export class WorkbenchStore {
   readonly #historyLoaded = signal<boolean>(false);
   readonly #historyError = signal<boolean>(false);
   readonly #viewingHistoryRun = signal<RunDetailDto | null>(null);
+
+  readonly #documentTitle = signal<string>(workbenchTitle('pipeline'));
+  readonly #savedNotice = signal<boolean>(false);
 
   readonly #catalogError = signal<string | null>(null);
   readonly #loadingCatalog = signal<boolean>(false);
@@ -107,6 +109,10 @@ export class WorkbenchStore {
   /** `true` when the latest history load failed (the last loaded list, if any, is kept). */
   readonly historyError = this.#historyError.asReadonly();
   readonly viewingHistoryRun = this.#viewingHistoryRun.asReadonly();
+  /** Document title of the workbench route (`WorkbenchPage` applies it while it is shown). */
+  readonly documentTitle = this.#documentTitle.asReadonly();
+  /** `true` after a run was saved and the history refreshed, until dismissed or a new run starts. */
+  readonly savedNotice = this.#savedNotice.asReadonly();
 
   /** Run/action error, falling back to the catalog load error while the catalog is unavailable. */
   readonly errorMessage = computed(() => this.#errorMessage() ?? this.#catalogError());
@@ -116,6 +122,12 @@ export class WorkbenchStore {
   private abortController: AbortController | null = null;
   #destroyed = false;
   readonly #timers = new Set<ReturnType<typeof setTimeout>>();
+  /** Pending live-region update; a newer announcement replaces it (one message per burst). */
+  #announceTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Announcement of the current run's completion, repeated with the "saved" note on `run_saved`. */
+  #completionAnnouncement: string | null = null;
+  /** A `run_saved` event arrived during the current run. */
+  #savedDuringRun = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -133,7 +145,7 @@ export class WorkbenchStore {
 
   /**
    * The output panel shows only when there is something to show: a run in progress or with output,
-   * a saved run, or a stage the user selected. Otherwise the history takes the bottom strip.
+   * a saved run, or a stage the user selected. Otherwise the instrument takes the whole column.
    */
   readonly outputVisible = computed(
     () =>
@@ -341,8 +353,13 @@ export class WorkbenchStore {
     this.#activeRunId.set(null);
     this.#promptInput.set('');
     this.#errorMessage.set(null);
+    this.#savedNotice.set(false);
     this.resetStepsFromSelection();
     this.updateDocumentTitle();
+  }
+
+  dismissSavedNotice(): void {
+    this.#savedNotice.set(false);
   }
 
   selectStep(index: number): void {
@@ -372,6 +389,9 @@ export class WorkbenchStore {
     this.#activeRunId.set(null);
     this.#totalDurationMs.set(null);
     this.#runStatus.set(null);
+    this.#savedNotice.set(false);
+    this.#completionAnnouncement = null;
+    this.#savedDuringRun = false;
     this.resetStepsFromSelection();
     this.#activeStepIndex.set(0);
     this.#isRunning.set(true);
@@ -410,6 +430,9 @@ export class WorkbenchStore {
     }
     this.#isRunning.set(false);
     await this.refreshHistory();
+    if (this.#savedDuringRun && !this.#destroyed && !this.isRunning()) {
+      this.#savedNotice.set(true);
+    }
   }
 
   cancel(): void {
@@ -418,17 +441,19 @@ export class WorkbenchStore {
     }
   }
 
-  async openHistoryRun(runId: string): Promise<void> {
+  /** Loads a saved run into the workbench; resolves `true` when it was loaded. */
+  async openHistoryRun(runId: string): Promise<boolean> {
     if (this.isRunning()) {
-      return;
+      return false;
     }
     this.#errorMessage.set(null);
     try {
       const detail = await firstValueFrom(this.api.getRun(runId));
       if (this.#destroyed) {
-        return;
+        return false;
       }
       this.#viewingHistoryRun.set(detail);
+      this.#savedNotice.set(false);
       this.#activeRunId.set(detail.id);
       this.#promptInput.set(detail.originalInput);
       this.#totalDurationMs.set(detail.totalDurationMs);
@@ -447,12 +472,14 @@ export class WorkbenchStore {
         })),
       );
       const name = this.runName(detail);
-      this.titleService.setTitle(`${name} — Historial | Orkestra`);
+      this.#documentTitle.set(`${name} — Historial | Orkestra`);
       this.announce(`Corrida cargada: ${name}.`);
+      return true;
     } catch {
       if (!this.#destroyed) {
         this.#errorMessage.set('No se pudo cargar el detalle de la ejecución seleccionada.');
       }
+      return false;
     }
   }
 
@@ -538,7 +565,8 @@ export class WorkbenchStore {
         this.#totalDurationMs.set(result.totalDurationMs);
         this.#runStatus.set(result.status);
         if (result.status === 'COMPLETED') {
-          this.announce(`Ejecución completada en ${formatSeconds(result.totalDurationMs)}.`);
+          this.#completionAnnouncement = `Ejecución completada en ${formatSeconds(result.totalDurationMs)}.`;
+          this.announce(this.#completionAnnouncement);
         } else if (result.errorMessage) {
           this.#errorMessage.set(result.errorMessage);
         }
@@ -548,6 +576,13 @@ export class WorkbenchStore {
         const runId = String(data['runId'] ?? '');
         if (runId) {
           this.#activeRunId.set(runId);
+          this.#savedDuringRun = true;
+          // One message for completion and save; the visual notice appears once the history is refreshed.
+          this.announce(
+            this.#completionAnnouncement
+              ? `${this.#completionAnnouncement} Guardada en el historial.`
+              : 'Ejecución guardada en el historial.',
+          );
         }
         break;
       }
@@ -604,17 +639,23 @@ export class WorkbenchStore {
   }
 
   private updateDocumentTitle(): void {
-    const view = this.mode() === 'pipeline' ? 'Pipelines Multi-Agente' : 'Agente Individual';
-    this.titleService.setTitle(`${view} | Orkestra`);
+    this.#documentTitle.set(workbenchTitle(this.mode()));
   }
 
   private announce(message: string): void {
     this.#announcement.set('');
-    this.schedule(() => this.#announcement.set(message), 40);
+    if (this.#announceTimer !== null) {
+      clearTimeout(this.#announceTimer);
+      this.#timers.delete(this.#announceTimer);
+    }
+    this.#announceTimer = this.schedule(() => {
+      this.#announceTimer = null;
+      this.#announcement.set(message);
+    }, 40);
   }
 
   /** setTimeout that is cancelled when the workbench is destroyed. */
-  private schedule(callback: () => void, ms: number): void {
+  private schedule(callback: () => void, ms: number): ReturnType<typeof setTimeout> {
     const timer = setTimeout(() => {
       this.#timers.delete(timer);
       if (!this.#destroyed) {
@@ -622,5 +663,10 @@ export class WorkbenchStore {
       }
     }, ms);
     this.#timers.add(timer);
+    return timer;
   }
+}
+
+function workbenchTitle(mode: WorkbenchMode): string {
+  return `${mode === 'pipeline' ? 'Pipelines Multi-Agente' : 'Agente Individual'} | Orkestra`;
 }

@@ -1,6 +1,6 @@
 /*
- * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6): ocupa la franja
- * inferior entera salvo cuando se muestra la salida. Corridas agrupadas por objetivo, una barra
+ * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6), en su propia
+ * página (/historial). Corridas agrupadas por objetivo, una barra
  * apilada con el reparto por etapa y el total en segundos. Líneas finas, sin tarjetas.
  */
 :host {

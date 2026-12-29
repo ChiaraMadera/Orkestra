@@ -3,7 +3,7 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
 import { StageOutput } from '../stage-output/stage-output';
 
 /**
- * Secondary output panel in the bottom strip (design 03): the output of the stage selected in the
+ * Secondary output panel under the run instrument (design 03): the output of the stage selected in the
  * waterfall, or of every stage with the show-all toggle.
  */
 @Component({

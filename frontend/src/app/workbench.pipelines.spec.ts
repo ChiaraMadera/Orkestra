@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 import { outputKind } from './core/utils/output-kind';
 import { DEFAULT_PLACEHOLDER, presetsFor } from './core/utils/presets';
 
@@ -94,7 +96,7 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -111,10 +113,17 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(runs: unknown[] = []): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
@@ -248,6 +257,8 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
 
     it('renders prose stages as wrapped text and code stages as a code block, both copyable and accessible', async () => {
       await render([BUGFIX_RUN]);
+      // Saved runs are opened from the history page (S1); they show in the workbench.
+      await goTo('/historial');
       root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!.click();
       await settle();
       http.expectOne('/api/runs/run-bug').flush(BUGFIX_DETAIL);

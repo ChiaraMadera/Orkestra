@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
 
 /**
@@ -121,6 +123,7 @@ describe('Decluttered console (S6)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter(routes),
         { provide: CLOCK, useValue: () => Date.parse('2026-01-12T12:00:00Z') },
       ],
     }).compileComponents();
@@ -139,10 +142,17 @@ describe('Decluttered console (S6)', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
@@ -183,13 +193,15 @@ describe('Decluttered console (S6)', () => {
   }
 
   describe('output panel', () => {
-    it('is hidden while idle, so the history spans the bottom strip without a placeholder', async () => {
+    it('is hidden while idle, so the instrument takes the space without a placeholder', async () => {
       await render([RUN_A]);
 
       expect(outputPanel()).toBeNull();
       expect(text(root)).not.toContain('Etapa lista');
-      const bottom = history().parentElement!;
-      expect(Array.from(bottom.children)).toEqual([history()]);
+      // S1: the history moved to /historial; idle, the workbench is only the specification and the instrument.
+      expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
+      const workspace = root.querySelector('main')!.parentElement!;
+      expect(Array.from(workspace.children)).toEqual([root.querySelector('form'), root.querySelector('main')]);
       // No stage is marked as selected while nothing is shown for it.
       expect(rows().every((r) => r.getAttribute('aria-current') === null)).toBe(true);
     });
@@ -218,6 +230,8 @@ describe('Decluttered console (S6)', () => {
 
     it('appears when a saved run is selected and hides again for a new run', async () => {
       await render([RUN_A]);
+      // Saved runs are opened from the history page (S1) and show in the workbench.
+      await goTo('/historial');
       history().querySelector<HTMLButtonElement>('tbody th[scope="row"] button')!.click();
       await settle();
       http.expectOne('/api/runs/run-a').flush(DETAIL_A);
@@ -326,6 +340,7 @@ describe('Decluttered console (S6)', () => {
 
     it('shows totals in seconds, a stacked per-stage bar and the target name once per group', async () => {
       await render([RUN_A, RUN_B, AGENT_RUN, LEGACY_RUN]);
+      await goTo('/historial');
 
       expect(headers()).toEqual(['Fecha', 'Estado', 'Etapas', 'Total']);
       // The target is named once per consecutive group, with its usual model.
@@ -369,6 +384,7 @@ describe('Decluttered console (S6)', () => {
 
     it('drops the horizontal-scroll sentence but keeps the labelled scroll region', async () => {
       await render([RUN_A]);
+      await goTo('/historial');
 
       expect(text(history())).not.toContain('La tabla se desplaza horizontalmente');
       const region = history().querySelector('[role="region"]')!;

@@ -1,16 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 
 /**
  * History as a table (S1, S2, design 03; decluttered in S6): a captioned table with column headers,
  * runs grouped under their target name, a stacked bar with each stage's share (durations in the
  * accessible text, or a marked "—" when not available), status as icon + word, date, model only
  * when it differs, and the total in seconds; each row opens the saved run; loading, empty and
- * error states.
+ * error states. The table lives on its own page, `/historial` (S1); an opened run shows in the
+ * workbench at `/`.
  */
 
 const PIPELINES = [
@@ -108,7 +111,7 @@ describe('Workbench history table', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -125,14 +128,22 @@ describe('Workbench history table', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function renderCatalog(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
     await settle();
+    await goTo('/historial');
   }
 
   async function render(runs: unknown[]): Promise<void> {
@@ -242,10 +253,13 @@ describe('Workbench history table', () => {
     http.expectOne('/api/runs/run-1').flush(DETAIL);
     await settle();
 
+    // The run opens in the workbench (S1).
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
+    await goTo('/historial');
     expect(openers()[1].getAttribute('aria-current')).toBe('true');
     expect(openers()[0].getAttribute('aria-current')).toBeNull();
     expect(bodyRows()[1].classList.contains('selected')).toBe(true);
-    expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
 
     // The keyboard path: the row-header button opens the other run.
     openers()[0].focus();
@@ -254,12 +268,17 @@ describe('Workbench history table', () => {
     await settle();
     http.expectOne('/api/runs/run-2').flush({ ...DETAIL, id: 'run-2', pipelineName: 'Pipeline de Desarrollo' });
     await settle();
+    await goTo('/historial');
     expect(openers()[0].getAttribute('aria-current')).toBe('true');
     expect(openers()[1].getAttribute('aria-current')).toBeNull();
 
     expect(button('Nueva ejecución')).not.toBeNull();
     button('Nueva ejecución')!.click();
     await settle();
+    // "Nueva ejecución" returns to the workbench (S1).
+    expect(TestBed.inject(Router).url).toBe('/');
+    await goTo('/historial');
+    expect(openers()).toHaveLength(2);
     expect(openers().every((b) => b.getAttribute('aria-current') === null)).toBe(true);
   });
 

@@ -1,13 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 
 /**
  * Instrument-console shell (S1, design 03): the specification column precedes the run instrument
- * and the history, presets are a labelled list, the final run summary is a labelled description
+ * (the history is on its own page, history-page S1), presets are a labelled list, the final run summary is a labelled description
  * list, and the top bar explains that selectors are locked while a run is in progress.
  */
 
@@ -81,7 +83,7 @@ describe('Workbench instrument console', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -98,10 +100,17 @@ describe('Workbench instrument console', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
@@ -126,18 +135,20 @@ describe('Workbench instrument console', () => {
 
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input')!;
 
-  it('orders the specification column before the run instrument and the history', async () => {
+  it('orders the specification column before the run instrument, with the history on its own page', async () => {
     await render();
 
     const form = root.querySelector('form')!;
     const main = root.querySelector('main')!;
-    const history = root.querySelector('[aria-label="Historial de ejecuciones"]')!;
     expect(labelledByText(form)).toBe('Especificación');
     expect(form.contains(prompt())).toBe(true);
     expect(main.querySelector('h1')?.id).toBe('workbench-heading');
     expect(follows(form, main)).toBe(true);
-    expect(follows(main, history)).toBe(true);
-    expect(main.contains(history)).toBe(false);
+    // S1: the history is no longer part of the workbench; it is the main content of /historial.
+    expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
+    await goTo('/historial');
+    expect(root.querySelector('main')!.contains(root.querySelector('[aria-label="Historial de ejecuciones"]'))).toBe(true);
+    expect(root.querySelector('form')).toBeNull();
   });
 
   it('lists the quick examples under an "Ejemplos" heading and loads one into the prompt', async () => {
@@ -159,6 +170,8 @@ describe('Workbench instrument console', () => {
     await render();
     expect(root.querySelector('.run-summary')).toBeNull();
 
+    // Saved runs are opened from the history page (S1); the summary shows in the workbench.
+    await goTo('/historial');
     const entry = root.querySelector<HTMLButtonElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] button')!;
     entry.click();
     await settle();

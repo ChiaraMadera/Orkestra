@@ -45,3 +45,22 @@
   font-size: 1.125rem;
   font-weight: 500;
 }
+
+/* Corrida guardada abierta: el aviso y la salida a una ejecución nueva en la misma línea. */
+.saved-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Base, svg y hover vienen del grupo global de botones en styles.css. */
+.new-run-btn {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.new-run-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}

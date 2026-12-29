@@ -1,9 +1,8 @@
-/* Panel secundario de salida, a la izquierda del historial en la franja inferior. */
+/* Panel secundario de salida, debajo del instrumento (el historial vive en /historial). */
 :host {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-right: 1px solid var(--border-subtle);
 }
 
 .panel-h {
@@ -32,13 +31,6 @@
   padding: var(--space-4) var(--space-5);
   font-size: 0.84rem;
   color: var(--text-secondary);
-}
-
-@media (max-width: 1180px) {
-  :host {
-    border-right: 0;
-    border-bottom: 1px solid var(--border-strong);
-  }
 }
 
 @media (max-width: 900px) {

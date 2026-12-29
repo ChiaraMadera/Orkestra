@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 
 /**
  * Behavior tests for the critical workbench flows (S2): streaming, mid-run cancel,
@@ -98,7 +100,7 @@ describe('Workbench behavior', () => {
     vi.stubGlobal('fetch', server.fetch);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -117,10 +119,17 @@ describe('Workbench behavior', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(initialRuns: unknown[] = [OLD_RUN]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
@@ -203,13 +212,21 @@ describe('Workbench behavior', () => {
     await settle();
   }
 
-  function expectControlsEnabled(): void {
+  /** The history entries live on `/historial` (S1): read them there, then come back to the workbench. */
+  async function onHistoryPage(check: () => void): Promise<void> {
+    await goTo('/historial');
+    expect(historyEntries().length).toBeGreaterThan(0);
+    check();
+    await goTo('/');
+  }
+
+  async function expectControlsEnabled(): Promise<void> {
     expect(button('Cancelar')).toBeNull();
     expect(button('Ejecutar pipeline')?.disabled).toBe(false);
     expect(prompt().disabled).toBe(false);
     expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(false);
     expect(button('Agente')?.disabled).toBe(false);
-    expect(historyEntries().every((b) => !b.disabled)).toBe(true);
+    await onHistoryPage(() => expect(historyEntries().every((b) => !b.disabled)).toBe(true));
   }
 
   // ---- (a) streaming ----
@@ -234,7 +251,7 @@ describe('Workbench behavior', () => {
     expect(byLabel<HTMLSelectElement>('Pipeline').disabled).toBe(true);
     expect(byLabel<HTMLSelectElement>('Modelo').disabled).toBe(true);
     expect(button('Agente')?.disabled).toBe(true);
-    expect(historyEntries().every((b) => b.disabled)).toBe(true);
+    await onHistoryPage(() => expect(historyEntries().every((b) => b.disabled)).toBe(true));
     const progress = byLabel<HTMLProgressElement>('Progreso de ejecución');
     expect(progress.value).toBe(0);
     expect(progress.max).toBe(2);
@@ -303,7 +320,7 @@ describe('Workbench behavior', () => {
     expect(text(stage('Code review'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('900 ms');
     expect(alerts()).toEqual([]);
-    expectControlsEnabled();
+    await expectControlsEnabled();
     expect(prompt().value).toBe(PROMPT);
 
     // Both stage outputs remain inspectable.
@@ -314,7 +331,8 @@ describe('Workbench behavior', () => {
 
     await wait(60);
     fixture.detectChanges();
-    expect(announcement()).toBe('Ejecución completada en 2.5 s.');
+    // The single live region also notes the save (S1).
+    expect(announcement()).toBe('Ejecución completada en 2.5 s. Guardada en el historial.');
   });
 
   // ---- (b) cancel mid-run ----
@@ -343,9 +361,9 @@ describe('Workbench behavior', () => {
     expect(text(stage('Code review'))).toContain('Pendiente');
     expect(output('Generar código')).toBe('record Mon');
     expect(alerts()).toEqual([]);
-    expectControlsEnabled();
+    await expectControlsEnabled();
     expect(prompt().value).toBe(PROMPT);
-    expect(historyEntries()).toHaveLength(1);
+    await onHistoryPage(() => expect(historyEntries()).toHaveLength(1));
 
     await wait(60);
     fixture.detectChanges();
@@ -367,7 +385,9 @@ describe('Workbench behavior', () => {
 
   it('refreshes the history after run_saved and opens the saved run detail', async () => {
     await render();
-    expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Pipeline de Desarrollo')]);
+    await onHistoryPage(() =>
+      expect(historyEntries().map((b) => text(b.closest('tr')))).toEqual([expect.stringContaining('Pipeline de Desarrollo')]),
+    );
 
     await startRun();
     await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -382,6 +402,7 @@ describe('Workbench behavior', () => {
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
     await settle();
 
+    await goTo('/historial');
     const entries = historyEntries();
     expect(entries).toHaveLength(2);
     expect(text(entries[0].closest('tr'))).toContain('Pipeline de Desarrollo');
@@ -432,6 +453,8 @@ describe('Workbench behavior', () => {
     });
     await settle();
 
+    // The saved run opens in the workbench (S1).
+    expect(TestBed.inject(Router).url).toBe('/');
     expect(text(root)).toContain('Inspeccionando corrida guardada en H2 — qwen2.5:7b · 800 ms');
     expect(document.title).toBe('Pipeline de Desarrollo — Historial | Orkestra');
     expect(prompt().value).toBe('Implementa un CuitValidator');
@@ -457,6 +480,7 @@ describe('Workbench behavior', () => {
 
   it('shows an alert when a saved run cannot be loaded and keeps the history usable', async () => {
     await render();
+    await goTo('/historial');
 
     await clickAndSettle(historyEntries()[0]);
     http
@@ -464,14 +488,18 @@ describe('Workbench behavior', () => {
       .flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
 
+    // The alert shows on the history page, which stays (S1).
+    expect(TestBed.inject(Router).url).toBe('/historial');
     expect(alerts()).toEqual(['Error: No se pudo cargar el detalle de la ejecución seleccionada.']);
-    expect(text(root)).not.toContain('Inspeccionando corrida guardada');
     expect(historyEntries()[0].disabled).toBe(false);
 
     await clickAndSettle(button('Actualizar historial de ejecuciones'));
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
     await settle();
     expect(historyEntries()).toHaveLength(2);
+
+    await goTo('/');
+    expect(text(root)).not.toContain('Inspeccionando corrida guardada');
   });
 
   // ---- (d) error states ----
@@ -486,7 +514,7 @@ describe('Workbench behavior', () => {
     expect(alerts()).toEqual(['Error: Ollama no está disponible']);
     expect(runSummary()).toContain('Error');
     expect(stages().map((s) => text(s).includes('Pendiente'))).toEqual([true, true]);
-    expectControlsEnabled();
+    await expectControlsEnabled();
     expect(prompt().value).toBe(PROMPT);
 
     // Retrying clears the alert as soon as the new run starts.
@@ -499,7 +527,7 @@ describe('Workbench behavior', () => {
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
     expect(alerts()).toEqual([]);
-    expectControlsEnabled();
+    await expectControlsEnabled();
   });
 
   it('falls back to the HTTP status when the error body is not JSON', async () => {
@@ -511,7 +539,7 @@ describe('Workbench behavior', () => {
 
     expect(alerts()).toEqual(['Error: Error HTTP 503 al iniciar el streaming.']);
     expect(runSummary()).toContain('Error');
-    expectControlsEnabled();
+    await expectControlsEnabled();
   });
 
   it('shows an alert when the backend is unreachable while starting a run', async () => {
@@ -523,7 +551,7 @@ describe('Workbench behavior', () => {
 
     expect(alerts()).toEqual(['Error: Failed to fetch']);
     expect(runSummary()).toContain('Error');
-    expectControlsEnabled();
+    await expectControlsEnabled();
   });
 
   it('renders step_failed and pipeline_failed as visible errors and re-enables the UI', async () => {
@@ -557,13 +585,14 @@ describe('Workbench behavior', () => {
     expect(text(stage('Generar código'))).toContain('Completado');
     expect(text(stage('Code review'))).toContain('Error');
     expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);
-    expectControlsEnabled();
+    await expectControlsEnabled();
   });
 
   it('shows an alert when the catalog cannot be loaded and keeps the rest of the UI usable', async () => {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http
       .expectOne('/api/pipelines')
       .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
@@ -585,6 +614,7 @@ describe('Workbench behavior', () => {
 
     // The rest of the workbench stays interactive.
     expect(prompt().disabled).toBe(false);
+    await goTo('/historial');
     expect(historyEntries()).toHaveLength(1);
     expect(historyEntries()[0].disabled).toBe(false);
     await clickAndSettle(button('Actualizar historial de ejecuciones'));

@@ -1,4 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
@@ -39,10 +40,10 @@ export interface HistoryGroup {
  * the same target grouped under one name, and per row only what differs: date (and model when it
  * differs), status, a stacked bar with each stage's share of the total, and the total in seconds.
  * The per-stage durations are in the row's accessible text and in the run detail. Loading, empty
- * and error states; each row opens the saved run.
+ * and error states; each row opens the saved run in the workbench (route `/`).
  */
 @Component({
-  selector: 'aside[app-history-panel]',
+  selector: 'section[app-history-panel]',
   templateUrl: './history-panel.html',
   styleUrl: './history-panel.css',
   host: {
@@ -55,6 +56,7 @@ export interface HistoryGroup {
 export class HistoryPanel {
   readonly store = inject(WorkbenchStore);
   private readonly clock = inject(CLOCK);
+  private readonly router = inject(Router);
   readonly formatSeconds = formatSeconds;
   readonly formatTimestamp = formatTimestamp;
   readonly statusLabel = statusLabel;
@@ -111,7 +113,20 @@ export class HistoryPanel {
     if (target?.closest('button') || this.store.isRunning()) {
       return;
     }
-    void this.store.openHistoryRun(runId);
+    void this.open(runId);
+  }
+
+  /** Loads the saved run into the workbench and shows it there; on failure the alert stays on this page. */
+  async open(runId: string): Promise<void> {
+    if (await this.store.openHistoryRun(runId)) {
+      await this.router.navigateByUrl('/');
+    }
+  }
+
+  /** Leaves the saved run and goes back to an empty workbench. */
+  startNewRun(): void {
+    this.store.startNewRun();
+    void this.router.navigateByUrl('/');
   }
 
   shortDate(iso: string): string {

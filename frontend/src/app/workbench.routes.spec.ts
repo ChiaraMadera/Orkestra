@@ -1,0 +1,385 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SseServerStub } from '../testing/sse-server-stub';
+import { App } from './app';
+import { routes } from './app.routes';
+
+/**
+ * History on its own page (S1) and navigation accessibility (S3): `/` is the workbench without the
+ * history table, `/historial` hosts the table, the top bar links to it with the run count and the
+ * last run's status, a saved run shows a "Guardada · Ver en historial" notice, each route sets the
+ * document title and moves focus to its heading, and the workbench state survives navigation.
+ */
+
+const PIPELINES = [
+  {
+    id: 'code-dev-pipeline',
+    displayName: 'Pipeline de Desarrollo',
+    description: 'Código -> Review',
+    steps: [
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
+    ],
+  },
+];
+const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
+const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
+
+const OLD_RUN = {
+  id: 'run-1',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Pipeline de Desarrollo',
+  model: 'qwen2.5:7b',
+  status: 'FAILED',
+  totalDurationMs: 800,
+  stepCount: 2,
+  createdAt: '2026-01-10T12:00:00Z',
+};
+const NEW_RUN = {
+  id: 'run-42',
+  pipelineId: 'code-dev-pipeline',
+  pipelineName: 'Pipeline de Desarrollo',
+  model: 'llama3.2:3b',
+  status: 'COMPLETED',
+  totalDurationMs: 2500,
+  stepCount: 2,
+  createdAt: '2026-01-11T12:00:00Z',
+};
+const OLD_DETAIL = {
+  ...OLD_RUN,
+  originalInput: 'Implementa un CuitValidator',
+  errorMessage: null,
+  steps: [
+    {
+      stepIndex: 0,
+      stepId: 'generate-code',
+      agentId: 'code-generator',
+      displayName: 'Generar código',
+      model: 'qwen2.5:7b',
+      output: 'class CuitValidator {}',
+      durationMs: 800,
+      status: 'FAILED',
+      errorMessage: null,
+    },
+  ],
+};
+const PROMPT = 'Crea un record Money inmutable';
+
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+describe('Routes: workbench and history page (S1, S3)', () => {
+  let http: HttpTestingController;
+  let server: SseServerStub;
+  let fixture: ComponentFixture<App>;
+  let root: HTMLElement;
+  let router: Router;
+
+  beforeEach(async () => {
+    server = new SseServerStub();
+    vi.stubGlobal('fetch', server.fetch);
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.unstubAllGlobals();
+  });
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await wait();
+      fixture.detectChanges();
+    }
+  }
+
+  async function render(runs: unknown[] = [OLD_RUN], url = '/'): Promise<void> {
+    fixture = TestBed.createComponent(App);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await router.navigateByUrl(url);
+    http.expectOne('/api/pipelines').flush(PIPELINES);
+    http.expectOne('/api/agents').flush(AGENTS);
+    http.expectOne('/api/models').flush(MODELS);
+    await settle();
+    http.expectOne('/api/runs').flush(runs);
+    await settle();
+  }
+
+  async function go(url: string): Promise<void> {
+    await router.navigateByUrl(url);
+    await settle();
+  }
+
+  async function clickAndSettle(el: HTMLElement | null | undefined): Promise<void> {
+    if (!el) {
+      throw new Error('Element to click not found');
+    }
+    el.click();
+    await settle();
+  }
+
+  function button(name: string): HTMLButtonElement | null {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
+  }
+
+  function link(name: string): HTMLAnchorElement | null {
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('a'));
+    return links.find((a) => (a.getAttribute('aria-label') ?? text(a)) === name) ?? null;
+  }
+
+  const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]');
+  const openers = () => Array.from(history()?.querySelectorAll<HTMLButtonElement>('tbody th[scope="row"] button') ?? []);
+  const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input');
+  const heading = () => root.querySelector<HTMLElement>('main h1');
+  const topbarLink = () => root.querySelector<HTMLAnchorElement>('header a[href="/historial"]');
+  const notice = () => root.querySelector<HTMLElement>('.saved-notice');
+  const announcement = () => text(root.querySelector('[aria-live="polite"]'));
+
+  async function typePrompt(value: string): Promise<void> {
+    prompt()!.value = value;
+    prompt()!.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  async function completeSavedRun(): Promise<void> {
+    await typePrompt(PROMPT);
+    await clickAndSettle(button('Ejecutar pipeline'));
+    server.send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+    server.send('pipeline_completed', {
+      result: {
+        pipelineId: 'code-dev-pipeline',
+        pipelineName: 'Pipeline de Desarrollo',
+        status: 'COMPLETED',
+        totalDurationMs: 2500,
+        steps: [],
+        errorMessage: null,
+      },
+    });
+    server.send('run_saved', { runId: 'run-42' });
+    await settle();
+    server.close();
+    await settle();
+  }
+
+  describe('routes', () => {
+    it('renders the workbench at / without the history table', async () => {
+      await render();
+
+      expect(router.url).toBe('/');
+      expect(heading()?.id).toBe('workbench-heading');
+      expect(text(heading())).toBe('Orquestador de pipelines');
+      expect(root.querySelector('form #prompt-input')).not.toBeNull();
+      expect(root.querySelector('ol[aria-label="Etapas del pipeline"]')).not.toBeNull();
+      expect(history()).toBeNull();
+      expect(root.querySelector('table')).toBeNull();
+    });
+
+    it('renders the history page at /historial with the table, its heading and a way back', async () => {
+      await render([NEW_RUN, OLD_RUN], '/historial');
+
+      expect(text(heading())).toBe('Historial de ejecuciones');
+      expect(heading()?.getAttribute('tabindex')).toBe('-1');
+      expect(root.querySelector('main')!.contains(history())).toBe(true);
+      expect(openers()).toHaveLength(2);
+      expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
+      // The workbench is not on this page.
+      expect(prompt()).toBeNull();
+      expect(root.querySelector('ol[aria-label="Etapas del pipeline"]')).toBeNull();
+
+      const back = link('Volver al área de trabajo')!;
+      expect(back).not.toBeNull();
+      expect(back.getAttribute('href')).toBe('/');
+      await clickAndSettle(back);
+      expect(router.url).toBe('/');
+      expect(heading()?.id).toBe('workbench-heading');
+    });
+
+    it('redirects an unknown path to the workbench', async () => {
+      await render([], '/no-existe');
+
+      expect(router.url).toBe('/');
+      expect(heading()?.id).toBe('workbench-heading');
+    });
+  });
+
+  describe('top bar access', () => {
+    it('links to /historial with the run count and the last run status as icon and word', async () => {
+      await render([NEW_RUN, OLD_RUN]);
+
+      const access = topbarLink()!;
+      expect(access).not.toBeNull();
+      expect(text(access)).toBe('Historial · 2 Completado');
+      expect(access.getAttribute('aria-label')).toBe('Historial, 2 ejecuciones, última: Completado');
+      expect(access.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(access.getAttribute('aria-current')).toBeNull();
+
+      await clickAndSettle(access);
+      expect(router.url).toBe('/historial');
+      expect(topbarLink()!.getAttribute('aria-current')).toBe('page');
+      expect(topbarLink()!.classList.contains('active')).toBe(true);
+
+      await go('/');
+      expect(topbarLink()!.getAttribute('aria-current')).toBeNull();
+    });
+
+    it('uses the singular for one run and omits the status when there are no runs', async () => {
+      await render([OLD_RUN]);
+      expect(text(topbarLink())).toBe('Historial · 1 Error');
+      expect(topbarLink()!.getAttribute('aria-label')).toBe('Historial, 1 ejecución, última: Error');
+    });
+
+    it('shows a zero count and no status for an empty history', async () => {
+      await render([]);
+      expect(text(topbarLink())).toBe('Historial · 0');
+      expect(topbarLink()!.getAttribute('aria-label')).toBe('Historial, 0 ejecuciones');
+      expect(topbarLink()!.querySelector('svg')).toBeNull();
+    });
+  });
+
+  describe('saved notice', () => {
+    it('appears after a saved run, announces through the single live region and links to /historial', async () => {
+      await render([OLD_RUN]);
+      expect(notice()).toBeNull();
+
+      await completeSavedRun();
+      // Not before the history is refreshed with the saved run.
+      expect(notice()).toBeNull();
+      http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+      await settle();
+      await wait(60);
+      fixture.detectChanges();
+
+      expect(notice()).not.toBeNull();
+      expect(text(notice())).toContain('Guardada · Ver en historial');
+      expect(notice()!.getAttribute('aria-live')).toBeNull();
+      expect(notice()!.getAttribute('role')).toBeNull();
+      expect(root.querySelectorAll('[aria-live]').length).toBe(1);
+      expect(announcement()).toBe('Ejecución completada en 2.5 s. Guardada en el historial.');
+      expect(text(topbarLink())).toBe('Historial · 2 Completado');
+
+      const toHistory = link('Ver en historial')!;
+      expect(notice()!.contains(toHistory)).toBe(true);
+      expect(toHistory.getAttribute('href')).toBe('/historial');
+      await clickAndSettle(toHistory);
+      expect(router.url).toBe('/historial');
+      expect(openers()).toHaveLength(2);
+    });
+
+    it('can be dismissed and does not appear for a run that was not saved', async () => {
+      await render([OLD_RUN]);
+      await completeSavedRun();
+      http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+      await settle();
+
+      await clickAndSettle(button('Cerrar aviso de ejecución guardada'));
+      expect(notice()).toBeNull();
+
+      // A run that fails before being saved shows no notice.
+      server.respondWithHttpError(500, { message: 'Ollama no está disponible' });
+      await clickAndSettle(button('Ejecutar pipeline'));
+      http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
+      await settle();
+      expect(notice()).toBeNull();
+    });
+  });
+
+  describe('navigation accessibility', () => {
+    it('sets the document title per route', async () => {
+      await render();
+      expect(document.title).toBe('Pipelines Multi-Agente | Orkestra');
+
+      await go('/historial');
+      expect(document.title).toBe('Historial | Orkestra');
+
+      await go('/');
+      expect(document.title).toBe('Pipelines Multi-Agente | Orkestra');
+    });
+
+    it('moves focus to the page heading on navigation', async () => {
+      await render();
+      // The first load does not move focus.
+      expect(document.activeElement).not.toBe(heading());
+
+      await go('/historial');
+      expect(text(heading())).toBe('Historial de ejecuciones');
+      expect(document.activeElement).toBe(heading());
+
+      await go('/');
+      expect(heading()?.id).toBe('workbench-heading');
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it('keeps the skip link working on both routes', async () => {
+      await render();
+      for (const url of ['/', '/historial']) {
+        await go(url);
+        const skip = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
+        const id = skip.getAttribute('href')!.slice(1);
+        const target = root.querySelector<HTMLElement>(`#${id}`)!;
+        expect(target, url).toBe(heading());
+        (document.activeElement as HTMLElement | null)?.blur();
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        skip.dispatchEvent(click);
+        await settle();
+        expect(document.activeElement, url).toBe(target);
+        expect(router.url, url).toBe(url);
+      }
+    });
+  });
+
+  describe('workbench state across routes', () => {
+    it('keeps the prompt after going to /historial and back', async () => {
+      await render();
+      await typePrompt(PROMPT);
+
+      await go('/historial');
+      expect(prompt()).toBeNull();
+      await go('/');
+      expect(prompt()!.value).toBe(PROMPT);
+    });
+
+    it('opens a saved run from the history page in the workbench and "Nueva ejecución" returns to it', async () => {
+      await render([NEW_RUN, OLD_RUN], '/historial');
+
+      await clickAndSettle(openers()[1]);
+      http.expectOne('/api/runs/run-1').flush(OLD_DETAIL);
+      await settle();
+
+      expect(router.url).toBe('/');
+      expect(prompt()!.value).toBe('Implementa un CuitValidator');
+      expect(text(root)).toContain('Inspeccionando corrida guardada en H2');
+      // The workbench offers its own way out of the saved run.
+      expect(button('Nueva ejecución')).not.toBeNull();
+
+      await go('/historial');
+      expect(openers()[1].getAttribute('aria-current')).toBe('true');
+      await clickAndSettle(button('Nueva ejecución'));
+      expect(router.url).toBe('/');
+      expect(text(root)).not.toContain('Inspeccionando corrida guardada');
+      expect(prompt()!.value).toBe('');
+    });
+
+    it('stays on the history page when a saved run cannot be loaded and shows the alert there', async () => {
+      await render([OLD_RUN], '/historial');
+
+      await clickAndSettle(openers()[0]);
+      http.expectOne('/api/runs/run-1').flush({ message: 'not found' }, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(router.url).toBe('/historial');
+      expect(Array.from(root.querySelectorAll('[role="alert"]')).map(text)).toEqual([
+        'Error: No se pudo cargar el detalle de la ejecución seleccionada.',
+      ]);
+    });
+  });
+});

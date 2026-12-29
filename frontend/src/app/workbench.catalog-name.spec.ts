@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
+import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
 
 /**
@@ -60,6 +62,7 @@ describe('Catalog display names (S6, L14)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter(routes),
         { provide: CLOCK, useValue: () => Date.parse('2026-01-12T12:00:00Z') },
       ],
     }).compileComponents();
@@ -78,16 +81,29 @@ describe('Catalog display names (S6, L14)', () => {
     }
   }
 
+  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
+  async function goTo(url: string): Promise<void> {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  }
+
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     http.expectOne('/api/pipelines').flush(PIPELINES);
     http.expectOne('/api/agents').flush(AGENTS);
     http.expectOne('/api/models').flush(MODELS);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();
+  }
+
+  /** Renders, then opens the history page, where the table lives (S1). */
+  async function renderHistory(runs: unknown[]): Promise<void> {
+    await render(runs);
+    await goTo('/historial');
   }
 
   const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
@@ -103,7 +119,7 @@ describe('Catalog display names (S6, L14)', () => {
   });
 
   it('labels an old run with the current catalog name of its id, so it groups with new runs', async () => {
-    await render([NEW_RUN, OLD_RUN]);
+    await renderHistory([NEW_RUN, OLD_RUN]);
 
     expect(groupLabels()).toEqual([`${NEW_NAME} · llama3.2:3b`]);
     expect(openers().map(text).every((t) => t.startsWith(`${NEW_NAME} · `))).toBe(true);
@@ -111,7 +127,7 @@ describe('Catalog display names (S6, L14)', () => {
   });
 
   it('resolves agent runs by agent id and keeps the stored name for an id not in the catalog', async () => {
-    await render([OLD_AGENT_RUN, UNKNOWN_RUN]);
+    await renderHistory([OLD_AGENT_RUN, UNKNOWN_RUN]);
 
     expect(groupLabels()).toEqual(['Generador de código · llama3.2:3b', 'Pipeline retirado · llama3.2:3b']);
     const [agent, unknown] = openers().map(text);
@@ -120,7 +136,7 @@ describe('Catalog display names (S6, L14)', () => {
   });
 
   it('names an opened old run with the current catalog name in the title and the announcement', async () => {
-    await render([OLD_RUN]);
+    await renderHistory([OLD_RUN]);
 
     openers()[0].click();
     await settle();
