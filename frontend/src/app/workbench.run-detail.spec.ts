@@ -350,7 +350,9 @@ describe('Run detail route (S2, S3)', () => {
     await go('/');
     expect(prompt()!.value).toBe(PROMPT);
     expect(button('Cancelar')).not.toBeNull();
-    expect(text(row('Generar código'))).toContain('En curso');
+    // S10: the workbench's stages are sections of the column, not the waterfall rows.
+    const running = Array.from(root.querySelectorAll('main li.stage')).find((li) => text(li.querySelector('h3')).includes('Generar código'))!;
+    expect(text(running)).toContain('ejecutando');
     expect(outputOf('Generar código')).toBe('record Money() {}');
     expect(text(root)).not.toContain('Inspeccionando corrida guardada');
 

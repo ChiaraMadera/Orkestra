@@ -156,13 +156,25 @@ describe('Workbench behavior', () => {
   const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
   const announcement = () => text(root.querySelector('[aria-live="polite"]'));
 
-  function stages(): HTMLButtonElement[] {
-    const rail = root.querySelector('ol[aria-label="Etapas del pipeline"]');
-    return rail ? Array.from(rail.querySelectorAll<HTMLButtonElement>('button')) : [];
+  /** Workbench column (S10): one section per stage, a disclosure row plus its output. */
+  function stages(): HTMLElement[] {
+    return Array.from(root.querySelectorAll<HTMLElement>('main ol[aria-label="Etapas del pipeline"] > li.stage'));
   }
 
-  function stage(name: string): HTMLButtonElement {
-    const node = stages().find((b) => text(b).includes(name));
+  function stage(name: string): HTMLElement {
+    const node = stages().find((s) => text(s.querySelector('h3')).includes(name));
+    if (!node) {
+      throw new Error(`No stage "${name}"`);
+    }
+    return node;
+  }
+
+  const toggle = (name: string) => stage(name).querySelector<HTMLButtonElement>('h3 button')!;
+
+  /** Saved run page (`/historial/:id`): the waterfall rows, which keep the old structure. */
+  function detailStage(name: string): HTMLButtonElement {
+    const rows = Array.from(root.querySelectorAll<HTMLButtonElement>('ol[aria-label="Etapas del pipeline"] button'));
+    const node = rows.find((b) => text(b).includes(name));
     if (!node) {
       throw new Error(`No stage "${name}"`);
     }
@@ -179,7 +191,9 @@ describe('Workbench behavior', () => {
     return region ? (region.textContent ?? '') : null;
   }
 
-  // The run summary pill has no ARIA hook; it is the only status pill outside the step panels.
+  /** The run line of the column: "Ejecutando …", "Completada en …", "Error en …", "Cancelada". */
+  const runLine = () => text(root.querySelector('main .run-title'));
+  /** The summary of the saved run page. */
   const runSummary = () => text(root.querySelector('.run-summary'));
 
   /** S2: each history row header is a link to the run's own page. */
@@ -252,7 +266,7 @@ describe('Workbench behavior', () => {
     });
     expect(server.lastSignal.aborted).toBe(false);
 
-    // Running state: controls locked, cancel offered, progress at 0.
+    // Running state: controls locked, cancel offered, the run line announces the run (S10: no separate progress bar).
     expect(button('Ejecutar pipeline')).toBeNull();
     expect(button('Cancelar')?.disabled).toBe(false);
     expect(prompt().disabled).toBe(true);
@@ -261,11 +275,8 @@ describe('Workbench behavior', () => {
     expect(button('Agente')?.disabled).toBe(true);
     // S2: viewing a saved run never touches the workbench, so the entries stay available during a run.
     await onHistoryPage(() => expect(historyEntries().every(linksToDetail)).toBe(true));
-    const progress = byLabel<HTMLProgressElement>('Progreso de ejecución');
-    expect(progress.value).toBe(0);
-    expect(progress.max).toBe(2);
-    expect(text(progress.parentElement)).toContain('0 / 2 etapas');
-    expect(runSummary()).toBe('');
+    expect(runLine()).toBe('Ejecutando');
+    expect(stages().map((s) => text(s.querySelector('.st-word')))).toEqual(['en espera', 'en espera']);
 
     await sendAndSettle('step_started', {
       stepIndex: 0,
@@ -273,9 +284,10 @@ describe('Workbench behavior', () => {
       displayName: 'Generar código',
       model: 'llama3.2:3b',
     });
-    expect(text(stage('Generar código'))).toContain('En curso');
-    expect(stage('Generar código').getAttribute('aria-current')).toBe('step');
-    expect(text(stage('Code review'))).toContain('Pendiente');
+    expect(text(stage('Generar código'))).toContain('ejecutando');
+    expect(toggle('Generar código').getAttribute('aria-expanded')).toBe('true');
+    expect(runLine()).toBe('Ejecutando Generar código');
+    expect(text(stage('Code review'))).toContain('en espera');
     expect(text(root)).toContain('Generando respuesta con llama3.2:3b...');
     expect(output('Generar código')).toBeNull();
 
@@ -286,16 +298,15 @@ describe('Workbench behavior', () => {
     server.sendRaw('unk\ndata:{"stepIndex":0,"chunk":"BigDecimal amount) {}"}\n\n');
     await settle();
     expect(output('Generar código')).toBe('record Money(BigDecimal amount) {}');
-    expect(text(stage('Generar código'))).toContain('En curso');
+    expect(text(stage('Generar código'))).toContain('ejecutando');
 
     await sendAndSettle('step_completed', {
       stepIndex: 0,
       result: stepResult(0, { output: 'record Money(BigDecimal amount) {}', durationMs: 1200 }),
     });
-    expect(text(stage('Generar código'))).toContain('Completado');
+    expect(text(stage('Generar código'))).toContain('completada');
     expect(text(stage('Generar código'))).toContain('1.2 s');
-    expect(progress.value).toBe(1);
-    expect(text(progress.parentElement)).toContain('1 / 2 etapas');
+    expect(text(stage('Code review'))).toContain('en espera');
 
     await sendAndSettle('step_started', {
       stepIndex: 1,
@@ -303,9 +314,9 @@ describe('Workbench behavior', () => {
       displayName: 'Code review',
       model: 'llama3.2:3b',
     });
-    expect(text(stage('Code review'))).toContain('En curso');
-    expect(stage('Code review').getAttribute('aria-current')).toBe('step');
-    expect(stage('Generar código').getAttribute('aria-current')).toBeNull();
+    expect(text(stage('Code review'))).toContain('ejecutando');
+    expect(toggle('Code review').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Generar código').getAttribute('aria-expanded')).toBe('false');
     await sendAndSettle('step_chunk', { stepIndex: 1, chunk: 'LGTM' });
     expect(output('Code review')).toBe('LGTM');
     await sendAndSettle('step_completed', {
@@ -315,28 +326,29 @@ describe('Workbench behavior', () => {
     await sendAndSettle('pipeline_completed', { result: pipelineResult({ totalDurationMs: 2500 }) });
     await sendAndSettle('run_saved', { runId: 'run-42' });
 
-    // Still running until the stream closes, so the summary stays hidden.
+    // Still running until the stream closes, so the run line does not say "Completada" yet.
     expect(button('Cancelar')).not.toBeNull();
-    expect(runSummary()).toBe('');
+    expect(runLine()).not.toContain('Completada');
 
     server.close();
     await settle();
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
     await settle();
 
-    expect(runSummary()).toContain('Completado');
-    expect(runSummary()).toContain('2.5 s');
-    expect(text(stage('Code review'))).toContain('Completado');
+    expect(runLine()).toContain('Completada en 2.5 s');
+    expect(text(stage('Code review'))).toContain('completada');
     expect(text(stage('Code review'))).toContain('900 ms');
     expect(alerts()).toEqual([]);
     await expectControlsEnabled();
     expect(prompt().value).toBe(PROMPT);
 
-    // Both stage outputs remain inspectable.
-    await clickAndSettle(button('Ver las 2 etapas'));
-    expect(button('Ver etapa activa')?.getAttribute('aria-pressed')).toBe('true');
+    // Both stage outputs remain inspectable: the last one is open, the first folds to a preview and opens on demand.
     expect(output('Generar código')).toBe('record Money(BigDecimal amount) {}');
     expect(output('Code review')).toBe('LGTM');
+    expect(toggle('Code review').getAttribute('aria-expanded')).toBe('true');
+    expect(toggle('Generar código').getAttribute('aria-expanded')).toBe('false');
+    await clickAndSettle(toggle('Generar código'));
+    expect(toggle('Generar código').getAttribute('aria-expanded')).toBe('true');
 
     await wait(60);
     fixture.detectChanges();
@@ -365,9 +377,10 @@ describe('Workbench behavior', () => {
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
 
-    expect(runSummary()).toContain('Cancelado');
-    expect(text(stage('Generar código'))).toContain('Cancelado');
-    expect(text(stage('Code review'))).toContain('Pendiente');
+    expect(runLine()).toBe('Cancelada');
+    expect(text(stage('Generar código'))).toContain('cancelada');
+    // The run is over: the stage that never started did not run (it is no longer "en espera").
+    expect(text(stage('Code review'))).toContain('no se ejecutó');
     expect(output('Generar código')).toBe('record Mon');
     expect(alerts()).toEqual([]);
     await expectControlsEnabled();
@@ -383,7 +396,7 @@ describe('Workbench behavior', () => {
     expect(server.calls).toHaveLength(2);
     expect(server.lastSignal).not.toBe(signal);
     expect(server.lastSignal.aborted).toBe(false);
-    expect(text(stage('Generar código'))).toContain('Pendiente');
+    expect(text(stage('Generar código'))).toContain('en espera');
     server.close();
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
@@ -468,12 +481,12 @@ describe('Workbench behavior', () => {
     expect(text(root.querySelector('[aria-labelledby="run-spec-heading"]'))).toContain('Implementa un CuitValidator');
     expect(runSummary()).toContain('Error');
     expect(runSummary()).toContain('800 ms');
-    expect(text(stage('Generar código'))).toContain('Completado');
-    expect(text(stage('Code review'))).toContain('Error');
+    expect(text(detailStage('Generar código'))).toContain('Completado');
+    expect(text(detailStage('Code review'))).toContain('Error');
     expect(output('Generar código')).toBe('class CuitValidator {}');
 
-    await clickAndSettle(stage('Code review'));
-    expect(stage('Code review').getAttribute('aria-current')).toBe('step');
+    await clickAndSettle(detailStage('Code review'));
+    expect(detailStage('Code review').getAttribute('aria-current')).toBe('step');
     expect(alerts()).toEqual(['Ollama timeout']);
 
     // Leaving the saved run: back to the table, and the workbench still holds its own run (S2).
@@ -482,8 +495,8 @@ describe('Workbench behavior', () => {
     await goTo('/');
     expect(text(root)).not.toContain('Inspeccionando corrida guardada');
     expect(prompt().value).toBe(PROMPT);
-    expect(runSummary()).toContain('Completado');
-    expect(stages().map((s) => text(s).includes('Completado'))).toEqual([true, true]);
+    expect(runLine()).toBe('Completada en 2.5 s');
+    expect(stages().map((s) => text(s).includes('completada'))).toEqual([true, true]);
     expect(alerts()).toEqual([]);
   });
 
@@ -523,8 +536,9 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(alerts()).toEqual(['Error: Ollama no está disponible']);
-    expect(runSummary()).toContain('Error');
-    expect(stages().map((s) => text(s).includes('Pendiente'))).toEqual([true, true]);
+    expect(runLine()).toBe('Error');
+    // The run ended before any stage started: they did not run (no longer waiting).
+    expect(stages().map((s) => text(s).includes('no se ejecutó'))).toEqual([true, true]);
     await expectControlsEnabled();
     expect(prompt().value).toBe(PROMPT);
 
@@ -549,7 +563,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(alerts()).toEqual(['Error: Error HTTP 503 al iniciar el streaming.']);
-    expect(runSummary()).toContain('Error');
+    expect(runLine()).toBe('Error');
     await expectControlsEnabled();
   });
 
@@ -561,7 +575,7 @@ describe('Workbench behavior', () => {
     await settle();
 
     expect(alerts()).toEqual(['Error: Failed to fetch']);
-    expect(runSummary()).toContain('Error');
+    expect(runLine()).toBe('Error');
     await expectControlsEnabled();
   });
 
@@ -577,9 +591,10 @@ describe('Workbench behavior', () => {
       result: stepResult(1, { output: '', durationMs: 300, status: 'FAILED', errorMessage: 'Ollama timeout' }),
     });
 
-    expect(text(stage('Code review'))).toContain('Error');
+    expect(text(stage('Code review'))).toContain('error');
     expect(output('Code review')).toBe('Revisando');
-    expect(alerts()).toEqual(['Error: Falló "Code review": Ollama timeout', 'Ollama timeout']);
+    // S10: the run error repeats the failed stage's own message, so only the stage's alert is shown.
+    expect(alerts()).toEqual(['Ollama timeout']);
 
     await sendAndSettle('pipeline_failed', {
       result: pipelineResult({ status: 'FAILED', totalDurationMs: 1500, errorMessage: 'Pipeline abortado en Code review' }),
@@ -591,10 +606,10 @@ describe('Workbench behavior', () => {
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
 
-    expect(runSummary()).toContain('Error');
-    expect(runSummary()).toContain('1.5 s');
-    expect(text(stage('Generar código'))).toContain('Completado');
-    expect(text(stage('Code review'))).toContain('Error');
+    expect(runLine()).toBe('Error en Code review');
+    expect(text(root.querySelector('main .run-time'))).toBe('1.5 s');
+    expect(text(stage('Generar código'))).toContain('completada');
+    expect(text(stage('Code review'))).toContain('error');
     expect(alerts()).toEqual(['Error: Pipeline abortado en Code review', 'Ollama timeout']);
     await expectControlsEnabled();
   });

@@ -9,11 +9,11 @@ import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
 
 /**
- * Latency waterfall and secondary output panel (S1, S2, design 03; decluttered in S6): one row per
- * stage with its status in the accessible text (icon + word on screen only when running, failed or
- * cancelled), a bar on a shared time scale, a live bar with an "ahora" marker for the running
- * stage, a ghost bar for the median of previous COMPLETED runs of the same target, and the stage
- * output in the panel under the instrument (the history moved to /historial, history-page S1).
+ * Latency bars of the Workbench column (S1, S2, design 03; decluttered in S6; reworked in S10, T10a):
+ * one section per stage with its status in the accessible text and a quiet word, a bar on one shared
+ * time axis, a live bar for the running stage, an outlined bar at the predicted position of a pending
+ * stage (medians of previous COMPLETED runs of the same target), and the saved run's own waterfall and
+ * output panel on `/historial/:id`, which keep their structure.
  */
 
 const PIPELINES = [
@@ -115,15 +115,6 @@ const DURATION = /\d+(\.\d+)? (ms|s)\b/;
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-/** Text a sighted user sees: without visually hidden parts. */
-function visibleText(el: Element | null | undefined): string {
-  if (!el) {
-    return '';
-  }
-  const clone = el.cloneNode(true) as Element;
-  clone.querySelectorAll('.visually-hidden').forEach((n) => n.remove());
-  return text(clone);
-}
 /** Text assistive technology reads: without aria-hidden parts. */
 function accessibleText(el: Element | null | undefined): string {
   if (!el) {
@@ -134,12 +125,6 @@ function accessibleText(el: Element | null | undefined): string {
   return text(clone);
 }
 const occurrences = (haystack: string, needle: string) => haystack.split(needle).length - 1;
-/** A copy of the element without the axis tick labels. */
-function withoutTicks(el: Element): Element {
-  const clone = el.cloneNode(true) as Element;
-  clone.querySelectorAll('.wf-axis .tick').forEach((n) => n.remove());
-  return clone;
-}
 
 describe('Workbench latency waterfall', () => {
   let http: HttpTestingController;
@@ -195,7 +180,14 @@ describe('Workbench latency waterfall', () => {
     return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
   }
 
+  /** The saved run page's waterfall (`/historial/:id`). */
   const waterfall = () => root.querySelector('main section[aria-labelledby="steps-heading"]')!;
+  /** The workbench column (S10): its run section and one `li.stage` per stage. */
+  const column = () => root.querySelector('main section.run-column')!;
+  const sections = (label = 'Etapas del pipeline') =>
+    Array.from(root.querySelectorAll<HTMLElement>(`main ol[aria-label="${label}"] > li.stage`));
+  const section = (name: string) => sections().find((r) => text(r.querySelector('h3')).includes(name))!;
+  const sectionBarText = (r: Element) => text(r.querySelector('.tbar .visually-hidden'));
   const rows = (label = 'Etapas del pipeline') =>
     Array.from(root.querySelectorAll<HTMLButtonElement>(`ol[aria-label="${label}"] > li > button`));
   const row = (name: string) => rows().find((r) => text(r).includes(name))!;
@@ -233,42 +225,40 @@ describe('Workbench latency waterfall', () => {
   it('shows an empty state with pending rows and no invented numbers before the first run', async () => {
     await render([]);
 
-    expect(text(root.querySelector('#steps-heading'))).toBe('Latencia por etapa');
-    expect(rows().map((r) => r.type)).toEqual(['button', 'button']);
-    expect(rows().map(text).map((t) => t.includes('Pendiente'))).toEqual([true, true]);
-    // S6: a pending stage shows no status icon or word on screen; the status stays in the accessible text.
-    expect(rows().every((r) => r.querySelector('svg') === null)).toBe(true);
-    expect(rows().every((r) => text(r.querySelector('.wf-value .visually-hidden')) === 'Pendiente')).toBe(true);
-    expect(text(waterfall())).toContain('Todavía no hay latencias');
-    expect(text(waterfall())).toContain('Sin corridas anteriores para comparar');
-    expect(rows().map(barText)).toEqual(['Sin duración; sin mediana previa', 'Sin duración; sin mediana previa']);
-    expect(rows().some((r) => DURATION.test(text(r)))).toBe(false);
-    expect(waterfall().querySelectorAll('.bar').length).toBe(0);
-    expect(text(waterfall())).not.toContain('ahora');
+    expect(text(column().querySelector('.run-title'))).toBe('Etapas del pipeline');
+    // S10: a waiting stage is a plain row (nothing to disclose) with a quiet word and a decorative glyph.
+    expect(sections().map((r) => r.querySelector('h3 button'))).toEqual([null, null]);
+    expect(sections().map((r) => text(r.querySelector('.st-word')))).toEqual(['en espera', 'en espera']);
+    expect(sections().every((r) => r.querySelector('.sg')!.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(text(column())).toContain('Sin corridas anteriores para comparar');
+    expect(sections().map(sectionBarText)).toEqual(['Sin duración; sin mediana previa', 'Sin duración; sin mediana previa']);
+    expect(sections().some((r) => DURATION.test(text(r)))).toBe(false);
+    expect(column().querySelectorAll('.seg').length).toBe(0);
+    expect(column().querySelectorAll('.axis').length).toBe(0);
+    expect(text(column())).not.toContain('ahora');
   });
 
-  it('draws median ghost bars from the COMPLETED steps of previous runs of the same pipeline', async () => {
+  it('draws outlined bars at the predicted position of pending stages, from the COMPLETED steps of previous runs of the same pipeline', async () => {
     await render(HISTORY);
 
-    expect(text(waterfall())).not.toContain('Todavía no hay latencias');
-    expect(text(waterfall())).not.toContain('Sin corridas anteriores');
+    expect(text(column())).not.toContain('Sin corridas anteriores');
     // S6: no "eje 0–…" caption; the scale still ends at the projected end (2.5 s) on the axis.
-    expect(text(waterfall())).not.toContain('eje');
-    expect(text(waterfall().querySelector('.wf-axis .tick.last'))).toBe('2.5 s');
-    expect(row('Generar código').querySelectorAll('.bar-ghost').length).toBe(1);
-    expect(row('Code review').querySelectorAll('.bar-ghost').length).toBe(1);
-    expect(text(row('Generar código'))).toContain('mediana 2.0 s');
-    expect(text(row('Code review'))).toContain('mediana 500 ms');
-    expect(barText(row('Generar código'))).toBe(
+    expect(text(column())).not.toMatch(/eje 0/);
+    expect(text(column().querySelector('.axis span:last-child'))).toBe('2.5 s');
+    expect(section('Generar código').querySelectorAll('.seg.ghost').length).toBe(1);
+    expect(section('Code review').querySelectorAll('.seg.ghost').length).toBe(1);
+    expect(section('Generar código').querySelector('.tbar')!.getAttribute('title')).toBe('mediana 2.0 s de 2 corridas anteriores');
+    expect(section('Code review').querySelector('.tbar')!.getAttribute('title')).toBe('mediana 500 ms de 1 corrida anterior');
+    expect(sectionBarText(section('Generar código'))).toBe(
       'Prevista desde 0 ms hasta 2.0 s; mediana 2.0 s de 2 corridas anteriores',
     );
-    expect(barText(row('Code review'))).toBe(
+    expect(sectionBarText(section('Code review'))).toBe(
       'Prevista desde 2.0 s hasta 2.5 s; mediana 500 ms de 1 corrida anterior',
     );
-    expect(waterfall().querySelectorAll('.bar-measured, .bar-live').length).toBe(0);
+    expect(column().querySelectorAll('.seg:not(.ghost)').length).toBe(0);
   });
 
-  it('grows a live bar with an "ahora" marker for the running stage and settles it on completion', async () => {
+  it('grows a live bar for the running stage and settles it on completion', async () => {
     await render(HISTORY);
     await startRun();
     await sendAndSettle('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -277,26 +267,20 @@ describe('Workbench latency waterfall', () => {
     await wait(300);
     fixture.detectChanges();
 
-    const running = row('Generar código');
-    expect(text(running)).toContain('En curso');
-    expect(running.querySelectorAll('.bar-live').length).toBe(1);
-    expect(running.querySelectorAll('.bar-ghost').length).toBe(1);
-    expect(text(running)).toContain('1.5 s');
-    expect(barText(running)).toBe('Desde 0 ms, en curso hace 1.5 s; mediana 2.0 s de 2 corridas anteriores');
-    // Follow-up to S6: the elapsed time shows once, in the value column; the marker keeps only the word.
-    expect(text(waterfall().querySelector('.now-label'))).toBe('ahora');
-    // The word is a visual cue for the moving line; assistive technology gets the time from the bar text.
-    expect(waterfall().querySelector('.now-label')!.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(text(running.querySelector('.wf-status'))).toBe('En curso');
-    expect(waterfall().querySelectorAll('.now-line').length).toBe(2);
-    // The elapsed value shows once (the axis tick labels are the scale, not the elapsed time:
-    // at one decimal the "1.5 s" tick coincides with it, so they are left out of the count).
-    expect(occurrences(visibleText(withoutTicks(waterfall())), '1.5 s')).toBe(1);
-    expect(text(running.querySelector('.wf-ms'))).toBe('1.5 s');
-    expect(running.querySelector('.wf-ms')?.classList.contains('tabular')).toBe(true);
-    // Read once by assistive technology, through the bar's text equivalent.
+    const running = section('Generar código');
+    expect(text(running.querySelector('.st-word'))).toBe('ejecutando');
+    expect(running.querySelectorAll('.seg.live').length).toBe(1);
+    // The moving marker is the amber head at the end of the live bar; the stage no longer carries its own ghost.
+    expect(running.querySelectorAll('.head').length).toBe(1);
+    expect(running.querySelectorAll('.seg.ghost').length).toBe(0);
+    expect(text(running.querySelector('.st-time'))).toBe('1.5 s');
+    expect(sectionBarText(running)).toBe('Desde 0 ms, en curso hace 1.5 s; mediana 2.0 s de 2 corridas anteriores');
+    // The elapsed time shows in the row and, as the run's total, in the run line.
+    expect(text(column().querySelector('.run-time'))).toBe('1.5 s');
+    // Read once by assistive technology, through the bar's text equivalent (the row's value is aria-hidden while live).
+    expect(running.querySelector('.st-time')!.getAttribute('aria-hidden')).toBe('true');
     expect(occurrences(accessibleText(running), '1.5 s')).toBe(1);
-    expect(text(row('Code review'))).toContain('Pendiente');
+    expect(text(section('Code review').querySelector('.st-word'))).toBe('en espera');
 
     await sendAndSettle('step_completed', {
       stepIndex: 0,
@@ -311,21 +295,21 @@ describe('Workbench latency waterfall', () => {
         errorMessage: null,
       },
     });
-    const done = row('Generar código');
-    expect(text(done)).toContain('Completado');
-    expect(text(done)).toContain('1.2 s');
-    expect(done.querySelectorAll('.bar-live').length).toBe(0);
-    expect(done.querySelectorAll('.bar-measured').length).toBe(1);
-    expect(barText(done)).toBe('De 0 ms a 1.2 s; mediana 2.0 s de 2 corridas anteriores');
-    expect(waterfall().querySelector('.now-label')).toBeNull();
+    const done = section('Generar código');
+    expect(text(done.querySelector('.st-word'))).toBe('completada');
+    expect(text(done.querySelector('.st-time'))).toBe('1.2 s');
+    expect(done.querySelectorAll('.seg.live').length).toBe(0);
+    expect(done.querySelectorAll('.head').length).toBe(0);
+    expect(done.querySelectorAll('.seg:not(.ghost)').length).toBe(1);
+    expect(sectionBarText(done)).toBe('De 0 ms a 1.2 s; mediana 2.0 s de 2 corridas anteriores');
 
     server.close();
     await settle();
     http.expectOne('/api/runs').flush(HISTORY);
     await settle();
     // Once the run has ended, a stage that never ran is not projected.
-    expect(barText(row('Code review'))).toBe('No ejecutada; mediana 500 ms de 1 corrida anterior');
-    expect(row('Code review').querySelectorAll('.bar-ghost').length).toBe(0);
+    expect(sectionBarText(section('Code review'))).toBe('No ejecutada; mediana 500 ms de 1 corrida anterior');
+    expect(section('Code review').querySelectorAll('.seg.ghost').length).toBe(0);
   });
 
   it('shows a saved run in the waterfall and selects a stage to show its output in the bottom panel', async () => {
@@ -371,15 +355,15 @@ describe('Workbench latency waterfall', () => {
     expect(output('Generar código')).toBe('class CuitValidator {}');
   });
 
-  it('shows a single row for the agent with medians from that agent only', async () => {
+  it('shows a single section for the agent with medians from that agent only', async () => {
     await render(HISTORY);
     button('Agente')!.click();
     await settle();
 
-    const agentRows = rows('Etapa del agente');
+    const agentRows = sections('Etapa del agente');
     expect(agentRows).toHaveLength(1);
-    expect(text(agentRows[0])).toContain('Generador de código');
-    expect(text(agentRows[0])).toContain('Pendiente');
-    expect(barText(agentRows[0])).toBe('Prevista desde 0 ms hasta 800 ms; mediana 800 ms de 1 corrida anterior');
+    expect(text(agentRows[0].querySelector('h3'))).toContain('Generador de código');
+    expect(text(agentRows[0].querySelector('.st-word'))).toBe('en espera');
+    expect(sectionBarText(agentRows[0])).toBe('Prevista desde 0 ms hasta 800 ms; mediana 800 ms de 1 corrida anterior');
   });
 });

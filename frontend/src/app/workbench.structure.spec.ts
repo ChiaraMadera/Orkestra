@@ -109,6 +109,7 @@ describe('Workbench structure', () => {
       ['label[for]', 'for', (v) => [v]],
       ['[aria-labelledby]', 'aria-labelledby', (v) => v.split(/\s+/)],
       ['[aria-describedby]', 'aria-describedby', (v) => v.split(/\s+/)],
+      ['[aria-controls]', 'aria-controls', (v) => v.split(/\s+/)],
       ['a[href^="#"]', 'href', (v) => [v.slice(1)]],
     ];
     for (const [selector, attr, split] of refs) {
@@ -183,9 +184,11 @@ describe('Workbench structure', () => {
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
 
-    button('Ver las 2 etapas')!.click();
-    await settle();
+    // S10: both outputs are in the page; the stage disclosures point at them (aria-controls resolves).
     expect(root.querySelectorAll('figcaption[id]').length).toBe(2);
+    expect(root.querySelectorAll('main li.stage h3 button[aria-controls]').length).toBe(2);
+    root.querySelector<HTMLButtonElement>('main li.stage h3 button')!.click();
+    await settle();
     expectStructureIntact('all stage outputs');
 
     button('Agente')!.click();

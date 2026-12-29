@@ -168,8 +168,10 @@ describe('Decluttered console (S6)', () => {
 
   const outputPanel = () => root.querySelector('section[aria-labelledby="output-heading"]');
   const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
-  const rows = () => Array.from(root.querySelectorAll<HTMLButtonElement>('ol[aria-label="Etapas del pipeline"] > li > button'));
-  const row = (name: string) => rows().find((r) => text(r).includes(name))!;
+  /** Workbench column (S10): one section per stage. */
+  const rows = () => Array.from(root.querySelectorAll<HTMLElement>('main ol[aria-label="Etapas del pipeline"] > li.stage'));
+  const row = (name: string) => rows().find((r) => text(r.querySelector('h3')).includes(name))!;
+  const outputBlock = () => root.querySelector('main li.stage .out');
 
   async function startRun(): Promise<void> {
     const prompt = root.querySelector<HTMLTextAreaElement>('#prompt-input')!;
@@ -193,39 +195,44 @@ describe('Decluttered console (S6)', () => {
   }
 
   describe('output panel', () => {
-    it('is hidden while idle, so the instrument takes the space without a placeholder', async () => {
+    it('is hidden while idle, so the column takes the space without a placeholder', async () => {
       await render([RUN_A]);
 
       expect(outputPanel()).toBeNull();
+      expect(outputBlock()).toBeNull();
       expect(text(root)).not.toContain('Etapa lista');
-      // S1: the history moved to /historial; idle, the workbench is only the specification and the instrument.
+      // S1: the history moved to /historial; idle, the workbench is only the prompt and the run column.
       expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
-      const workspace = root.querySelector('main')!.parentElement!;
-      expect(Array.from(workspace.children)).toEqual([root.querySelector('form'), root.querySelector('main')]);
-      // No stage is marked as selected while nothing is shown for it.
-      expect(rows().every((r) => r.getAttribute('aria-current') === null)).toBe(true);
+      const column = Array.from(root.querySelector('main')!.children).filter((el) => el.tagName !== 'H1' && el.tagName !== 'APP-ERROR-BANNER');
+      expect(column).toEqual([root.querySelector('form'), root.querySelector('section')]);
+      // S10: a stage that has not started is not a disclosure, so nothing is selectable or marked as open.
+      expect(root.querySelectorAll('main li.stage h3 button')).toHaveLength(0);
+      expect(root.querySelector('main [aria-expanded]')).toBeNull();
     });
 
-    it('appears when a stage is selected', async () => {
+    it('appears for a stage once it starts, not before', async () => {
       await render([RUN_A]);
-      row('Code review').click();
-      await settle();
+      await startRun();
+      expect(outputBlock()).toBeNull();
+      expect(text(row('Generar código').querySelector('.st-word'))).toBe('en espera');
 
-      expect(outputPanel()).not.toBeNull();
-      expect(text(root.querySelector('#output-heading'))).toBe('Salida · Code review');
-      expect(row('Code review').getAttribute('aria-current')).toBe('step');
+      await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+      expect(row('Generar código').querySelector('.out')).not.toBeNull();
+      expect(row('Generar código').querySelector('h3 button')!.getAttribute('aria-expanded')).toBe('true');
+      expect(row('Code review').querySelector('.out')).toBeNull();
+      await finishRun();
     });
 
     it('appears while a run is in progress and stays with its output after the run ends', async () => {
       await render([RUN_A]);
       await startRun();
-      expect(outputPanel()).not.toBeNull();
 
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+      expect(outputBlock()).not.toBeNull();
       await send('step_chunk', { stepIndex: 0, chunk: 'record Money() {}' });
       await finishRun();
-      expect(outputPanel()).not.toBeNull();
-      expect(text(outputPanel())).toContain('record Money() {}');
+      expect(outputBlock()).not.toBeNull();
+      expect(text(row('Generar código').querySelector('.out'))).toContain('record Money() {}');
     });
 
     it('appears for a saved run on its page and stays hidden in the idle workbench', async () => {
@@ -248,40 +255,38 @@ describe('Decluttered console (S6)', () => {
   describe('waterfall rows', () => {
     const HISTORY = [RUN_A, RUN_B];
 
-    it('drops the axis caption and legend, and shows no status word or icon for pending stages', async () => {
+    it('drops the axis caption and legend, and shows no duration for pending stages', async () => {
       await render(HISTORY);
 
       expect(text(root.querySelector('main'))).not.toMatch(/eje 0/);
       expect(root.querySelector('.wf-legend')).toBeNull();
       expect(text(root.querySelector('main'))).not.toContain('mediana de corridas anteriores');
+      expect(rows()).toHaveLength(2);
       for (const r of rows()) {
-        expect(r.querySelector('svg')).toBeNull();
-        expect(visibleText(r.querySelector('.wf-value'))).not.toContain('Pendiente');
-        // The status stays in the row's accessible text.
-        expect(text(r)).toContain('Pendiente');
+        // S10 (artboard 01): every stage says its status in a quiet word, with a decorative glyph.
+        expect(text(r.querySelector('.st-word'))).toBe('en espera');
+        expect(r.querySelector('.sg')!.getAttribute('aria-hidden')).toBe('true');
+        expect(text(r.querySelector('.st-time'))).toBe('—');
       }
     });
 
-    it('shows the median value on hover/focus and keeps it in the accessible text', async () => {
+    it('shows the median value on hover and keeps it in the accessible text', async () => {
       await render(HISTORY);
 
       const generate = row('Generar código');
       // Median of 8102 and 30000.
-      expect(generate.querySelector('.wf-track')?.getAttribute('title')).toBe('mediana 19.1 s de 2 corridas anteriores');
-      const median = generate.querySelector('.wf-median')!;
-      expect(median.getAttribute('aria-hidden')).toBe('true');
-      expect(text(median)).toBe('mediana 19.1 s');
-      expect(text(generate.querySelector('.wf-track .visually-hidden'))).toContain('mediana 19.1 s de 2 corridas anteriores');
+      expect(generate.querySelector('.tbar')?.getAttribute('title')).toBe('mediana 19.1 s de 2 corridas anteriores');
+      expect(text(generate.querySelector('.tbar .visually-hidden'))).toContain('mediana 19.1 s de 2 corridas anteriores');
     });
 
-    it('shows the status word and icon only for running, failed and cancelled stages', async () => {
+    it('shows the status word and a decorative glyph on every stage: running, completed and failed', async () => {
       await render(HISTORY);
       await startRun();
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
 
       const running = row('Generar código');
-      expect(visibleText(running.querySelector('.wf-status'))).toBe('En curso');
-      expect(running.querySelector('.wf-status svg[aria-hidden="true"]')).not.toBeNull();
+      expect(visibleText(running.querySelector('.st-word'))).toBe('ejecutando');
+      expect(running.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('●');
 
       await send('step_completed', {
         stepIndex: 0,
@@ -291,12 +296,9 @@ describe('Decluttered console (S6)', () => {
         },
       });
       const done = row('Generar código');
-      expect(done.querySelector('.wf-status')).toBeNull();
-      expect(done.querySelector('svg')).toBeNull();
-      expect(text(done.querySelector('.wf-ms'))).toBe('1.2 s');
-      // Besides the duration, only the hover/focus median is drawn in the value column.
-      expect(visibleText(done.querySelector('.wf-value')).replace(text(done.querySelector('.wf-median')), '')).toBe('1.2 s');
-      expect(text(done)).toContain('Completado');
+      expect(visibleText(done.querySelector('.st-word'))).toBe('completada');
+      expect(done.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('✓');
+      expect(text(done.querySelector('.st-time'))).toBe('1.2 s');
 
       await send('step_started', { stepIndex: 1, displayName: 'Code review', model: 'llama3.2:3b' });
       await send('step_failed', {
@@ -307,13 +309,13 @@ describe('Decluttered console (S6)', () => {
         },
       });
       const failed = row('Code review');
-      expect(visibleText(failed.querySelector('.wf-status'))).toBe('Error');
-      expect(failed.querySelector('.wf-status svg[aria-hidden="true"]')).not.toBeNull();
-      expect(visibleText(failed.querySelector('.wf-value'))).toContain('300 ms');
+      expect(visibleText(failed.querySelector('.st-word'))).toBe('error');
+      expect(failed.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('✕');
+      expect(text(failed.querySelector('.st-time'))).toBe('300 ms');
       await finishRun();
     });
 
-    it('shows the status word and icon for a cancelled stage', async () => {
+    it('shows the status word and a decorative glyph for a cancelled stage', async () => {
       await render(HISTORY);
       await startRun();
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
@@ -323,8 +325,8 @@ describe('Decluttered console (S6)', () => {
       await settle();
 
       const cancelled = row('Generar código');
-      expect(visibleText(cancelled.querySelector('.wf-status'))).toBe('Cancelado');
-      expect(cancelled.querySelector('.wf-status svg[aria-hidden="true"]')).not.toBeNull();
+      expect(visibleText(cancelled.querySelector('.st-word'))).toBe('cancelada');
+      expect(cancelled.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('■');
     });
   });
 

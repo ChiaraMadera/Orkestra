@@ -232,7 +232,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
   });
 
   describe('specification column', () => {
-    it('holds the mode switch, model, target, prompt, examples and run button, in that order', async () => {
+    it('holds the prompt, then the mode tabs, model, target and run button on one controls line, then the examples', async () => {
       await render();
 
       const mode = modeGroup();
@@ -244,11 +244,13 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(modelSelect().value).toBe('llama3.2:3b');
       const examples = form().querySelector('ul')!;
       const run = button('Ejecutar pipeline')!;
-      const order = [mode, modelSelect(), targetSelect(), prompt(), examples, run];
+      const order = [prompt(), mode, modelSelect(), targetSelect(), run, examples];
       for (let i = 0; i < order.length - 1; i++) {
         expect(follows(order[i], order[i + 1])).toBe(true);
       }
       expect(order.every((el) => form().contains(el))).toBe(true);
+      const controls = form().querySelector('.controls')!;
+      expect([mode, modelSelect(), targetSelect(), run].every((el) => controls.contains(el))).toBe(true);
     });
 
     it('keeps the accessible names as visually hidden labels', async () => {
@@ -296,7 +298,9 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       }
       expect(text(root)).not.toContain('Selectores bloqueados');
       expect(button('Cancelar')).not.toBeNull();
-      expect(root.querySelector<HTMLProgressElement>('progress')).not.toBeNull();
+      // S10: the run line replaces the progress bar.
+      expect(root.querySelector('progress')).toBeNull();
+      expect(text(root.querySelector('main .run-title'))).toMatch(/^Ejecutando/);
     });
   });
 
@@ -372,13 +376,14 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(text(root)).not.toContain('Etapa lista');
     });
 
-    it('shortens the wait of a pending stage in a live run to "Esperando la etapa anterior"', async () => {
+    it('says "en espera" for a pending stage in a live run, with no output block to disclose', async () => {
       await render('/');
       await startRun();
-      root.querySelectorAll<HTMLButtonElement>('ol[aria-label="Etapas del pipeline"] button')[1].click();
-      await settle();
 
-      expect(text(root.querySelector('article .step-idle'))).toBe('Esperando la etapa anterior');
+      const pending = root.querySelectorAll<HTMLElement>('main ol[aria-label="Etapas del pipeline"] > li.stage')[1];
+      expect(text(pending.querySelector('.st-word'))).toBe('en espera');
+      expect(pending.querySelector('h3 button')).toBeNull();
+      expect(pending.querySelector('.out')).toBeNull();
       expect(text(root)).not.toContain('Etapa lista');
     });
   });

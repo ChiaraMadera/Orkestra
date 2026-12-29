@@ -135,15 +135,15 @@ describe('Workbench instrument console', () => {
 
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input')!;
 
-  it('orders the specification column before the run instrument, with the history on its own page', async () => {
+  it('orders the prompt before the run in one column, with the history on its own page', async () => {
     await render();
 
-    const form = root.querySelector('form')!;
     const main = root.querySelector('main')!;
-    expect(labelledByText(form)).toBe('Especificación');
+    const form = main.querySelector('form')!;
+    expect(form.getAttribute('aria-label')).toBe('Especificación');
     expect(form.contains(prompt())).toBe(true);
     expect(main.querySelector('h1')?.id).toBe('workbench-heading');
-    expect(follows(form, main)).toBe(true);
+    expect(follows(form, main.querySelector('ol[aria-label="Etapas del pipeline"]')!)).toBe(true);
     // S1: the history is no longer part of the workbench; it is the main content of /historial.
     expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
     await goTo('/historial');

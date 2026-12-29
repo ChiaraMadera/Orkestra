@@ -1,0 +1,172 @@
+/* La corrida de la columna (artboard 01): línea de estado, eje de tiempo una sola vez y las etapas. */
+:host {
+  display: block;
+  /* Rejilla compartida por el eje y las filas de cada etapa: nombre | barra | duración | estado. */
+  --stage-cols: 200px minmax(0, 1fr) 68px 104px;
+}
+
+.run-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 38px 0 6px;
+  min-height: 28px;
+  font-size: 0.9375rem;
+}
+
+.run-line[data-phase='idle'] {
+  color: var(--text-secondary);
+}
+
+.run-line[data-phase='running'] {
+  color: var(--status-run);
+}
+
+.sg {
+  display: inline-flex;
+  width: 14px;
+  justify-content: center;
+  flex: none;
+  font-weight: 700;
+}
+
+.run-line[data-phase='completed'] .sg {
+  color: var(--status-ok);
+}
+
+.run-line[data-phase='failed'] .sg {
+  color: var(--status-err);
+}
+
+.run-line[data-phase='cancelled'] .sg,
+.run-line[data-phase='incomplete'] .sg {
+  color: var(--text-secondary);
+}
+
+.run-title {
+  margin: 0;
+  font: inherit;
+}
+
+.run-tail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  margin-left: auto;
+}
+
+.run-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.saved-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.saved-notice a {
+  color: var(--text-primary);
+  text-underline-offset: 3px;
+}
+
+.saved-notice a:hover {
+  color: var(--accent);
+}
+
+.notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.notice-close:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.notice-close svg {
+  width: 10px;
+  height: 10px;
+}
+
+.retry {
+  min-block-size: 36px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  color: var(--text-primary);
+}
+
+.retry:hover:not(:disabled) {
+  background: var(--border-subtle);
+}
+
+.retry:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+/* Eje de tiempo compartido, dibujado una sola vez sobre las filas. */
+.axis {
+  display: grid;
+  grid-template-columns: var(--stage-cols);
+  column-gap: 14px;
+  height: 18px;
+}
+
+.ax {
+  grid-column: 2;
+  position: relative;
+  font: 0.65625rem var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.ax span {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.ax span:first-child {
+  transform: none;
+}
+
+.ax span:last-child {
+  transform: translateX(-100%);
+}
+
+.stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.idle-note {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 759px) {
+  .axis {
+    display: none;
+  }
+
+  .run-line {
+    flex-wrap: wrap;
+    margin-top: 28px;
+  }
+}
