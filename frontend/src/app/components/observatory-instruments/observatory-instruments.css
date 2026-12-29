@@ -1,0 +1,169 @@
+:host {
+  display: block;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+td,
+th {
+  height: 28px;
+  padding: 0 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 8px;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 8px;
+}
+
+.r {
+  text-align: right;
+}
+
+td.nm {
+  width: 100%;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+tr.row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* La casilla se dibuja con la forma del modelo; el input real queda encima, transparente. */
+.vis {
+  position: relative;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.vis input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vis app-model-glyph {
+  opacity: 0;
+}
+
+.vis input:checked + app-model-glyph {
+  opacity: 1;
+}
+
+.vis:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mname {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  line-height: 28px;
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.mname:hover {
+  background: var(--bg-elevated);
+}
+
+.mname:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mname[data-m='0'] {
+  color: var(--model-1);
+}
+
+.mname[data-m='1'] {
+  color: var(--model-2);
+}
+
+.mname[data-m='2'] {
+  color: var(--model-3);
+}
+
+/* El modelo seleccionado: ámbar = lo activo (S8), subrayado y borde de fila. */
+tr.sel .mname {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+tr.sel td:first-child {
+  border-left: 2px solid var(--accent);
+  padding-left: 6px;
+}
+
+tr.off td:not(:first-child) {
+  color: var(--text-secondary);
+}
+
+.note {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 759px) {
+  td,
+  th {
+    height: 44px;
+  }
+
+  .vis {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mname {
+    min-height: 44px;
+    line-height: 44px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 4px;
+  }
+
+  tr.sel td:first-child {
+    padding-left: 2px;
+  }
+}

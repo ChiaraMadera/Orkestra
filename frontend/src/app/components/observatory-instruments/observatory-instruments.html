@@ -1,0 +1,40 @@
+@if (rows().length > 0) {
+  <table class="inst">
+    <thead>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Mostrar</span></th>
+        <th scope="col"><span class="visually-hidden">Modelo</span></th>
+        <th scope="col" class="r" title="n = pasos completados en la etapa. Un modelo oculto sigue contando para «Mejor»">n</th>
+        <th scope="col" class="r">Mediana</th>
+        <th scope="col" class="r">% comp.</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.model) {
+        <tr class="row" [class.sel]="row.selected" [class.off]="!row.visible">
+          <td>
+            <label class="vis" [attr.title]="'Mostrar u ocultar ' + row.model" [attr.data-m]="row.index % 3">
+              <input
+                type="checkbox"
+                [checked]="row.visible"
+                [attr.aria-label]="'Mostrar ' + row.model + ' en la carta'"
+                (change)="onToggle(row, $event)"
+              />
+              <app-model-glyph [index]="row.index" />
+            </label>
+          </td>
+          <td class="nm">
+            <button type="button" class="mname" [attr.data-m]="row.index % 3" [attr.aria-pressed]="row.selected" (click)="select.emit(row.model)">
+              {{ row.model }}
+            </button>
+          </td>
+          <td class="r n num">{{ row.n }}</td>
+          <td class="r num">{{ row.median }}</td>
+          <td class="r num">{{ row.rate }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="note">Sin modelos observados.</p>
+}

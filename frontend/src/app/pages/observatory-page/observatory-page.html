@@ -1,0 +1,123 @@
+<div class="obs">
+  <div class="work">
+    <main id="carta" #carta tabindex="-1" aria-labelledby="h-carta">
+      <!-- The page's only h1. Target of the skip link and of focus on navigation (see App.mainHeadingId). -->
+      <h1 id="observatory-heading" class="visually-hidden" tabindex="-1">Observatorio</h1>
+      <div class="ph">
+        <h2 id="h-carta">Carta de observación</h2>
+        <app-observatory-filters
+          [pipelines]="pipelineOptions()"
+          [pipelineId]="pipelineId()"
+          [period]="period()"
+          [count]="count()"
+          (pipelineChange)="selectPipeline($event)"
+          (periodChange)="selectPeriod($event)"
+        />
+      </div>
+
+      <div class="plot" [attr.aria-busy]="state() === 'loading' ? 'true' : null">
+        @switch (state()) {
+          @case ('ok') {
+            <app-observatory-chart
+              [view]="view()"
+              [pipelineName]="pipelineName()"
+              [hidden]="hidden()"
+              [stageId]="stageId()"
+              [model]="model()"
+              [selectedId]="selectedId()"
+              (markSelect)="selectMark($event)"
+              (stageSelect)="selectStage($event)"
+            />
+          }
+          @default {
+            <div class="skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+            <div class="state">
+              @switch (state()) {
+                @case ('loading') {
+                  <h3>Cargando observaciones…</h3>
+                }
+                @case ('error') {
+                  <h3>No se pudieron cargar las observaciones</h3>
+                  <p class="sec">La consulta falló. No se modificó ningún dato.</p>
+                  <button type="button" class="ghost-btn" [disabled]="store.loadingHistory()" (click)="retry()">Reintentar</button>
+                }
+                @case ('no-runs') {
+                  <h3>Todavía no hay ejecuciones</h3>
+                  <p class="sec">Cuando ejecutes un pipeline, sus observaciones aparecen acá.</p>
+                  <a class="ghost-btn" routerLink="/">Ir al Workbench</a>
+                }
+                @case ('pipeline-empty') {
+                  <h3>Todavía no hay ejecuciones de {{ pipelineName() }}</h3>
+                  <p class="sec">Cuando ejecutes este pipeline, sus observaciones aparecen acá.</p>
+                }
+                @case ('period-empty') {
+                  <h3>Sin ejecuciones de {{ pipelineName() }} en {{ periodText() }}</h3>
+                  @if (lastRunText(); as last) {
+                    <p class="sec">La última fue el <span class="num">{{ last }}</span>.</p>
+                  }
+                  <button type="button" class="ghost-btn" (click)="widen()">{{ widerPeriod().label }}</button>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="legend">
+        <span class="er"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 2.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="2" fill="none" /></svg>Error</span>
+        <span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>Cancelado</span>
+        <span title="Mediana del modelo, con n ≥ 3"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><line x1="1" x2="13" y1="7" y2="7" stroke="currentColor" stroke-width="2.5" /></svg>Mediana</span>
+        @if (store.historyError() && store.runs().length > 0) {
+          <span class="stale">No se pudo actualizar; se muestra la última lista cargada.</span>
+        }
+      </div>
+    </main>
+
+    <aside id="ins" class="panel" aria-labelledby="h-ins">
+      <div class="ph"><h2 id="h-ins">Instrumentos</h2></div>
+      <app-observatory-instruments
+        [models]="ready() ? view().models : []"
+        [cells]="stageCells()"
+        [selected]="model()"
+        [hidden]="hidden()"
+        (select)="selectModel($event)"
+        (visibility)="setVisibility($event)"
+      />
+    </aside>
+
+    <aside id="lec" class="panel" aria-labelledby="h-lec">
+      <div class="ph"><h2 id="h-lec">Lectura</h2></div>
+      @if (readoutNote(); as note) {
+        <p class="note">{{ note }}</p>
+      } @else {
+        <app-observatory-readout
+          [view]="view()"
+          [stageId]="stageId()"
+          [model]="model()"
+          [observation]="selectedObservation()"
+          (stageSelect)="selectStage($event)"
+        />
+      }
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <section class="bit" id="bitacora" tabindex="-1" aria-labelledby="h-bit">
+      <div class="ph">
+        <h2 id="h-bit">Bitácora</h2>
+        @if (ready() && logTotal() > 0) {
+          <span class="label"><span class="num">{{ logRows().length }}</span> de <span class="num">{{ logTotal() }}</span></span>
+        }
+      </div>
+      <app-observatory-log
+        [rows]="ready() ? logRows() : []"
+        [models]="view().models"
+        [message]="logMessage()"
+        [loading]="state() === 'loading'"
+      />
+    </section>
+    <div class="status">
+      <span class="rl" [title]="statusLine()">{{ statusLine() }}</span>
+    </div>
+  </footer>
+</div>

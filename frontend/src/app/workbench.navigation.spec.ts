@@ -191,7 +191,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(onHistory).toBe(onWorkbench);
     });
 
-    it('marks the current page with aria-current on /, /historial, /historial/:id and the wildcard', async () => {
+    it('marks the current page with aria-current on /, /historial, /historial/:id, /observatorio and the wildcard', async () => {
       await render('/');
       const current = () =>
         ['Workbench', 'Historial', 'Observatorio'].map((n) => navLink(n).getAttribute('aria-current'));
@@ -209,8 +209,13 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(router.url).toBe('/');
       expect(current()).toEqual(['page', null, null]);
 
-      // T4 creates /observatorio; until then it falls through the wildcard to the workbench.
+      // T4: /observatorio is a real route now (it no longer falls through the wildcard).
       await go('/observatorio');
+      expect(router.url).toBe('/observatorio');
+      expect(current()).toEqual([null, null, 'page']);
+
+      // Unknown paths still fall back to the workbench.
+      await go('/otra-pagina-inexistente');
       expect(router.url).toBe('/');
       expect(current()).toEqual(['page', null, null]);
     });

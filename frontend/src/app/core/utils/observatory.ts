@@ -296,6 +296,46 @@ export function formatDuration(ms: number | null): string {
   return formatSeconds(ms);
 }
 
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/** `"14 may"` (viewer's time zone; fixed abbreviations, like the artboard, whatever the ICU data). */
+export function formatDay(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** `"14 may 2026"`. */
+export function formatDayYear(ms: number): string {
+  return `${formatDay(ms)} ${new Date(ms).getFullYear()}`;
+}
+
+/** `"14 may 18:41"`. */
+export function formatDateTime(ms: number): string {
+  const d = new Date(ms);
+  return `${formatDay(ms)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** Whole percent with a space before the sign: `0.8` → `"80 %"`. */
+export function formatPercent(rate: number): string {
+  return `${Math.round(rate * 100)} %`;
+}
+
+/** Stable identity of an observation (one step of one run): `"<runId>:<stepId>"`. */
+export function observationKey(o: Pick<Observation, 'runId' | 'stepId'>): string {
+  return `${o.runId}:${o.stepId}`;
+}
+
+/** Why a stage has no "Mejor", as the artboard words it. */
+export function noBestText(reason: 'insufficient' | 'low-completion' | 'no-data'): string {
+  return reason === 'insufficient' ? 'n<3: insuficiente' : reason === 'low-completion' ? 'Ninguno llega a 80 %' : 'Sin datos';
+}
+
+/** Run id as the tables show it: ids longer than 8 characters are cut (the full id stays in a `title`). */
+export function shortRunId(id: string): string {
+  return id.length > 8 ? id.slice(0, 8) : id;
+}
+
 /** The latest `limit` observations, newest first (a later stage of the same run counts as newer). */
 export function bitacora(obs: readonly Observation[], limit: number): Observation[] {
   return [...obs]

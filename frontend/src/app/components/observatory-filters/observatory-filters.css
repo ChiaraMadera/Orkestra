@@ -1,0 +1,56 @@
+:host {
+  display: contents;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+}
+
+select {
+  min-block-size: 28px;
+  block-size: 28px;
+  padding: 0 4px 0 8px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+}
+
+select:hover {
+  background: var(--bg-elevated);
+}
+
+select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.count {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sec {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 759px) {
+  select {
+    min-block-size: 44px;
+    block-size: 44px;
+    font-size: 0.8125rem;
+  }
+
+  .count {
+    margin-left: 0;
+  }
+}

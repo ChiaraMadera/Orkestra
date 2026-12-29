@@ -13,6 +13,7 @@ export type { PromptPreset } from './core/state/workbench.store';
 const HISTORY_HEADING_ID = 'history-page-heading';
 const RUN_DETAIL_HEADING_ID = 'run-detail-heading';
 const WORKBENCH_HEADING_ID = 'workbench-heading';
+const OBSERVATORY_HEADING_ID = 'observatory-heading';
 
 /**
  * App shell: top bar, skip link, the routed page (`/` workbench, `/historial` history,
@@ -54,6 +55,9 @@ export class App implements OnInit {
     if (path.startsWith('/historial/')) {
       return RUN_DETAIL_HEADING_ID;
     }
+    if (path === '/observatorio') {
+      return OBSERVATORY_HEADING_ID;
+    }
     return path === '/historial' ? HISTORY_HEADING_ID : WORKBENCH_HEADING_ID;
   });
 
@@ -63,6 +67,8 @@ export class App implements OnInit {
         return 'Saltar al historial';
       case RUN_DETAIL_HEADING_ID:
         return 'Saltar a la ejecución';
+      case OBSERVATORY_HEADING_ID:
+        return 'Saltar al observatorio';
       default:
         return 'Saltar al área de trabajo';
     }

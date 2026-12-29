@@ -8,10 +8,17 @@ import {
   durationTicks,
   eligible,
   filterObservations,
+  formatDateTime,
+  formatDay,
+  formatDayYear,
+  formatPercent,
   lastObservationAt,
   modelIndex,
   modelList,
+  noBestText,
+  observationKey,
   pickBest,
+  shortRunId,
   stageList,
   timeDomain,
   timeTicks,
@@ -594,5 +601,40 @@ describe('buildObservatory', () => {
 
   it('honours the bitácora limit option', () => {
     expect(buildObservatory(runs, { pipelineId: 'dev', period: 'all', now: NOW, bitacoraLimit: 3 }).bitacora).toHaveLength(3);
+  });
+});
+
+describe('display helpers of the page', () => {
+  // Local-time constructors: the helpers format in the viewer's time zone, like the artboard.
+  const at = new Date(2026, 4, 14, 8, 5).getTime();
+
+  it('formats days and times with the artboard abbreviations, whatever the ICU locale data', () => {
+    expect(formatDay(at)).toBe('14 may');
+    expect(formatDayYear(at)).toBe('14 may 2026');
+    expect(formatDateTime(at)).toBe('14 may 08:05');
+    expect(formatDay(new Date(2026, 8, 1).getTime())).toBe('1 sep');
+  });
+
+  it('formats a rate as a whole percent with a space before the sign', () => {
+    expect(formatPercent(0.8)).toBe('80 %');
+    expect(formatPercent(2 / 3)).toBe('67 %');
+    expect(formatPercent(0)).toBe('0 %');
+  });
+
+  it('identifies an observation by run and stage', () => {
+    const [o] = toObservations([run('r1', 'm', NOW, [['C', 1000, 'a']])]);
+    expect(observationKey(o)).toBe('r1:a');
+  });
+
+  it('words the three reasons for no "Mejor" as the artboard does', () => {
+    expect(noBestText('insufficient')).toBe('n<3: insuficiente');
+    expect(noBestText('low-completion')).toBe('Ninguno llega a 80 %');
+    expect(noBestText('no-data')).toBe('Sin datos');
+  });
+
+  it('cuts long run ids to 8 characters and keeps short ones', () => {
+    expect(shortRunId('seed-001')).toBe('seed-001');
+    expect(shortRunId('3f2a9c1e-77aa-4b1d-9d0e-aaaaaaaaaaaa')).toBe('3f2a9c1e');
+    expect(shortRunId('l1')).toBe('l1');
   });
 });

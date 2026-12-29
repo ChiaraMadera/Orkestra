@@ -1,0 +1,20 @@
+<div class="field">
+  <label for="obs-pipeline" class="visually-hidden">Pipeline</label>
+  <select id="obs-pipeline" (change)="onPipeline($event)">
+    @for (option of pipelines(); track option.id) {
+      <option [value]="option.id" [selected]="option.id === pipelineId()">{{ option.name }}</option>
+    }
+  </select>
+</div>
+<div class="field">
+  <label for="obs-period" class="visually-hidden">Período</label>
+  <select id="obs-period" (change)="onPeriod($event)">
+    @for (option of periods; track option.value) {
+      <option [value]="option.value" [selected]="option.value === period()">{{ option.label }}</option>
+    }
+  </select>
+</div>
+<div class="count" [attr.aria-label]="count() === null ? 'Observaciones no disponibles' : count() + ' observaciones'">
+  <span class="num" aria-hidden="true">{{ count() === null ? '—' : count() }}</span>
+  <span class="sec" aria-hidden="true"> obs.</span>
+</div>
