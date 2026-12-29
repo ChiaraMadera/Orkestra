@@ -13,7 +13,11 @@ sources:
   - backend/src/main/java/org/example/api/web/RunController.java
   - backend/pom.xml
   - docker-compose.yml
-verified: f80746d
+  - frontend/src/app/app.routes.ts
+  - frontend/src/app/pages/**
+  - frontend/src/app/core/utils/observatory.ts
+  - backend/src/main/java/org/example/api/seed/DevSeedRunner.java
+verified: e7a13ae
 status: current
 ---
 
@@ -32,6 +36,7 @@ Orkestra is a local-first multi-agent pipeline workbench. A user picks a [pipeli
 - Run the three predefined pipelines and any of the eight agents against a local Ollama model (`PipelineRegistry.defaultRegistry`, `AgentRegistry.defaultRegistry`).
 - Stream every stage live and let the user cancel mid-stream (see [NFR: cancellation](nfr.md#cancellation-and-timeouts)).
 - Persist every run with per-step status, model and duration, and show a latency waterfall against the [median](../glossary.md#median) of previous runs (`RunHistoryService`, `frontend/src/app/core/utils/latency.ts`).
+- Compare models per pipeline stage by latency and completion rate in the [Observatorio](../glossary.md#observatorio) (`frontend/src/app/core/utils/observatory.ts`; [ADR 0009](../adr/0009-observatory-compares-models-by-latency-and-completion.md)).
 - Keep the domain core framework-free so several interfaces can share it (`CoreConfig` wires the pure core into Spring; `Main` wires it into Swing and CLI).
 
 ## Non-goals
@@ -46,6 +51,19 @@ Verified against the code at the commit in the front matter:
 | User-defined pipelines or agents | Both registries are built in code (`defaultRegistry()`); no endpoint creates or edits them (`CatalogController` is read-only). |
 | Hosted LLM providers | `LlmClient` has a single implementation, `OllamaClient`. |
 | Deleting or editing run history | `RunController` exposes only `GET /api/runs` and `GET /api/runs/{id}`. |
+
+## Pages
+
+The web UI has four pages, each with one job; the top bar is navigation only and identical on all of them ([ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md), `frontend/src/app/app.routes.ts`). Any other path redirects to `/`.
+
+| Route | Page | What it is for | Code |
+|---|---|---|---|
+| `/` | Workbench | The only place where the prompt is written. The "Especificación" column holds the mode switch (Pipeline/Agente), the model select, the target, the prompt, the examples and the run button; the main area shows the latency waterfall of the live run and, when there is something to show, its output. | `pages/workbench-page/`, `components/composer/` |
+| `/historial` | History | Browse saved runs, grouped by pipeline or agent, newest first; each row opens its run. | `pages/history-page/`, `components/history-panel/` |
+| `/historial/:id` | Run detail | Read one saved run with its per-stage outputs (`GET /api/runs/{id}`). | `pages/run-detail-page/` |
+| `/observatorio` | Observatorio | Which model performs best per stage: marks per observation, a median tick per model, the "Mejor" rule and the latest observations as a table (the "Bitácora"). Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
+
+To see the Observatorio with sample data, run the backend with the [seed profile](../glossary.md#seed-profile) (`mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed`).
 
 ## Pipelines
 
@@ -78,7 +96,7 @@ From `AgentRegistry.defaultRegistry()` (temperature is the value passed to `Agen
 
 | Interface | Status | Can run | Persists history | Entry point |
 |---|---|---|---|---|
-| Web workbench (Angular SPA + Spring Boot API) | Primary | Pipelines and single agents | Yes, H2 | `ApiApplication` (`spring-boot-maven-plugin` `mainClass`), `frontend/src/main.ts` |
+| Web UI: Workbench, Historial, Observatorio (Angular SPA + Spring Boot API) | Primary | Pipelines and single agents | Yes, H2 | `ApiApplication` (`spring-boot-maven-plugin` `mainClass`), `frontend/src/main.ts` |
 | Swing desktop (`AgentUI`) | Legacy | Single agents only | No; can export a result to a text file (`ResultExporter`, `exports/`) | `Main` without arguments (`mvn -f backend/pom.xml exec:java`) |
 | CLI (`Console`) | Legacy | Single agents only | No | `Main --console` |
 

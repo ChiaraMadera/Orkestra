@@ -7,7 +7,7 @@ sources:
   - frontend/src/app/**
   - frontend/src/styles.css
   - odd/tasks/redesign-instrument-console.md
-verified: 5b9d53a
+verified: e7a13ae
 status: current
 ---
 

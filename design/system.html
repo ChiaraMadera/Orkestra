@@ -5,29 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orkestra — Design system</title>
 <style>
-/* Valores copiados de frontend/src/styles.css (tokens y primitivas) y de los CSS de componentes citados. */
+/* Valores copiados de frontend/src/styles.css (tokens y primitivas) y de los CSS de componentes citados. Oscuro / claro. */
 :root {
   color-scheme: dark;
-  --bg-canvas: light-dark(#f6f5f0, #0a0c10);
-  --bg-chrome: light-dark(#eeede7, #10131a);
-  --bg-surface: light-dark(#ffffff, #141821);
-  --bg-elevated: light-dark(#f1efe9, #1b212e);
-  --bg-code: light-dark(#f4f3ee, #07090d);
-  --border-subtle: light-dark(#dfdCD3, #232936);
-  --border-strong: light-dark(#c5c0b4, #343e52);
-  --text-primary: light-dark(#14171f, #f2f4f8);
-  --text-secondary: light-dark(#4d5565, #98a2b3);
-  --text-muted: light-dark(#636a77, #768195);
+  --bg-canvas: light-dark(#f6f5f0, #0d0d11);
+  --bg-chrome: light-dark(#eeede7, #0d0d11);
+  --bg-surface: light-dark(#ffffff, #16171d);
+  --bg-elevated: light-dark(#f1efe9, #1e1f26);
+  --bg-code: light-dark(#f4f3ee, #08080b);
+  --border-subtle: light-dark(#dfdCD3, #252525);
+  --border-strong: light-dark(#c5c0b4, #252525);
+  --control-border: light-dark(#737985, #6b7280);
+  --text-primary: light-dark(#14171f, #e5e7eb);
+  --text-secondary: light-dark(#4d5565, #9ca3af);
+  --text-muted: light-dark(#636a77, #8b929e);
   --accent: light-dark(#9c5a0b, #e5a93c);
   --accent-hover: light-dark(#7f4708, #f0b954);
   --accent-tint: light-dark(rgba(180, 105, 14, 0.1), rgba(229, 169, 60, 0.12));
-  --accent-ink: light-dark(#ffffff, #0a0c10);
-  --status-run: light-dark(#1d4ed8, #60a5fa);
-  --status-ok: light-dark(#15803d, #34d399);
-  --status-err: light-dark(#b91c1c, #f87171);
-  --status-warn: light-dark(#a16207, #fbbf24);
-  --scroll-track: light-dark(#e7e5de, #10131a);
-  --scroll-thumb: light-dark(#9ca3af, #364054);
+  --accent-ink: light-dark(#ffffff, #0d0d11);
+  --status-run: light-dark(#9c5a0b, #e5a93c);
+  --status-ok: light-dark(#1a7433, #78be87);
+  --status-err: light-dark(#b3362e, #e5776e);
+  --status-cancel: light-dark(#4d5565, #9ca3af);
+  --model-1: light-dark(#2766ad, #6ea8e6);
+  --model-2: light-dark(#7448b8, #a98bdb);
+  --model-3: light-dark(#137274, #55bfc2);
+  --ramp-1: light-dark(#4d9160, #a6d6af);
+  --ramp-2: light-dark(#1a7433, #78be87);
+  --ramp-3: light-dark(#1e5c33, #4e9560);
+  --scroll-track: light-dark(#e7e5de, #0d0d11);
+  --scroll-thumb: light-dark(#9ca3af, #3a3b42);
   --shadow-elevated-dark: 0 12px 32px rgba(0, 0, 0, 0.38);
   --shadow-elevated-light: 0 8px 24px rgba(20, 23, 31, 0.08);
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -44,10 +51,16 @@ body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font
 :where(a, button, input, select, textarea, pre[tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button { min-block-size: 36px; min-inline-size: 36px; cursor: pointer; font: inherit; color: inherit; }
 @media (pointer: coarse) { button, select { min-block-size: 44px; min-inline-size: 44px; } }
-.topbar { display: flex; align-items: center; gap: var(--space-5); min-height: 48px; padding: 0 var(--space-5); background: var(--bg-chrome); border-bottom: 1px solid var(--border-strong); }
-.topbar h1 { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; }
-.topbar .src { font-size: 0.75rem; color: var(--text-secondary); }
-.topbar .end { margin-left: auto; }
+/* Barra de navegación (topbar.css): una fila de 40px, solo navegación. */
+.navbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); min-height: 40px; padding: 0 var(--space-3); background: var(--bg-chrome); border-bottom: 1px solid var(--border-strong); }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.brand svg { width: 20px; height: 20px; }
+.navbar ul { display: flex; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.nav-link { display: flex; align-items: center; min-block-size: 39px; padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.nav-link[aria-current="page"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+.navbar .end { margin-left: auto; }
+.src { font-size: 0.75rem; color: var(--text-secondary); }
 main { max-width: 1440px; padding: var(--space-5); display: grid; gap: var(--space-6); }
 section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
 .section-label { margin: 0 0 var(--space-3); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
@@ -61,26 +74,23 @@ section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3
 .row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-end; }
 .sp i { display: block; background: var(--accent); height: 12px; }
 .sp code, .rd code, .sh code { font: 0.75rem var(--font-mono); color: var(--text-secondary); }
-.rd i { display: block; width: 72px; height: 48px; border: 1px solid var(--border-strong); background: var(--bg-surface); }
+.rd i { display: block; width: 72px; height: 48px; border: 1px solid var(--control-border); background: var(--bg-surface); }
 .sh i { display: block; width: 160px; height: 64px; background: var(--bg-elevated); border-radius: var(--radius-sm); }
 .compact-label { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); margin-bottom: var(--space-1); }
-.control-select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-block-size: 36px; padding: 0 0.5rem; font: 0.8125rem var(--font-sans); color: var(--text-primary); }
+.control-select { background: var(--bg-surface); border: 1px solid var(--control-border); border-radius: var(--radius-sm); min-block-size: 36px; padding: 0 0.5rem; font: 0.8125rem var(--font-sans); color: var(--text-primary); }
 .primary-btn, .danger-btn, .ghost-btn { display: inline-flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-sm); font-size: 0.8125rem; }
 .primary-btn { background: var(--accent); color: var(--accent-ink); border: 0; padding: 0 0.875rem; font-weight: 600; transition: background-color 150ms ease; }
 .primary-btn:hover:not(:disabled) { background: var(--accent-hover); }
 .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .danger-btn { background: var(--bg-surface); color: var(--status-err); border: 1px solid var(--status-err); padding: 0 0.75rem; font-weight: 600; }
 .danger-btn:hover { background: var(--bg-elevated); }
-.ghost-btn { background: transparent; border: 1px solid var(--border-strong); padding: 0 0.625rem; font-weight: 500; color: var(--text-primary); transition: background-color 150ms ease; }
+.ghost-btn { background: transparent; border: 1px solid var(--control-border); padding: 0 0.625rem; font-weight: 500; color: var(--text-primary); transition: background-color 150ms ease; }
 .ghost-btn:hover { background: var(--bg-elevated); }
 .ghost-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.mode-switch { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-switch { display: inline-flex; border: 1px solid var(--control-border); border-radius: var(--radius-sm); overflow: hidden; }
 .mode-btn { background: transparent; border: 0; padding: 0 0.65rem; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 500; }
-.mode-btn + .mode-btn { border-left: 1px solid var(--border-subtle); }
-.mode-btn[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); }
-.nav-link { display: inline-flex; align-items: center; min-block-size: 36px; padding: 0 0.5rem; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; }
-.nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
-.nav-link[aria-current="page"] { color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--accent); }
+.mode-btn + .mode-btn { border-left: 1px solid var(--control-border); }
+.mode-btn[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); font-weight: 600; }
 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .st svg { width: 10px; height: 10px; flex-shrink: 0; }
 .status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--text-muted); display: inline-block; }
@@ -95,50 +105,88 @@ tbody tr.selected { background: var(--accent-tint); box-shadow: inset 2px 0 0 va
 .state-title { margin: 0; font-size: 0.88rem; font-weight: 600; }
 .state-note { margin: 0.3rem 0 var(--space-3); color: var(--text-secondary); font-size: 0.84rem; line-height: 1.45; }
 .wf { display: grid; grid-template-columns: var(--wf-name) 1fr var(--wf-value); gap: var(--wf-gap); align-items: center; font-size: 0.8125rem; max-width: 900px; }
-.wf .track { height: 8px; background: var(--border-subtle); position: relative; }
+.wf .track { height: 16px; position: relative; background: repeating-linear-gradient(to right, var(--border-subtle) 0 1px, transparent 1px 12.5%); }
 .wf .bar { position: absolute; top: 0; bottom: 0; background: var(--status-ok); }
-textarea { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); color: var(--text-primary); width: 420px; font: 0.86rem var(--font-mono); }
+.wf .ghost { position: absolute; top: 0; bottom: 0; border: 1px dashed var(--text-secondary); }
+.wf .live { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--accent) 0 6px, var(--bg-canvas) 6px 9px); }
+.stack { display: flex; height: 12px; width: 320px; gap: 1px; }
+.stack i { display: block; height: 100%; }
+textarea { background: var(--bg-surface); border: 1px solid var(--control-border); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); color: var(--text-primary); width: 420px; font: 0.86rem var(--font-mono); }
 pre { margin: 0; background: var(--bg-code); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font: 0.84rem/1.6 var(--font-mono); overflow: auto; }
-kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
+kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--control-border); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
 .tabular { font-variant-numeric: tabular-nums; }
+/* Observatorio (observatory-*.css): paneles de 0.8125rem, filas de 28px, bordes finos. */
+.obs { display: grid; grid-template-columns: 240px minmax(0, 1fr) 300px; border: 1px solid var(--border-subtle); max-width: 980px; font-size: 0.8125rem; line-height: 1.4; }
+.obs .panel { background: var(--bg-surface); }
+.obs .ph { min-height: 32px; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--border-subtle); font-size: 0.875rem; font-weight: 600; }
+.obs .carta { background: var(--bg-canvas); border-left: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle); }
+.obs .row28 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 12px; border-bottom: 1px solid var(--border-subtle); }
+.obs .row28 .lbl { font-size: 0.75rem; color: var(--text-secondary); }
+.obs .row28.sel { border-left: 2px solid var(--accent); padding-left: 10px; }
+.obs .mname { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
+.obs .m1 { color: var(--model-1); } .obs .m2 { color: var(--model-2); } .obs .m3 { color: var(--model-3); }
+.obs svg { display: block; }
+.obs .rule { padding: 6px 12px; font-size: 0.75rem; color: var(--text-secondary); }
+.obs .rule b { color: var(--text-primary); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <h1>Orkestra — Design system</h1>
+<header class="navbar">
+  <span class="brand">
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 10h14" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="1" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="15" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>
+    Orkestra — Design system
+  </span>
   <span class="src">fuente: frontend/src/styles.css · fuentes vía @fontsource (aquí, pilas de sistema)</span>
   <div class="end"><button type="button" class="ghost-btn" id="scheme" aria-pressed="false">Ver tema claro</button></div>
 </header>
 <main>
   <section aria-labelledby="c1">
-    <h2 id="c1" class="section-label">Superficies y texto</h2>
+    <h2 id="c1" class="section-label">Superficies, bordes y texto (oscuro / claro)</h2>
     <div class="swatches">
-      <div class="sw"><i style="background:var(--bg-canvas)"></i><code><b>--bg-canvas</b><br>#0a0c10 / #f6f5f0</code></div>
-      <div class="sw"><i style="background:var(--bg-chrome)"></i><code><b>--bg-chrome</b><br>#10131a / #eeede7</code></div>
-      <div class="sw"><i style="background:var(--bg-surface)"></i><code><b>--bg-surface</b><br>#141821 / #ffffff</code></div>
-      <div class="sw"><i style="background:var(--bg-elevated)"></i><code><b>--bg-elevated</b><br>#1b212e / #f1efe9</code></div>
-      <div class="sw"><i style="background:var(--bg-code)"></i><code><b>--bg-code</b><br>#07090d / #f4f3ee</code></div>
-      <div class="sw"><i style="background:var(--border-subtle)"></i><code><b>--border-subtle</b><br>#232936 / #dfdCD3</code></div>
-      <div class="sw"><i style="background:var(--border-strong)"></i><code><b>--border-strong</b><br>#343e52 / #c5c0b4</code></div>
-      <div class="sw"><i style="background:var(--text-primary)"></i><code><b>--text-primary</b><br>#f2f4f8 / #14171f</code></div>
-      <div class="sw"><i style="background:var(--text-secondary)"></i><code><b>--text-secondary</b><br>#98a2b3 / #4d5565</code></div>
-      <div class="sw"><i style="background:var(--text-muted)"></i><code><b>--text-muted</b><br>#768195 / #636a77</code></div>
-      <div class="sw"><i style="background:var(--scroll-track)"></i><code><b>--scroll-track</b><br>#10131a / #e7e5de</code></div>
-      <div class="sw"><i style="background:var(--scroll-thumb)"></i><code><b>--scroll-thumb</b><br>#364054 / #9ca3af</code></div>
+      <div class="sw"><i style="background:var(--bg-canvas)"></i><code><b>--bg-canvas</b><br>#0d0d11 / #f6f5f0</code></div>
+      <div class="sw"><i style="background:var(--bg-chrome)"></i><code><b>--bg-chrome</b><br>#0d0d11 / #eeede7</code></div>
+      <div class="sw"><i style="background:var(--bg-surface)"></i><code><b>--bg-surface</b><br>#16171d / #ffffff</code></div>
+      <div class="sw"><i style="background:var(--bg-elevated)"></i><code><b>--bg-elevated</b><br>#1e1f26 / #f1efe9</code></div>
+      <div class="sw"><i style="background:var(--bg-code)"></i><code><b>--bg-code</b><br>#08080b / #f4f3ee</code></div>
+      <div class="sw"><i style="background:var(--border-subtle)"></i><code><b>--border-subtle</b><br>#252525 / #dfdCD3</code></div>
+      <div class="sw"><i style="background:var(--border-strong)"></i><code><b>--border-strong</b><br>#252525 / #c5c0b4</code></div>
+      <div class="sw"><i style="background:var(--control-border)"></i><code><b>--control-border</b><br>#6b7280 / #737985</code></div>
+      <div class="sw"><i style="background:var(--text-primary)"></i><code><b>--text-primary</b><br>#e5e7eb / #14171f</code></div>
+      <div class="sw"><i style="background:var(--text-secondary)"></i><code><b>--text-secondary</b><br>#9ca3af / #4d5565</code></div>
+      <div class="sw"><i style="background:var(--text-muted)"></i><code><b>--text-muted</b><br>#8b929e / #636a77</code></div>
+      <div class="sw"><i style="background:var(--scroll-track)"></i><code><b>--scroll-track</b><br>#0d0d11 / #e7e5de</code></div>
+      <div class="sw"><i style="background:var(--scroll-thumb)"></i><code><b>--scroll-thumb</b><br>#3a3b42 / #9ca3af</code></div>
     </div>
   </section>
   <section aria-labelledby="c2">
-    <h2 id="c2" class="section-label">Acento y estados</h2>
+    <h2 id="c2" class="section-label">Acento y estados (oscuro / claro)</h2>
     <div class="swatches">
       <div class="sw"><i style="background:var(--accent)"></i><code><b>--accent</b><br>#e5a93c / #9c5a0b</code></div>
       <div class="sw"><i style="background:var(--accent-hover)"></i><code><b>--accent-hover</b><br>#f0b954 / #7f4708</code></div>
-      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>rgba(229,169,60,.12) / rgba(180,105,14,.1)</code></div>
-      <div class="sw"><i style="background:var(--accent-ink)"></i><code><b>--accent-ink</b><br>#0a0c10 / #ffffff</code></div>
-      <div class="sw"><i style="background:var(--status-run)"></i><code><b>--status-run</b><br>#60a5fa / #1d4ed8</code></div>
-      <div class="sw"><i style="background:var(--status-ok)"></i><code><b>--status-ok</b><br>#34d399 / #15803d</code></div>
-      <div class="sw"><i style="background:var(--status-err)"></i><code><b>--status-err</b><br>#f87171 / #b91c1c</code></div>
-      <div class="sw"><i style="background:var(--status-warn)"></i><code><b>--status-warn</b><br>#fbbf24 / #a16207</code></div>
+      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>rgba(229, 169, 60, 0.12) / rgba(180, 105, 14, 0.1)</code></div>
+      <div class="sw"><i style="background:var(--accent-ink)"></i><code><b>--accent-ink</b><br>#0d0d11 / #ffffff</code></div>
+      <div class="sw"><i style="background:var(--status-run)"></i><code><b>--status-run</b><br>#e5a93c / #9c5a0b</code></div>
+      <div class="sw"><i style="background:var(--status-ok)"></i><code><b>--status-ok</b><br>#78be87 / #1a7433</code></div>
+      <div class="sw"><i style="background:var(--status-err)"></i><code><b>--status-err</b><br>#e5776e / #b3362e</code></div>
+      <div class="sw"><i style="background:var(--status-cancel)"></i><code><b>--status-cancel</b><br>#9ca3af / #4d5565</code></div>
+    </div>
+  </section>
+  <section aria-labelledby="c3">
+    <h2 id="c3" class="section-label">Identidad de modelo y rampa de verdes (oscuro / claro)</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:var(--model-1)"></i><code><b>--model-1</b><br>#6ea8e6 / #2766ad</code></div>
+      <div class="sw"><i style="background:var(--model-2)"></i><code><b>--model-2</b><br>#a98bdb / #7448b8</code></div>
+      <div class="sw"><i style="background:var(--model-3)"></i><code><b>--model-3</b><br>#55bfc2 / #137274</code></div>
+      <div class="sw"><i style="background:var(--ramp-1)"></i><code><b>--ramp-1</b><br>#a6d6af / #4d9160</code></div>
+      <div class="sw"><i style="background:var(--ramp-2)"></i><code><b>--ramp-2</b><br>#78be87 / #1a7433</code></div>
+      <div class="sw"><i style="background:var(--ramp-3)"></i><code><b>--ramp-3</b><br>#4e9560 / #1e5c33</code></div>
+    </div>
+    <div class="row" style="margin-top:var(--space-4)">
+      <span class="st" style="color:var(--model-1)"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="currentColor"/></svg>llama3.2:3b</span>
+      <span class="st" style="color:var(--model-2)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.8" y="1.8" width="8.4" height="8.4" fill="currentColor"/></svg>mistral:7b</span>
+      <span class="st" style="color:var(--model-3)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.96 L10.83 9.57 L1.17 9.57 Z" fill="currentColor"/></svg>qwen3:8b</span>
+      <div class="stack" role="img" aria-label="Ejemplo de barra apilada del historial: tres etapas completadas en la rampa de verdes"><i style="width:30%;background:var(--ramp-1)"></i><i style="width:40%;background:var(--ramp-2)"></i><i style="width:30%;background:var(--ramp-3)"></i></div>
     </div>
   </section>
   <section aria-labelledby="t">
@@ -146,6 +194,7 @@ kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); bo
     <div class="type">
       <p style="font-size:1.125rem;font-weight:600">Pipeline de Desarrollo<span class="meta">1.125rem / 600 · título de página</span></p>
       <p style="font-size:1rem;font-weight:600">Historial de ejecuciones<span class="meta">1rem / 600 · h1 de /historial</span></p>
+      <p style="font-size:0.875rem;font-weight:600">Carta de observación<span class="meta">0.875rem / 600 · título de panel del Observatorio</span></p>
       <p style="font-size:1rem">Genera código a partir de una especificación, crea sus tests y realiza un code review.<span class="meta">1rem / 400 · cuerpo</span></p>
       <p class="section-label" style="margin:0 0 var(--space-2)">Latencia por etapa<span class="meta">.section-label · 0.8125rem / 600 · sans, sin mayúsculas</span></p>
       <p style="font-size:0.8125rem;color:var(--text-secondary)">Completado · 13 may<span class="meta">0.8125rem secondary</span></p>
@@ -169,6 +218,20 @@ kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); bo
       <div class="sh"><i style="box-shadow:var(--shadow-elevated-dark)"></i><code>--shadow-elevated-dark</code></div>
       <div class="sh"><i style="box-shadow:var(--shadow-elevated-light)"></i><code>--shadow-elevated-light</code></div>
     </div>
+    <p class="meta" style="margin:var(--space-3) 0 0">--radius-md, --radius-lg y las sombras están declarados pero ningún CSS de componente los usa</p>
+  </section>
+  <section aria-labelledby="nv">
+    <h2 id="nv" class="section-label">Barra de navegación</h2>
+    <div class="navbar" style="max-width:720px">
+      <span class="brand"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 10h14" stroke="var(--border-strong)" stroke-width="1.5"/><rect x="1" y="8" width="4" height="4" fill="var(--accent)"/><rect x="8" y="8" width="4" height="4" fill="var(--status-ok)"/><rect x="15" y="8" width="4" height="4" fill="var(--text-primary)"/></svg>Orkestra</span>
+      <nav aria-label="Ejemplo de navegación"><ul>
+        <li><a class="nav-link" href="#nv">Workbench</a></li>
+        <li><a class="nav-link" href="#nv">Historial</a></li>
+        <li><a class="nav-link" href="#nv" aria-current="page">Observatorio</a></li>
+      </ul></nav>
+      <div class="end"><button type="button" class="ghost-btn" style="min-block-size:28px">Claro</button></div>
+    </div>
+    <p class="meta" style="margin:var(--space-2) 0 0">solo navegación · igual en todas las páginas · modo y modelo viven en la columna Especificación (topbar.css)</p>
   </section>
   <section aria-labelledby="k">
     <h2 id="k" class="section-label">Botones y controles</h2>
@@ -178,7 +241,6 @@ kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); bo
       <button type="button" class="ghost-btn">Actualizar</button>
       <button type="button" class="danger-btn">Cancelar</button>
       <div class="mode-switch" role="group" aria-label="Modo"><button type="button" class="mode-btn" aria-pressed="true">Pipeline</button><button type="button" class="mode-btn" aria-pressed="false">Agente</button></div>
-      <a class="nav-link" href="#k" aria-current="page">Historial · 24 ejecuciones</a>
       <div><label class="compact-label" for="m">Modelo</label><select id="m" class="control-select"><option>llama3.2:3b</option><option>qwen3:8b</option><option>mistral:7b</option></select></div>
       <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
     </div>
@@ -189,7 +251,7 @@ kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); bo
       <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-run)"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>En curso</span>
       <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-ok)"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span>
       <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-err)"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg>Error</span>
-      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-warn)"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg>Cancelado</span>
+      <span class="st" style="color:var(--text-secondary)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Cancelado</span>
       <span class="status-pill" style="border-color:var(--status-ok);color:var(--status-ok)"><span class="status-dot" style="background:var(--status-ok)" aria-hidden="true"></span>Completado</span>
       <span class="status-pill" style="border-color:var(--status-err);color:var(--status-err)"><span class="status-dot" style="background:var(--status-err)" aria-hidden="true"></span>Error</span>
     </div>
@@ -210,11 +272,46 @@ kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); bo
       </table>
     </div>
     <div class="wf" style="margin-top:var(--space-4)" aria-label="Ejemplo de cascada">
-      <span>Código</span><span class="track"><span class="bar" style="left:0;width:44%"></span></span><span class="num">18.2 s</span>
-      <span>Tests</span><span class="track"><span class="bar" style="left:44%;width:30%;opacity:.65"></span></span><span class="num">12.4 s</span>
-      <span>Review</span><span class="track"><span class="bar" style="left:74%;width:26%"></span></span><span class="num">11.0 s</span>
+      <span>Código</span><span class="track"><span class="bar" style="left:0;width:44%"></span><span class="ghost" style="left:0;width:40%"></span></span><span class="num">18.2 s</span>
+      <span>Tests</span><span class="track"><span class="bar" style="left:44%;width:30%"></span><span class="ghost" style="left:40%;width:34%"></span></span><span class="num">12.4 s</span>
+      <span>Review</span><span class="track"><span class="live" style="left:74%;width:20%"></span></span><span class="num">En curso 8.1 s</span>
     </div>
-    <p class="meta" style="margin:var(--space-2) 0 0">--wf-name 13rem · --wf-value 10.5rem · --wf-gap var(--space-4) (pipeline-stage.css)</p>
+    <p class="meta" style="margin:var(--space-2) 0 0">barra medida 16px (--status-ok) · mediana: borde discontinuo 1px --text-secondary · en curso: trama de --accent · --wf-name 13rem · --wf-value 10.5rem · --wf-gap var(--space-4) (pipeline-stage.css)</p>
+  </section>
+  <section aria-labelledby="ob">
+    <h2 id="ob" class="section-label">Observatorio (instrumentos · carta · lectura)</h2>
+    <div class="obs">
+      <div class="panel">
+        <div class="ph">Instrumentos</div>
+        <div class="row28 sel"><span class="mname m2">mistral:7b</span><span class="num">5 · 19.3 s · 100 %</span></div>
+        <div class="row28"><span class="m3">qwen3:8b</span><span class="num">5 · 31.8 s · 100 %</span></div>
+        <div class="row28"><span class="m1">llama3.2:3b</span><span class="num">4 · 13.6 s · 80 %</span></div>
+      </div>
+      <div class="carta">
+        <div class="ph" style="background:var(--bg-surface)">Carta de observación</div>
+        <svg width="100%" height="120" viewBox="0 0 420 120" role="img" aria-label="Ejemplo de banda: marcas por modelo, un error y una cancelación, con la mediana de un modelo">
+          <line x1="0" x2="420" y1="30" y2="30" stroke="var(--border-subtle)"/><line x1="0" x2="420" y1="70" y2="70" stroke="var(--border-subtle)"/><line x1="0" x2="420" y1="110" y2="110" stroke="var(--control-border)"/>
+          <circle cx="60" cy="80" r="4.6" fill="var(--model-1)"/>
+          <rect x="120" y="45.4" width="9.2" height="9.2" fill="var(--model-2)"/>
+          <path d="M200 36 l5 9 h-10 z" fill="var(--model-3)"/>
+          <path d="M255 52l9 9m0-9l-9 9" stroke="var(--status-err)" stroke-width="2" fill="none"/>
+          <rect x="310.5" y="75.5" width="9" height="9" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"/>
+          <rect x="196" y="28" width="20" height="20" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          <line x1="370" x2="394" y1="54" y2="54" stroke="var(--model-2)" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="panel">
+        <div class="ph">Lectura</div>
+        <div class="row28"><span class="lbl">Mediana</span><span class="num">19.3 s</span></div>
+        <div class="row28"><span class="lbl">n</span><span class="num">5/5</span></div>
+        <div class="row28"><span class="lbl">Elegible</span><span style="color:var(--status-ok)">✓</span></div>
+        <div class="row28"><span class="lbl">Estado</span><span><span style="color:var(--status-ok)">✓</span> Completado</span></div>
+        <div class="row28"><span class="lbl">Estado</span><span style="color:var(--status-err)">✕ Error</span></div>
+        <div class="row28"><span class="lbl">Estado</span><span style="color:var(--text-secondary)">□ Cancelado</span></div>
+        <div class="rule"><b>Mejor</b> = menor mediana · n ≥ 3 · ≥ 80 % comp.</div>
+      </div>
+    </div>
+    <p class="meta" style="margin:var(--space-2) 0 0">ejemplo ilustrativo de la estructura · filas de 28px · matiz y forma por modelo ○ □ △ · ✕ rojo = error · □ hueco = cancelado · anillo ámbar = marca con foco (observatory-*.css)</p>
   </section>
   <section aria-labelledby="cd">
     <h2 id="cd" class="section-label">Entrada y código</h2>

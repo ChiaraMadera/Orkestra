@@ -19,10 +19,17 @@ sources:
   - frontend/src/index.html
   - frontend/src/styles.css
   - frontend/src/app/components/composer/composer.ts
+  - frontend/src/app/components/observatory-chart/**
+  - frontend/src/app/components/observatory-log/**
+  - frontend/src/app/app.ts
+  - frontend/src/app/app.html
+  - frontend/src/app/app.routes.ts
+  - frontend/src/app/workbench.observatory.spec.ts
   - docker-compose.yml
   - .github/workflows/ci.yml
   - odd/tasks/redesign-instrument-console.md
-verified: 4a805fc
+  - odd/tasks/observatorio.md
+verified: e7a13ae
 status: current
 ---
 
@@ -75,16 +82,20 @@ Every value below is read from code or config, cited next to it. Where the repos
 
 ## Accessibility
 
-Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a single live region, and WCAG AA") and S5 (contrast fixes).
+Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a single live region, and WCAG AA") and S5 (contrast fixes); for the Observatorio, `odd/tasks/observatorio.md` S6 and S8 (every text color at least 4.5:1 and every mark or control boundary at least 3:1 on `#16171D` and `#0D0D11`).
 
 | Requirement | Evidence |
 |---|---|
-| WCAG AA contrast | Measured ratios recorded in `odd/tasks/redesign-instrument-console.md` L4 (`.danger-btn` 6.42:1 dark; `--text-muted-dark` #768195 4.98:1) and L8 (light accent #9c5a0b 4.96:1; light text-muted #636a77 4.99:1). Not checked automatically by a test. |
+| WCAG AA contrast | Measured ratios as written in `frontend/src/styles.css` (comments next to each token) and `odd/tasks/observatorio.md` L8, where every pair of the new palette was measured with 0 failures. Dark: `--text-muted-dark` #8b929e 5.71:1 on the panel and 5.24:1 on the elevated surface; `--control-border-dark` #6b7280 3.70:1 on the panel and 4.01:1 on the base. Light: `--text-muted-light` #636a77 4.99:1 on the canvas; `--accent-light` #9c5a0b 4.96:1 on the canvas; `--control-border-light` #737985 3.73:1 on the chrome at worst (L8); green #1a7433 4.99–5.85, red #b3362e 5.14–6.03, model hues at least 4.86; the green ramp of the history bars 3.23–7.97. Older ratios: `odd/tasks/redesign-instrument-console.md` L4 (`.danger-btn` 6.42:1 dark). Not checked automatically by a test. |
+| Status never by color alone | ✓ Completado, ✕ Error, □ Cancelado with the word (`status-mark.ts`); on the chart, the model is also told by the shape ○ □ △, an error is a ✕ and a cancelled step a hollow □ (`observatory-chart.html`). Test `workbench.observatory.spec.ts`: "draws one mark per observation, with the shape of its model, ✕ for failed and a hollow □ for cancelled". |
+| Observatorio: keyboard navigation in the chart | One tab stop per band (roving `tabindex`, on the newest mark by default); ←/→/Home/End move inside a band; ↑/↓ jump to the closest observation in time of the neighbouring band; focus shows an amber ring and selects the mark (`ObservatoryChart.onKeydown`). Tests `workbench.observatory.spec.ts`, `keyboard`: "keeps one tab stop per band…", "moves with Left/Right/Home/End…", "jumps between bands with Up/Down…", "ignores other keys". |
+| Observatorio: text equivalent of the chart | The "Bitácora" table (caption: "Equivalente en texto de la carta…") lists the latest observations, each row linking to `/historial/:id`; every mark has an `aria-label` with model, stage, duration, status and run, and every median tick a `<title>`. Tests: "lists the 7 latest observations as links to their run, with a caption and the count", "names each mark with model, stage, duration, status and run". |
+| Title and focus on navigation | Each route sets a document title and has one `h1`; after the first load, focus moves to the new page's heading, and the skip link targets it (`App.mainHeadingId`). Tests: "renders with its title, a visually hidden h1 and the skip link on it", "moves focus to the heading on in-app navigation, not on the first load". |
 | Keyboard: run with Ctrl/Cmd+Enter | `Composer.onTextareaKeydown` (`composer.ts`), `aria-keyshortcuts="Control+Enter Meta+Enter"` (`composer.html`); tests `workbench.structure.spec.ts` (`pressEnter('ctrlKey')`), `workbench.declutter.spec.ts` |
 | Keyboard: visible focus | `:focus-visible` rule in `frontend/src/styles.css` |
 | Keyboard: history rows and scroll region | `workbench.history.spec.ts`: "puts the table in a labelled, focusable scroll region…", row-header button as the keyboard path |
 | Reduced motion | `@media (prefers-reduced-motion: reduce)` in `frontend/src/styles.css` shortens animations and transitions to 0.01 ms. No test. |
-| One live region, resolvable ARIA references | `workbench.structure.spec.ts`: "keeps ids unique, every id reference resolvable and exactly one live region across states" |
+| One live region, resolvable ARIA references | `workbench.structure.spec.ts`: "keeps ids unique, every id reference resolvable and exactly one live region across states"; on the Observatorio, "has exactly one live region (the app's) and a labelled heading for each area" |
 | Semantic history table | `workbench.history.spec.ts`: "renders the saved runs as a captioned table…" |
 
 ## Supported runtimes

@@ -11,11 +11,13 @@
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
 
-Architecture docs: [docs/README.md](docs/README.md)
+Architecture docs: [docs/README.md](docs/README.md) (10 architecture decision records)
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
-![Orkestra instrument console: specification column with the selected pipeline and its examples, per-stage latency waterfall with the median of previous runs, and run history grouped by pipeline with stacked stage bars and totals in seconds](docs/orkestra-demo.png)
+![Orkestra Workbench: navigation bar with Workbench, Historial and Observatorio, the Especificación column with mode switch, model, pipeline, prompt and examples, and the per-stage latency waterfall with the dashed median of previous runs](docs/orkestra-demo.png)
+
+![Orkestra Observatorio with sample data: Instrumentos panel listing three models with n, median and completion rate, one band per pipeline stage with a mark per observation, the Lectura panel with the best model per stage, and the Bitácora table of the latest observations](docs/orkestra-observatorio.png)
 
 ---
 
@@ -25,7 +27,8 @@ Architecture docs: [docs/README.md](docs/README.md)
 - **Typed Multi-Agent Orchestration:** 8 agents and 3 linear pipelines, *Código → Tests → Review* (`code-dev-pipeline`), *Diagnóstico → Corrección → Test de regresión* (`bugfix-pipeline`) and *Historias → Criterios → Gherkin* (`user-stories-pipeline`), built on Java 21 `sealed interface` events (`PipelineEvent`) and immutable `record` contracts. Each step can read the original input and every previous output (`PipelineContext`).
 - **Real-Time SSE Streaming & Cooperative Cancellation:** Requests execute on Java 21 **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`). Clicking **Cancel** in Angular aborts the `fetch` stream, triggering `Future.cancel(true)` on the backend to immediately interrupt the Ollama HTTP stream.
 - **Persisted Run History & Metrics:** Every pipeline and single-agent run is stored via Spring Data JPA + H2 with per-step outputs, status, model, and execution duration (`ms`).
-- **Instrument console UI (Angular 22):** A specification column (pipeline or agent, prompt, examples for the selected pipeline), a per-stage latency waterfall against the median of previous runs with an "ahora" marker, an output panel shown only when relevant, and a history table grouped by pipeline or agent with stacked stage bars and totals in seconds. Standalone components, Signals with a read-only `WorkbenchStore`, Zoneless change detection, dark-mode first (FOUC-free `<meta name="color-scheme">` + `light-dark()`), and WCAG AA contrast.
+- **Four pages, one job each (Angular 22):** the **Workbench** (`/`) is the only place where the prompt is written: a specification column (mode, model, pipeline or agent, prompt, examples), a per-stage latency waterfall against the median of previous runs with an "ahora" marker, and an output panel shown only when relevant. **Historial** (`/historial`) lists saved runs grouped by pipeline or agent with stacked stage bars and totals in seconds, and `/historial/:id` opens one run. The top bar is navigation only. Standalone components, Signals with a read-only `WorkbenchStore` provided once so the workbench survives navigation, Zoneless change detection, dark-mode first (FOUC-free `<meta name="color-scheme">` + `light-dark()`), and WCAG AA contrast.
+- **Observatorio (`/observatorio`):** which model performs best per stage. Every saved step is an observation, every model an instrument, every stage a band: marks on a shared time axis, a median tick per model, a "Mejor" rule (n ≥ 3 and ≥ 80 % completed, lowest median, never an invented score) and a table equivalent of the chart with keyboard navigation between marks. Computed in the browser from `GET /api/runs`; muted semantic colors, status never by color alone.
 
 ---
 
@@ -58,7 +61,13 @@ pnpm --dir frontend install
 pnpm --dir frontend start
 ```
 
-Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into the waterfall and the run is saved to the history table.
+Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into the waterfall and the run is saved; browse it in **Historial** and compare models in **Observatorio** from the top bar.
+
+To see the Observatorio with sample data instead of your real history, start the backend with the dev-only `seed` profile (60 sample runs in a separate H2 file, `./data/orkestra-seed`; the default profile and the Docker image never seed):
+
+```bash
+mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=seed
+```
 
 > **Legacy desktop & CLI adapters** run single agents on the same Java core (no pipelines or console features):
 > ```bash
@@ -108,18 +117,19 @@ Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or wr
 │       │   ├── prompts/      # System prompts: desarrollo, bugfix, historias, texto
 │       │   ├── client/       # LlmClient (port), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Strict config validation + 12-Factor env overrides
-│       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2
+│       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2, dev seed (profile `seed`)
 │       │   └── ui/           # Swing desktop & CLI adapters
 │       └── test/             # Unit & Spring Boot MockMvc/H2 integration tests
 ├── frontend/
 │   ├── Dockerfile            # Multi-stage Node 22 + pnpm + Nginx
 │   ├── nginx.conf            # /api/ proxy with proxy_buffering off for live SSE
 │   └── src/app/
-│       ├── components/       # topbar, composer, pipeline-stage (waterfall), output-panel, history-panel…
+│       ├── pages/            # workbench, history, run-detail, observatory
+│       ├── components/       # topbar (navigation), composer, pipeline-stage (waterfall), history-panel, observatory-*…
 │       ├── core/models/      # TypeScript contracts mirroring backend ApiDtos
 │       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController), ThemeService
 │       ├── core/state/       # WorkbenchStore (read-only signals + explicit transitions)
-│       ├── core/utils/       # latency (medians, scale), presets, formatters, output-kind…
+│       ├── core/utils/       # latency (medians, scale), observatory (best model per stage), presets, formatters…
 │       └── app.*             # Root shell wiring the components
 └── docker-compose.yml
 ```
@@ -153,10 +163,10 @@ Open `http://localhost:4200`, choose a pipeline, pick one of its examples (or wr
 ## Testing
 
 ```bash
-# Backend — 66 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
+# Backend — 72 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
-# Frontend — 85 Vitest unit + behavior tests (streaming, cancel, history, errors), then production build
+# Frontend — 230 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -177,6 +187,7 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 5. Safety net: CI for both sides, frontend behavior tests, and the UI split into standalone components.
 6. Instrument console redesign: latency waterfall, grouped history with per-stage breakdown, and contrast fixes.
 7. Bug fix and user stories pipelines, with examples per pipeline and readable text output.
+8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio, with a dev seed of sample runs.
 
 It started as a Swing desktop app; the same hexagonal core now powers the web UI, the Swing UI and the CLI. The Swing UI is legacy and lacks the new console features.
 
