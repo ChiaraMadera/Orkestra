@@ -10,7 +10,7 @@ sources:
   - backend/src/main/java/org/example/ui/**
   - backend/src/main/java/org/example/api/**
   - backend/src/main/java/org/example/Main.java
-verified: e7a13ae
+verified: 1d2604d
 status: current
 ---
 

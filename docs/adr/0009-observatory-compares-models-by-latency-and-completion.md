@@ -7,7 +7,7 @@ sources:
   - frontend/src/app/components/observatory-chart/**
   - frontend/src/app/components/observatory-readout/**
   - odd/tasks/observatorio.md
-verified: e7a13ae
+verified: 1d2604d
 status: current
 ---
 

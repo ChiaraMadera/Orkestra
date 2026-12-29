@@ -6,7 +6,7 @@ sources:
   - README.es.md
   - frontend/src/app/app.routes.ts
   - design/system.md
-verified: f351c25
+verified: 1d2604d
 status: current
 ---
 

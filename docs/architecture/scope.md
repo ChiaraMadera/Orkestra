@@ -16,7 +16,7 @@ sources:
   - frontend/src/app/app.routes.ts
   - frontend/src/app/pages/**
   - frontend/src/app/core/utils/observatory.ts
-verified: f351c25
+verified: 1d2604d
 status: current
 ---
 

@@ -10,7 +10,7 @@ sources:
   - frontend/src/app/core/state/workbench.store.ts
   - frontend/src/app/pages/**
   - odd/tasks/observatorio.md
-verified: e7a13ae
+verified: 1d2604d
 status: current
 ---
 

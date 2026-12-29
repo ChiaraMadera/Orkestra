@@ -8,7 +8,7 @@ sources:
   - backend/src/main/java/org/example/Main.java
   - docker-compose.yml
   - README.md
-verified: f351c25
+verified: 1d2604d
 status: current
 ---
 

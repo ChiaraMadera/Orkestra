@@ -9,7 +9,7 @@ sources:
   - frontend/src/index.html
   - frontend/angular.json
   - frontend/package.json
-verified: f351c25
+verified: 1d2604d
 status: current
 ---
 
