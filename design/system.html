@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orkestra — Design system</title>
 <style>
+/* Valores copiados de frontend/src/styles.css (tokens y primitivas) y de los CSS de componentes citados. */
 :root {
   color-scheme: dark;
   --bg-canvas: light-dark(#f6f5f0, #0a0c10);
@@ -33,55 +34,85 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem;
+  --wf-name: 13rem; --wf-value: 10.5rem; --wf-gap: var(--space-4);
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
 }
 :root[data-scheme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font: 16px/1.5 var(--font-sans); }
-:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-header { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--border-subtle); background: var(--bg-chrome); }
-h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
-h2 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 var(--space-3); }
-main { max-width: 1440px; padding: var(--space-6); display: grid; gap: var(--space-6); }
-section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-4); }
+:where(a, button, input, select, textarea, pre[tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { min-block-size: 36px; min-inline-size: 36px; cursor: pointer; font: inherit; color: inherit; }
+@media (pointer: coarse) { button, select { min-block-size: 44px; min-inline-size: 44px; } }
+.topbar { display: flex; align-items: center; gap: var(--space-5); min-height: 48px; padding: 0 var(--space-5); background: var(--bg-chrome); border-bottom: 1px solid var(--border-strong); }
+.topbar h1 { margin: 0; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; }
+.topbar .src { font-size: 0.75rem; color: var(--text-secondary); }
+.topbar .end { margin-left: auto; }
+main { max-width: 1440px; padding: var(--space-5); display: grid; gap: var(--space-6); }
+section { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
+.section-label { margin: 0 0 var(--space-3); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
 .sw { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-surface); }
-.sw i { display: block; height: 44px; border-bottom: 1px solid var(--border-subtle); }
-.sw code { display: block; padding: var(--space-2); font: 0.76rem/1.4 var(--font-mono); color: var(--text-secondary); }
+.sw i { display: block; height: 40px; border-bottom: 1px solid var(--border-subtle); }
+.sw code { display: block; padding: var(--space-2); font: 0.75rem/1.4 var(--font-mono); color: var(--text-secondary); }
 .sw b { color: var(--text-primary); font-weight: 500; }
 .type p { margin: 0 0 var(--space-2); }
-.meta { color: var(--text-secondary); font: 0.76rem var(--font-mono); margin-left: var(--space-3); }
+.meta { color: var(--text-secondary); font: 0.75rem var(--font-mono); margin-left: var(--space-3); }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-end; }
 .sp i { display: block; background: var(--accent); height: 12px; }
-.sp code, .rd code, .sh code { font: 0.76rem var(--font-mono); color: var(--text-secondary); }
+.sp code, .rd code, .sh code { font: 0.75rem var(--font-mono); color: var(--text-secondary); }
 .rd i { display: block; width: 72px; height: 48px; border: 1px solid var(--border-strong); background: var(--bg-surface); }
 .sh i { display: block; width: 160px; height: 64px; background: var(--bg-elevated); border-radius: var(--radius-sm); }
-.btn { font: 600 0.9rem var(--font-sans); min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-sm); cursor: pointer; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); border: 0; }
-.btn-primary:hover { background: var(--accent-hover); }
-.btn-ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); }
-.btn-ghost:hover { background: var(--bg-elevated); }
-.btn-cancel { background: var(--bg-surface); color: var(--status-err); border: 1px solid var(--status-err); }
-.status { display: inline-flex; align-items: center; gap: var(--space-2); font: 0.84rem var(--font-sans); }
-.status svg { width: 12px; height: 12px; }
-label { display: block; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: var(--space-1); }
-textarea, select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); color: var(--text-primary); font: inherit; }
-textarea { width: 420px; font-family: var(--font-mono); font-size: 0.86rem; }
+.compact-label { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); margin-bottom: var(--space-1); }
+.control-select { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); min-block-size: 36px; padding: 0 0.5rem; font: 0.8125rem var(--font-sans); color: var(--text-primary); }
+.primary-btn, .danger-btn, .ghost-btn { display: inline-flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-sm); font-size: 0.8125rem; }
+.primary-btn { background: var(--accent); color: var(--accent-ink); border: 0; padding: 0 0.875rem; font-weight: 600; transition: background-color 150ms ease; }
+.primary-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.danger-btn { background: var(--bg-surface); color: var(--status-err); border: 1px solid var(--status-err); padding: 0 0.75rem; font-weight: 600; }
+.danger-btn:hover { background: var(--bg-elevated); }
+.ghost-btn { background: transparent; border: 1px solid var(--border-strong); padding: 0 0.625rem; font-weight: 500; color: var(--text-primary); transition: background-color 150ms ease; }
+.ghost-btn:hover { background: var(--bg-elevated); }
+.ghost-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.mode-switch { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.mode-btn { background: transparent; border: 0; padding: 0 0.65rem; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 500; }
+.mode-btn + .mode-btn { border-left: 1px solid var(--border-subtle); }
+.mode-btn[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); }
+.nav-link { display: inline-flex; align-items: center; min-block-size: 36px; padding: 0 0.5rem; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); text-decoration: none; }
+.nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.nav-link[aria-current="page"] { color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--accent); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
+.st svg { width: 10px; height: 10px; flex-shrink: 0; }
+.status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--text-muted); display: inline-block; }
+.status-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+table { border-collapse: collapse; font-size: 0.8125rem; min-width: 640px; }
+thead th { padding: var(--space-2); border-bottom: 1px solid var(--border-strong); font-size: 0.75rem; font-weight: 600; text-align: left; color: var(--text-secondary); }
+tbody th, tbody td { padding: var(--space-1) var(--space-2); height: 44px; border-bottom: 1px solid var(--border-subtle); font-weight: 400; text-align: left; }
+.num { text-align: right !important; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody tr.selected { background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--accent); }
+.state { padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); max-width: 440px; }
+.state.err { border-style: solid; border-color: var(--border-subtle); border-left: 2px solid var(--status-err); }
+.state-title { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.state-note { margin: 0.3rem 0 var(--space-3); color: var(--text-secondary); font-size: 0.84rem; line-height: 1.45; }
+.wf { display: grid; grid-template-columns: var(--wf-name) 1fr var(--wf-value); gap: var(--wf-gap); align-items: center; font-size: 0.8125rem; max-width: 900px; }
+.wf .track { height: 8px; background: var(--border-subtle); position: relative; }
+.wf .bar { position: absolute; top: 0; bottom: 0; background: var(--status-ok); }
+textarea { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); color: var(--text-primary); width: 420px; font: 0.86rem var(--font-mono); }
 pre { margin: 0; background: var(--bg-code); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font: 0.84rem/1.6 var(--font-mono); overflow: auto; }
-kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
+kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; color: var(--text-secondary); }
 .tabular { font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Orkestra — Design system <span class="meta">fuente: frontend/src/styles.css</span></h1>
-  <button type="button" class="btn btn-ghost" id="scheme">Ver tema claro</button>
+<header class="topbar">
+  <h1>Orkestra — Design system</h1>
+  <span class="src">fuente: frontend/src/styles.css · fuentes vía @fontsource (aquí, pilas de sistema)</span>
+  <div class="end"><button type="button" class="ghost-btn" id="scheme" aria-pressed="false">Ver tema claro</button></div>
 </header>
 <main>
   <section aria-labelledby="c1">
-    <h2 id="c1">Superficies y texto</h2>
+    <h2 id="c1" class="section-label">Superficies y texto</h2>
     <div class="swatches">
       <div class="sw"><i style="background:var(--bg-canvas)"></i><code><b>--bg-canvas</b><br>#0a0c10 / #f6f5f0</code></div>
       <div class="sw"><i style="background:var(--bg-chrome)"></i><code><b>--bg-chrome</b><br>#10131a / #eeede7</code></div>
@@ -93,14 +124,16 @@ kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); bo
       <div class="sw"><i style="background:var(--text-primary)"></i><code><b>--text-primary</b><br>#f2f4f8 / #14171f</code></div>
       <div class="sw"><i style="background:var(--text-secondary)"></i><code><b>--text-secondary</b><br>#98a2b3 / #4d5565</code></div>
       <div class="sw"><i style="background:var(--text-muted)"></i><code><b>--text-muted</b><br>#768195 / #636a77</code></div>
+      <div class="sw"><i style="background:var(--scroll-track)"></i><code><b>--scroll-track</b><br>#10131a / #e7e5de</code></div>
+      <div class="sw"><i style="background:var(--scroll-thumb)"></i><code><b>--scroll-thumb</b><br>#364054 / #9ca3af</code></div>
     </div>
   </section>
   <section aria-labelledby="c2">
-    <h2 id="c2">Acento y estados</h2>
+    <h2 id="c2" class="section-label">Acento y estados</h2>
     <div class="swatches">
       <div class="sw"><i style="background:var(--accent)"></i><code><b>--accent</b><br>#e5a93c / #9c5a0b</code></div>
       <div class="sw"><i style="background:var(--accent-hover)"></i><code><b>--accent-hover</b><br>#f0b954 / #7f4708</code></div>
-      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>amber 12% / bronze 10%</code></div>
+      <div class="sw"><i style="background:var(--accent-tint)"></i><code><b>--accent-tint</b><br>rgba(229,169,60,.12) / rgba(180,105,14,.1)</code></div>
       <div class="sw"><i style="background:var(--accent-ink)"></i><code><b>--accent-ink</b><br>#0a0c10 / #ffffff</code></div>
       <div class="sw"><i style="background:var(--status-run)"></i><code><b>--status-run</b><br>#60a5fa / #1d4ed8</code></div>
       <div class="sw"><i style="background:var(--status-ok)"></i><code><b>--status-ok</b><br>#34d399 / #15803d</code></div>
@@ -109,16 +142,18 @@ kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); bo
     </div>
   </section>
   <section aria-labelledby="t">
-    <h2 id="t">Tipografía</h2>
+    <h2 id="t" class="section-label">Tipografía</h2>
     <div class="type">
-      <p style="font-size:1.5rem;font-weight:600">Pipeline de Desarrollo (Código → Tests → Review)<span class="meta">1.5rem / 600 · --font-sans</span></p>
-      <p style="font-size:1rem">Genera código a partir de una especificación, crea sus tests JUnit 5 y realiza un code review.<span class="meta">1rem / 400</span></p>
-      <p style="font-size:0.88rem;color:var(--text-secondary)">Historial · Completado · 14 may 18:41<span class="meta">0.88rem secondary</span></p>
-      <p style="font:0.86rem var(--font-mono)" class="tabular">public record Money(BigDecimal amount, Currency currency) · 27.83 s<span class="meta">--font-mono, tabular-nums</span></p>
+      <p style="font-size:1.125rem;font-weight:600">Pipeline de Desarrollo<span class="meta">1.125rem / 600 · título de página</span></p>
+      <p style="font-size:1rem;font-weight:600">Historial de ejecuciones<span class="meta">1rem / 600 · h1 de /historial</span></p>
+      <p style="font-size:1rem">Genera código a partir de una especificación, crea sus tests y realiza un code review.<span class="meta">1rem / 400 · cuerpo</span></p>
+      <p class="section-label" style="margin:0 0 var(--space-2)">Latencia por etapa<span class="meta">.section-label · 0.8125rem / 600 · sans, sin mayúsculas</span></p>
+      <p style="font-size:0.8125rem;color:var(--text-secondary)">Completado · 13 may<span class="meta">0.8125rem secondary</span></p>
+      <p style="font:0.8125rem var(--font-mono)" class="tabular">27.8 s · 862 ms · —<span class="meta">--font-mono solo para números y código · formatSeconds</span></p>
     </div>
   </section>
   <section aria-labelledby="s">
-    <h2 id="s">Espaciado · radio · sombra</h2>
+    <h2 id="s" class="section-label">Espaciado · radio · sombra</h2>
     <div class="row">
       <div class="sp"><i style="width:var(--space-1)"></i><code>--space-1 0.25rem</code></div>
       <div class="sp"><i style="width:var(--space-2)"></i><code>--space-2 0.5rem</code></div>
@@ -136,20 +171,55 @@ kbd { font: 0.76rem var(--font-mono); border: 1px solid var(--border-strong); bo
     </div>
   </section>
   <section aria-labelledby="k">
-    <h2 id="k">Componentes base</h2>
+    <h2 id="k" class="section-label">Botones y controles</h2>
     <div class="row">
-      <button type="button" class="btn btn-primary">Ejecutar pipeline</button>
-      <button type="button" class="btn btn-ghost">Actualizar</button>
-      <button type="button" class="btn btn-cancel">Cancelar</button>
-      <span class="status" style="color:var(--status-run)"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">En curso</span></span>
-      <span class="status" style="color:var(--status-ok)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">Completado</span></span>
-      <span class="status" style="color:var(--status-err)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg><span style="color:var(--text-primary)">Error</span></span>
-      <span class="status" style="color:var(--status-warn)"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg><span style="color:var(--text-primary)">Cancelado</span></span>
+      <button type="button" class="primary-btn">Ejecutar pipeline</button>
+      <button type="button" class="primary-btn" disabled>Ejecutar pipeline</button>
+      <button type="button" class="ghost-btn">Actualizar</button>
+      <button type="button" class="danger-btn">Cancelar</button>
+      <div class="mode-switch" role="group" aria-label="Modo"><button type="button" class="mode-btn" aria-pressed="true">Pipeline</button><button type="button" class="mode-btn" aria-pressed="false">Agente</button></div>
+      <a class="nav-link" href="#k" aria-current="page">Historial · 24 ejecuciones</a>
+      <div><label class="compact-label" for="m">Modelo</label><select id="m" class="control-select"><option>llama3.2:3b</option><option>qwen3:8b</option><option>mistral:7b</option></select></div>
       <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
     </div>
-    <div class="row" style="margin-top:var(--space-5)">
-      <div><label for="m">Modelo</label><select id="m"><option>llama3.2:3b</option><option>qwen2.5-coder:7b</option></select></div>
-      <div><label for="p">Especificación para el pipeline</label><textarea id="p" rows="2">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</textarea></div>
+  </section>
+  <section aria-labelledby="e">
+    <h2 id="e" class="section-label">Estados</h2>
+    <div class="row">
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-run)"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>En curso</span>
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-ok)"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Completado</span>
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-err)"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="2"/></svg>Error</span>
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true" style="color:var(--status-warn)"><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor"/></svg>Cancelado</span>
+      <span class="status-pill" style="border-color:var(--status-ok);color:var(--status-ok)"><span class="status-dot" style="background:var(--status-ok)" aria-hidden="true"></span>Completado</span>
+      <span class="status-pill" style="border-color:var(--status-err);color:var(--status-err)"><span class="status-dot" style="background:var(--status-err)" aria-hidden="true"></span>Error</span>
+    </div>
+    <div class="row" style="margin-top:var(--space-5);align-items:flex-start">
+      <div class="state"><p class="state-title">Todavía no hay ejecuciones</p><p class="state-note">Ejecutá un pipeline desde el workbench y aparecerá acá.</p><button type="button" class="ghost-btn">Ir al workbench</button></div>
+      <div class="state err"><p class="state-title">No se pudo cargar el historial</p><p class="state-note">El backend no respondió. Tus ejecuciones siguen guardadas.</p><button type="button" class="ghost-btn">Reintentar</button></div>
+    </div>
+  </section>
+  <section aria-labelledby="tb">
+    <h2 id="tb" class="section-label">Tabla y cascada de latencias</h2>
+    <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Ejemplo de tabla del historial">
+      <table>
+        <thead><tr><th scope="col">Ejecución</th><th scope="col">Estado</th><th scope="col" class="num">Total</th></tr></thead>
+        <tbody>
+          <tr class="selected"><th scope="row" class="num" style="text-align:left!important">#412 · qwen3:8b</th><td>Completado</td><td class="num">41.6 s</td></tr>
+          <tr><th scope="row" class="num" style="text-align:left!important">#411 · llama3.2:3b</th><td>Error</td><td class="num">12.3 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="wf" style="margin-top:var(--space-4)" aria-label="Ejemplo de cascada">
+      <span>Código</span><span class="track"><span class="bar" style="left:0;width:44%"></span></span><span class="num">18.2 s</span>
+      <span>Tests</span><span class="track"><span class="bar" style="left:44%;width:30%;opacity:.65"></span></span><span class="num">12.4 s</span>
+      <span>Review</span><span class="track"><span class="bar" style="left:74%;width:26%"></span></span><span class="num">11.0 s</span>
+    </div>
+    <p class="meta" style="margin:var(--space-2) 0 0">--wf-name 13rem · --wf-value 10.5rem · --wf-gap var(--space-4) (pipeline-stage.css)</p>
+  </section>
+  <section aria-labelledby="cd">
+    <h2 id="cd" class="section-label">Entrada y código</h2>
+    <div class="row">
+      <div><label class="compact-label" for="p">Especificación para el pipeline</label><textarea id="p" rows="2">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma y resta.</textarea></div>
       <pre tabindex="0" aria-label="Ejemplo de salida de código"><code>public Money plus(Money other) {
     requireSameCurrency(other);
     return new Money(amount.add(other.amount), currency);
@@ -163,6 +233,7 @@ b.addEventListener('click', () => {
   const light = document.documentElement.dataset.scheme === 'light';
   document.documentElement.dataset.scheme = light ? '' : 'light';
   b.textContent = light ? 'Ver tema claro' : 'Ver tema oscuro';
+  b.setAttribute('aria-pressed', String(!light));
 });
 </script>
 </body>
