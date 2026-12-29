@@ -24,7 +24,7 @@ textarea {
   resize: vertical;
   min-height: 96px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.625rem;
   font-family: var(--font-mono);

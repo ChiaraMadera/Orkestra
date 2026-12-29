@@ -29,7 +29,7 @@
 
 .mode-switch {
   display: inline-flex;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -121,7 +121,13 @@
 }
 
 .st[data-status='CANCELLED'] svg {
-  color: var(--status-warn);
+  color: var(--status-cancel);
+}
+
+.st[data-status='CANCELLED'] rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 
 @media (max-width: 900px) {
