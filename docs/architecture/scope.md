@@ -17,7 +17,7 @@ sources:
   - frontend/src/app/pages/**
   - frontend/src/app/core/utils/observatory.ts
   - backend/src/main/java/org/example/api/seed/DevSeedRunner.java
-verified: e7a13ae
+verified: f351c25
 status: current
 ---
 
