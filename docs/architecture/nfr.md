@@ -15,13 +15,14 @@ sources:
   - frontend/Dockerfile
   - frontend/nginx.conf
   - frontend/package.json
+  - frontend/angular.json
   - frontend/src/index.html
   - frontend/src/styles.css
   - frontend/src/app/components/composer/composer.ts
   - docker-compose.yml
   - .github/workflows/ci.yml
   - odd/tasks/redesign-instrument-console.md
-verified: 5b9d53a
+verified: 4a805fc
 status: current
 ---
 
@@ -49,7 +50,7 @@ Every value below is read from code or config, cited next to it. Where the repos
 ## Local-first and privacy
 
 - **Backend outbound calls go only to Ollama.** `OllamaClient` is the only HTTP client in `backend/src/main/java` and it calls `ollama.url` (`/api/generate`) and the `/api/tags` path resolved against it (`OllamaClient.buildRequest`, `OllamaClient.listModels`). Defaults: `http://localhost:11434/api/generate` (`application.properties`), `http://host.docker.internal:11434/api/generate` in Docker (`docker-compose.yml`).
-- **The browser makes one third-party call: web fonts.** `frontend/src/index.html` loads IBM Plex Sans and JetBrains Mono from `fonts.googleapis.com` / `fonts.gstatic.com`. Prompts and outputs are not sent there, but the request reveals that the app was opened. See Open questions.
+- **The browser makes no third-party calls.** IBM Plex Sans (400, 500, 600, 700) and JetBrains Mono (400, 500) come from the `@fontsource/ibm-plex-sans` and `@fontsource/jetbrains-mono` packages (`frontend/package.json`), imported through the `styles` array in `frontend/angular.json`; the build emits the `.woff2` files with hashed names and serves them from the app's own origin. `frontend/src/index.html` loads no external stylesheet.
 - **Prompts and outputs are stored in plain text** in the local H2 file (`PipelineRunEntity.originalInput`, `StepRunEntity.output`).
 - **No authentication.** Any client that reaches port 8080 can read every run (`RunController`). CORS restricts browser origins to `app.cors.allowed-origins` (`WebCorsConfig`), which is not an access control for non-browser clients.
 - **H2 web console is enabled** in the default profile with user `sa` and an empty password (`application.properties`: `spring.h2.console.enabled=true`, `spring.datasource.password=`); tests disable it (`application-test.properties`).
@@ -109,7 +110,6 @@ Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a
 
 ## Open questions
 
-- Should fonts be self-hosted to remove the only third-party request (`frontend/src/index.html`)? (owner: TBD)
 - Should the H2 console stay enabled by default, given no password and port 8080 is published by Docker Compose? (owner: TBD)
 - Retention: should old runs be pruned or deletable? (owner: TBD)
 - Backups of the `orkestra_data` volume: needed? (owner: TBD)
