@@ -10,6 +10,7 @@
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D8C27A?style=flat-square)](LICENSE)
 
 Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (14 registros de decisiones de arquitectura)
 
