@@ -33,6 +33,7 @@ We will stream each run as Server-Sent Events with named events and cancel it en
 
 - **Backend:** `PipelineExecutionController.startStream` returns an `SseEmitter` and submits the run to `streamingExecutor` (`Executors.newVirtualThreadPerTaskExecutor()` in `CoreConfig`). Each `PipelineEvent` is sent with `event.type()` as the SSE event name, then `run_saved` with the run id.
 - **Cancellation:** `onCompletion`, `onTimeout` and `onError` set the `cancelled` flag and call `Future.cancel(true)`, which interrupts the virtual thread; `OllamaClient` checks `Thread.currentThread().isInterrupted()` per chunk and `AgentPipelineExecutor` returns a `CANCELLED` result. `Thread.interrupted()` clears the flag before `runHistoryService.save(result)` so the cancelled run is persisted.
+- **Heartbeat:** nothing is written while a step is blocked in an LLM call, so a dead client would go unnoticed. `startStream` schedules, on the daemon `sseHeartbeatScheduler` bean (`CoreConfig`), an SSE comment (`: keep-alive`) every `app.sse.heartbeat-seconds` seconds (default 15). If the write fails, the same cancel path runs (`cancelled=true`, `Future.cancel(true)`), so a disconnect mid-step interrupts the in-flight call and the run (pipeline or single agent) is persisted as `CANCELLED`. The heartbeat is cancelled when the task finishes or the emitter completes, times out or errors. `SseEmitter.send` is synchronized, so heartbeat and event writes never interleave.
 - **Frontend:** `SseStreamService.stream` uses `fetch` with a `ReadableStream` reader and `parseSseBuffer`, and an `AbortSignal`; `RunStore` owns the `AbortController` and aborts on cancel and on destroy.
 - **Proxy:** `frontend/nginx.conf` disables buffering for `/api/` (`proxy_buffering off`, `proxy_http_version 1.1`, `Connection ""`, `proxy_read_timeout 900s`).
 
@@ -46,9 +47,9 @@ We will stream each run as Server-Sent Events with named events and cancel it en
 
 ## Consequences
 
-- **Good:** tokens reach the UI as they are generated; closing the tab or clicking cancel stops the Ollama call mid-stream and the run is still saved as `CANCELLED`.
-- **Bad:** the frontend maintains its own SSE parser (`parseSseBuffer`); every proxy in front of the API must disable buffering; the interrupt flag must be cleared before JPA writes, an ordering that is easy to break.
-- **Follow-ups:** none recorded.
+- **Good:** tokens reach the UI as they are generated; closing the tab, losing the connection or clicking cancel stops the Ollama call mid-stream (a silent disconnect is detected within one heartbeat interval) and the run is still saved as `CANCELLED`.
+- **Bad:** the frontend maintains its own SSE parser (`parseSseBuffer`); `parseSseBuffer` must keep ignoring comment lines (`:`) and comment-only blocks; every proxy in front of the API must disable buffering and must not drop comments; the interrupt flag must be cleared before JPA writes, an ordering that is easy to break.
+- **Follow-ups:** none recorded. Superseded gap: before the heartbeat, a disconnect was only noticed on the next write, so an in-flight call ran to completion (characterized by `SseDisconnectCancelsRunTest`).
 
 ## Open questions
 

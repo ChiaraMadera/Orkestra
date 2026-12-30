@@ -33,4 +33,15 @@ describe('parseSseBuffer', () => {
     expect(result.messages).toHaveLength(1);
     expect(result.messages[0]).toEqual({ event: 'run_saved', data: { runId: 'abc-123' } });
   });
+
+  it('ignores comment-only blocks between events without breaking the following ones', () => {
+    const raw =
+      'event:step_started\ndata:{"stepIndex":0}\n\n' +
+      ': keep-alive\n\n' +
+      'event:step_completed\ndata:{"stepIndex":0}\n\n';
+    const result = parseSseBuffer(raw);
+
+    expect(result.messages.map((m) => m.event)).toEqual(['step_started', 'step_completed']);
+    expect(parseSseBuffer(': keep-alive\n\n')).toEqual({ messages: [], remainder: '' });
+  });
 });

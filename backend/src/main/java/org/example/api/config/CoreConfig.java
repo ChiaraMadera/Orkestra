@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 
 /**
  * Cablea el núcleo puro de dominio (sin dependencias de Spring) como beans de la API.
@@ -46,5 +48,17 @@ public class CoreConfig {
     @Bean(destroyMethod = "shutdownNow")
     public ExecutorService streamingExecutor() {
         return Executors.newVirtualThreadPerTaskExecutor();
+    }
+
+    /** Single daemon thread that sends SSE keep-alive comments so client disconnects are detected mid-step. */
+    @Bean(destroyMethod = "shutdownNow")
+    public ScheduledExecutorService sseHeartbeatScheduler() {
+        ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1, runnable -> {
+            Thread thread = new Thread(runnable, "sse-heartbeat");
+            thread.setDaemon(true);
+            return thread;
+        });
+        scheduler.setRemoveOnCancelPolicy(true);
+        return scheduler;
     }
 }
