@@ -4,14 +4,14 @@
 
 # Orkestra
 
-[![CI](https://github.com/ChiaraMadera/agentes-ia/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/agentes-ia/actions/workflows/ci.yml)
+[![CI](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
 
-Architecture docs: [docs/README.md](docs/README.md) (12 architecture decision records)
+Architecture docs: [docs/README.md](docs/README.md) (14 architecture decision records)
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
@@ -24,11 +24,11 @@ Architecture docs: [docs/README.md](docs/README.md) (12 architecture decision re
 ## Key Engineering Highlights
 
 - **Hexagonal Architecture (Ports & Adapters):** The entire agent, prompt, pipeline, and LLM client core is framework-free Java 21. The same domain powers the Spring Boot REST/SSE API and a text console without duplicating business logic.
-- **Typed Multi-Agent Orchestration:** 8 agents and 3 linear pipelines, *Código → Tests → Review* (`code-dev-pipeline`), *Diagnóstico → Corrección → Test de regresión* (`bugfix-pipeline`) and *Historias → Criterios → Gherkin* (`user-stories-pipeline`), built on Java 21 `sealed interface` events (`PipelineEvent`) and immutable `record` contracts. Each step can read the original input and every previous output (`PipelineContext`).
+- **Typed Multi-Agent Orchestration:** 8 agents and 3 linear pipelines — *Code → Tests → Review* (`code-dev-pipeline`), *Diagnose → Fix → Regression test* (`bugfix-pipeline`), and *Stories → Criteria → Gherkin* (`user-stories-pipeline`) — built on Java 21 `sealed interface` events (`PipelineEvent`) and immutable `record` contracts. Each step can read the original input and every previous output (`PipelineContext`).
 - **Real-Time SSE Streaming & Cooperative Cancellation:** Requests execute on Java 21 **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`). Clicking **Cancel** in Angular aborts the `fetch` stream, triggering `Future.cancel(true)` on the backend to immediately interrupt the Ollama HTTP stream.
 - **Persisted Run History & Metrics:** Every pipeline and single-agent run is stored via Spring Data JPA + H2 with per-step outputs, status, model, and execution duration (`ms`).
-- **Four pages, one job each (Angular 22):** the **Workbench** (`/`) is the only place where the prompt is written, in one centered reading column: the prompt, a controls line (Pipeline | Agente tabs, model and pipeline selects, **Ejecutar** · Ctrl+Enter or **Cancelar**), the examples while idle, and one disclosure section per stage on a shared time axis, with the running stage in amber. **Historial** (`/historial`) lists saved runs grouped by pipeline or agent with stacked stage bars and totals in seconds, and `/historial/:id` opens one run. The top bar is navigation only (Workbench, Historial, Observatorio). Standalone components, Signals with a read-only `WorkbenchStore` provided once so the workbench survives navigation, Zoneless change detection, a dark-only palette (`color-scheme: dark`) and WCAG AA contrast.
-- **Observatorio (`/observatorio`):** which local model performs best per stage, in the same reading column as the Workbench. The filters read as an editable sentence (pipeline, period). Per stage, the sentence "Mejor: …" (only models with n ≥ 3 and ≥ 80 % completed compete; lowest median wins, never an invented score; a gray clause says when a faster model was excluded by that rule), then one "carrera" row per model: a bar to the median, a point per run, ✕ for failed and a hollow □ for cancelled steps, a trend line with its change (median of the recent half minus the older half, "—" under 4 completed runs) and the completion rate, with a tooltip per point. The exact numbers and the run log are folded under "Ver datos" as the text equivalent, and the rows can be navigated with the keyboard. Computed in the browser from `GET /api/runs`; muted semantic colors, status never by color alone.
+- **Four pages, one unified Patchbay UI (Angular 22):** All four routes share a centered `1040px` dark-only instrument bench (`#131513` slate-carbon chassis, `#1C1F1B` decks, `#101210` recessed wells, pale brass `#D8C27A` accent, and 3 distinct stage colors `#6EA8E6` / `#A98BDB` / `#55BFC2`). The **Workbench** (`/`) pairs a two-column Command Deck (`Pipeline | Agent`, model & target selectors, **Run · Ctrl+Enter** or **Cancel**, and idle examples) with per-stage live disclosure modules and top-right **Copy** controls. **History** (`/historial`) lists saved runs grouped by pipeline or agent with 3-color stage bars and totals in seconds, and `/historial/:id` opens the full run replay. The top bar is navigation-only (`Workbench`, `History`, `Observatory`). Built with Standalone Components, Zoneless Signals, modern web primitives (`popover="hint"`, CSS Anchor Positioning, `field-sizing: content`, Container Queries, View Transitions), and WCAG AA contrast.
+- **Observatory (`/observatorio`):** Compares local models per stage inside anodized test-bench modules. Per stage, the verdict `"Best: …"` (only models with `n ≥ 3` and `≥ 80%` completion compete; lowest median wins, never an invented score) sits above one race row per model (5 distinct hues & SVG shapes `○ □ △ ◇ ⬡`, median bar, per-run points with `popover="hint"` tooltips, trend sparkline, and completion rate). Exact tables and the run log fold under **View data** as the accessible text equivalent. Computed in the browser from `GET /api/runs`.
 
 ---
 
@@ -61,7 +61,7 @@ pnpm --dir frontend install
 pnpm --dir frontend start
 ```
 
-Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into its section of the column and the run is saved; browse it in **Historial** and compare models in **Observatorio** from the top bar.
+Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Run** (`Ctrl/Cmd+Enter`). Each stage streams live into its module and the run is saved; browse past executions in **History** and compare local models in **Observatory** from the top bar.
 
 > **The text console** is the second adapter over the same Java core: it runs single agents (no pipelines or history). The web UI is the only graphical interface.
 > ```bash

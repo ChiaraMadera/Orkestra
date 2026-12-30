@@ -58,14 +58,14 @@ Verified against the code at the commit in the front matter:
 
 ## Pages
 
-The web UI has four pages, each with one job; the top bar is navigation only (brand, Workbench, Historial, Observatorio) and identical on all of them ([ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md), `frontend/src/app/app.routes.ts`). The Workbench and the Observatorio are one centered [reading column](../glossary.md#reading-column) ([ADR 0011](../adr/0011-reading-column-interface.md)), and the app is dark only ([ADR 0012](../adr/0012-dark-only.md)). Any other path redirects to `/`.
+The web UI has four pages, each with one job; the top bar is navigation only (brand, Workbench, History, Observatory) and identical on all of them ([ADR 0008](../adr/0008-pages-with-one-job-and-a-navigation-only-top-bar.md), `frontend/src/app/app.routes.ts`). All four pages share the centered `1040px` Patchbay bench (`.reading-column`, [ADR 0014](../adr/0014-patchbay-ui-and-english-localization.md)), and the app is dark only ([ADR 0012](../adr/0012-dark-only.md)). Any other path redirects to `/`.
 
 | Route | Page | What it is for | Code |
 |---|---|---|---|
-| `/` | Workbench | The only place where the prompt is written. One column: the prompt, a controls line (Pipeline \| Agente tabs, model select, pipeline or agent select, Ejecutar · Ctrl+Enter or Cancelar), the Ejemplos while idle, then one disclosure section per stage on a shared time axis; the running stage is amber and opens by itself, completed stages fold to a preview. The page title is only for assistive technology. | `pages/workbench-page/`, `components/prompt-bar/`, `components/run-column/`, `components/stage-section/` |
-| `/historial` | History | Browse saved runs, grouped by pipeline or agent, newest first; each row opens its run. | `pages/history-page/`, `components/history-panel/` |
-| `/historial/:id` | Run detail | Read one saved run with its per-stage outputs (`GET /api/runs/{id}`). | `pages/run-detail-page/` |
-| `/observatorio` | Observatorio | Which model performs best per stage, in the same column: the filters as an editable sentence (pipeline, period); per stage the sentence "Mejor: …" (plus a gray clause when a faster model is excluded by the 80 % rule) and one race per model (a bar to the median, a point per run, ✕ and hollow □ marks, a trend line with its change, the completion rate); the exact numbers and the "Bitácora" folded under "Ver datos". Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
+| `/` | Workbench | The only place where the prompt is written. Two-column Command Deck (recessed prompt well + examples on the left; `Pipeline \| Agent`, model and target selects, `Run · Ctrl+Enter` or `Cancel` on the right), then one anodized disclosure module per stage on a shared time axis with stage color identity and top-right `Copy`. The page title is only for assistive technology. | `pages/workbench-page/`, `components/prompt-bar/`, `components/run-column/`, `components/stage-section/` |
+| `/historial` | History | Browse saved runs in a Trace Log deck, grouped by pipeline or agent with 3-color stage bars, newest first; each row opens its run. | `pages/history-page/`, `components/history-panel/` |
+| `/historial/:id` | Run detail | Read one saved run with its per-stage outputs (`GET /api/runs/{id}`) and reuse its specification. | `pages/run-detail-page/` |
+| `/observatorio` | Observatory | Which local model performs best per stage inside anodized test-bench modules: filter bar (pipeline, period); per stage `"Best: …"` (plus a gray clause when a faster model is excluded by the 80% rule) and one race per model (5 distinct hues/shapes, median bar, per-run points with `popover="hint"` tooltips, trend sparkline, completion rate); exact tables and log folded under **View data**. Data comes from `GET /api/runs`. | `pages/observatory-page/`, `components/observatory-*/` |
 
 ## Pipelines
 
@@ -73,9 +73,9 @@ From `PipelineRegistry.defaultRegistry()`:
 
 | Id | Display name | Steps (`stepId` → `agentId`) |
 |---|---|---|
-| `code-dev-pipeline` | Código → Tests → Review | `generate-code` → `code-generator`; `generate-tests` → `test-generator`; `review-code` → `code-reviewer` |
-| `bugfix-pipeline` | Diagnóstico → Corrección → Test de regresión | `diagnose-bug` → `bug-diagnoser`; `fix-bug` → `bug-fixer`; `regression-test` → `test-generator` |
-| `user-stories-pipeline` | Historias → Criterios → Gherkin | `write-stories` → `story-writer`; `write-gherkin` → `gherkin-writer` |
+| `code-dev-pipeline` | Code → Tests → Review | `generate-code` → `code-generator`; `generate-tests` → `test-generator`; `review-code` → `code-reviewer` |
+| `bugfix-pipeline` | Diagnose → Fix → Regression test | `diagnose-bug` → `bug-diagnoser`; `fix-bug` → `bug-fixer`; `regression-test` → `test-generator` |
+| `user-stories-pipeline` | Stories → Criteria → Gherkin | `write-stories` → `story-writer`; `write-gherkin` → `gherkin-writer` |
 
 Each step builds its input from the [pipeline context](../glossary.md#pipeline-context): the original input plus earlier outputs (`PipelineStep.inputMapper`, `PipelineContext.outputOf`).
 
@@ -85,14 +85,14 @@ From `AgentRegistry.defaultRegistry()` (temperature is the value passed to `Agen
 
 | Id | Display name | Temperature | Used by pipeline |
 |---|---|---|---|
-| `code-generator` | Generador de código | 0.2 | `code-dev-pipeline` |
-| `text-translator` | Traductor de textos al español | 0.3 | none (single agent only) |
-| `test-generator` | Generador de tests JUnit | 0.2 | `code-dev-pipeline`, `bugfix-pipeline` |
-| `code-reviewer` | Revisor de código | 0.3 | `code-dev-pipeline` |
-| `bug-diagnoser` | Diagnosticador de bugs | 0.2 | `bugfix-pipeline` |
-| `bug-fixer` | Corrector de bugs | 0.2 | `bugfix-pipeline` |
-| `story-writer` | Redactor de historias de usuario | 0.4 | `user-stories-pipeline` |
-| `gherkin-writer` | Redactor de escenarios Gherkin | 0.2 | `user-stories-pipeline` |
+| `code-generator` | Code Generator | 0.2 | `code-dev-pipeline` |
+| `text-translator` | Spanish Text Translator | 0.3 | none (single agent only) |
+| `test-generator` | JUnit Test Generator | 0.2 | `code-dev-pipeline`, `bugfix-pipeline` |
+| `code-reviewer` | Code Reviewer | 0.3 | `code-dev-pipeline` |
+| `bug-diagnoser` | Bug Diagnoser | 0.2 | `bugfix-pipeline` |
+| `bug-fixer` | Bug Fixer | 0.2 | `bugfix-pipeline` |
+| `story-writer` | User Story Writer | 0.4 | `user-stories-pipeline` |
+| `gherkin-writer` | Gherkin Scenario Writer | 0.2 | `user-stories-pipeline` |
 
 ## Interfaces
 

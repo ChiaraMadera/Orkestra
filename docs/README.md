@@ -7,13 +7,13 @@ sources:
   - frontend/src/app/app.routes.ts
   - design/system.md
   - design/system.html
-verified: 40d6304
+verified: cf5f84e
 status: current
 ---
 
 # Orkestra — documentation
 
-Orkestra is a local-first multi-agent pipeline workbench: it chains LLM agents running on a local Ollama into pipelines, streams each stage live and keeps a run history with per-stage latency, and compares models per stage in the Observatorio. The project overview and API table are in the [root README](../README.md) ([Español](../README.es.md)).
+Orkestra is a local-first multi-agent pipeline workbench: it chains LLM agents running on a local Ollama into pipelines, streams each stage live and keeps a run history with per-stage latency, and compares models per stage in the Observatory. The project overview and API table are in the [root README](../README.md) ([Español](../README.es.md)).
 
 ## Run it locally
 
@@ -47,6 +47,7 @@ The [Observatorio](glossary.md#observatorio) shows only your real runs: it needs
 | [0011](adr/0011-reading-column-interface.md) | The Workbench and the Observatorio as one reading column ("Columna y carreras"). |
 | [0012](adr/0012-dark-only.md) | Dark only: no light theme, toggle or theme service. |
 | [0013](adr/0013-remove-the-swing-window.md) | Remove the Swing window, FlatLaf and `ResultExporter`; the text console stays as the second adapter. |
+| [0014](adr/0014-patchbay-ui-and-english-localization.md) | Unified `1040px` Patchbay UI, warm slate-carbon + pale brass palette, modern web primitives, and full English localization. |
 
 ## Planned
 
