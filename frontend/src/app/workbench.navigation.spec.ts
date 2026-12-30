@@ -145,7 +145,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
     prompt().value = PROMPT;
     prompt().dispatchEvent(new Event('input'));
     await settle();
-    button('Ejecutar pipeline')!.click();
+    button('Run pipeline')!.click();
     await settle();
     server.send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
     await settle();
@@ -157,14 +157,14 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
 
       expect(
         Array.from(bar().querySelectorAll('a, button')).map((el) => el.getAttribute('aria-label') ?? text(el)),
-      ).toEqual(['Workbench', 'Historial', 'Observatorio']);
+      ).toEqual(['Workbench', 'History', 'Observatory']);
       expect(text(bar().querySelector('.brand'))).toBe('Orkestra');
-      expect(['Workbench', 'Historial', 'Observatorio'].map((n) => navLink(n).getAttribute('href'))).toEqual([
+      expect(['Workbench', 'History', 'Observatory'].map((n) => navLink(n).getAttribute('href'))).toEqual([
         '/',
         '/historial',
         '/observatorio',
       ]);
-      expect(bar().querySelector('nav')!.getAttribute('aria-label')).toBe('Principal');
+      expect(bar().querySelector('nav')!.getAttribute('aria-label')).toBe('Primary');
       expect(bar().querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     });
 
@@ -174,10 +174,10 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(bar().querySelector('select')).toBeNull();
       expect(bar().querySelector('[role="group"]')).toBeNull();
       expect(bar().querySelectorAll('button')).toHaveLength(0);
-      expect(text(bar())).not.toContain('Modelo');
-      expect(text(bar())).not.toContain('Selectores bloqueados');
+      expect(text(bar())).not.toContain('Model');
+      expect(text(bar())).not.toContain('Selectors locked');
       expect(bar().querySelector('a[href="/historial"]')!.getAttribute('aria-label')).toBeNull();
-      expect(text(navLink('Historial'))).toBe('Historial');
+      expect(text(navLink('History'))).toBe('History');
     });
 
     it('is identical on every page', async () => {
@@ -191,7 +191,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
     it('marks the current page with aria-current on /, /historial, /historial/:id, /observatorio and the wildcard', async () => {
       await render('/');
       const current = () =>
-        ['Workbench', 'Historial', 'Observatorio'].map((n) => navLink(n).getAttribute('aria-current'));
+        ['Workbench', 'History', 'Observatory'].map((n) => navLink(n).getAttribute('aria-current'));
       expect(current()).toEqual(['page', null, null]);
 
       await go('/historial');
@@ -219,7 +219,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
 
     it('navigates with the real links', async () => {
       await render('/');
-      navLink('Historial').click();
+      navLink('History').click();
       await settle();
       expect(router.url).toBe('/historial');
       navLink('Workbench').click();
@@ -234,13 +234,13 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
 
       const mode = modeGroup();
       expect(mode.getAttribute('aria-label') ?? text(root.querySelector(`#${mode.getAttribute('aria-labelledby')}`))).toBe(
-        'Modo de ejecución',
+        'Execution mode',
       );
-      expect(Array.from(mode.querySelectorAll('button')).map(text)).toEqual(['Pipeline', 'Agente']);
+      expect(Array.from(mode.querySelectorAll('button')).map(text)).toEqual(['Pipeline', 'Agent']);
       expect(mode.querySelector('button')!.getAttribute('aria-pressed')).toBe('true');
       expect(modelSelect().value).toBe('llama3.2:3b');
       const examples = form().querySelector('ul')!;
-      const run = button('Ejecutar pipeline')!;
+      const run = button('Run pipeline')!;
       const order = [prompt(), mode, modelSelect(), targetSelect(), run, examples];
       for (let i = 0; i < order.length - 1; i++) {
         expect(follows(order[i], order[i + 1])).toBe(true);
@@ -254,9 +254,9 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       await render();
 
       for (const [id, name] of [
-        ['model-select', 'Modelo'],
+        ['model-select', 'Model'],
         ['target-select', 'Pipeline'],
-        ['prompt-input', 'Especificación'],
+        ['prompt-input', 'Specification'],
       ]) {
         const label = form().querySelector<HTMLLabelElement>(`label[for="${id}"]`)!;
         expect(label.classList.contains('visually-hidden')).toBe(true);
@@ -267,9 +267,9 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
     it('changes mode and model through the store as before', async () => {
       await render();
 
-      button('Agente')!.click();
+      button('Agent')!.click();
       await settle();
-      expect(button('Agente')!.getAttribute('aria-pressed')).toBe('true');
+      expect(button('Agent')!.getAttribute('aria-pressed')).toBe('true');
       expect(targetSelect().querySelector('option')!.textContent).toContain('Generador de código');
       modelSelect().value = 'qwen2.5:7b';
       modelSelect().dispatchEvent(new Event('change'));
@@ -282,7 +282,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
       expect(modelSelect().getAttribute('title')).toBeNull();
       await startRun();
 
-      const reason = 'Bloqueado durante la corrida';
+      const reason = 'Locked while running';
       const locked: HTMLElement[] = [
         ...Array.from(modeGroup().querySelectorAll('button')),
         modelSelect(),
@@ -293,11 +293,11 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
         expect((el as HTMLButtonElement).disabled).toBe(true);
         expect(el.getAttribute('title')).toBe(reason);
       }
-      expect(text(root)).not.toContain('Selectores bloqueados');
-      expect(button('Cancelar')).not.toBeNull();
+      expect(text(root)).not.toContain('Selectors locked');
+      expect(button('Cancel')).not.toBeNull();
       // S10: the run line replaces the progress bar.
       expect(root.querySelector('progress')).toBeNull();
-      expect(text(root.querySelector('main .run-title'))).toMatch(/^Ejecutando/);
+      expect(text(root.querySelector('main .run-title'))).toMatch(/^Running/);
     });
   });
 
@@ -338,47 +338,47 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
 
       expect(text(root)).not.toContain('Inspeccionando corrida guardada');
       expect(root.querySelector('.history-banner')).toBeNull();
-      expect(Array.from(root.querySelectorAll('main dl.run-summary dt')).map(text)).toEqual(['Estado', 'Total', 'Modelo', 'Fecha']);
+      expect(Array.from(root.querySelectorAll('main dl.run-summary dt')).map(text)).toEqual(['Status', 'Total', 'Model', 'Date']);
       expect(root.querySelector('main h1')!.id).toBe('run-detail-heading');
     });
 
-    it('keeps stage name, duration, status and Copiar visible and moves agent id and line count to a title', async () => {
+    it('keeps stage name, duration, status and Copy visible and moves agent id and line count to a title', async () => {
       await render('/historial/run-1', DETAIL);
 
       const header = root.querySelector<HTMLElement>('article .output-header')!;
       expect(text(header)).toContain('Generar código');
       expect(text(header)).toContain('500 ms');
-      expect(text(header)).toContain('Completado');
-      expect(text(header)).toContain('Copiar');
+      expect(text(header)).toContain('Completed');
+      expect(text(header)).toContain('Copy');
       expect(text(header)).not.toContain('code-generator');
-      expect(text(header)).not.toContain('líneas');
+      expect(text(header)).not.toContain('lines');
       const title = header.querySelector('[title]')!.getAttribute('title')!;
       expect(title).toContain('code-generator');
-      expect(title).toContain('2 líneas');
+      expect(title).toContain('2 lines');
     });
 
-    it('says "Sin salida" for a stage that finished with no output and for one that failed', async () => {
+    it('says "No output" for a stage that finished with no output and for one that failed', async () => {
       await render('/historial/run-1', DETAIL);
-      root.querySelectorAll<HTMLButtonElement>('ol[aria-label="Etapas del pipeline"] button')[1].click();
+      root.querySelectorAll<HTMLButtonElement>('ol[aria-label="Pipeline stages"] button')[1].click();
       await settle();
       const idle = root.querySelector('article .step-idle')!;
-      expect(text(idle)).toBe('Sin salida');
+      expect(text(idle)).toBe('No output');
       expect(text(root)).not.toContain('Etapa lista');
 
       await go('/historial/run-3');
       http.expectOne('/api/runs/run-3').flush(FAILED_DETAIL);
       await settle();
-      expect(text(root.querySelector('article .step-idle'))).toBe('Sin salida');
+      expect(text(root.querySelector('article .step-idle'))).toBe('No output');
       expect(text(root.querySelector('article .step-error'))).toBe('Ollama no respondió');
       expect(text(root)).not.toContain('Etapa lista');
     });
 
-    it('says "en espera" for a pending stage in a live run, with no output block to disclose', async () => {
+    it('says "waiting" for a pending stage in a live run, with no output block to disclose', async () => {
       await render('/');
       await startRun();
 
-      const pending = root.querySelectorAll<HTMLElement>('main ol[aria-label="Etapas del pipeline"] > li.stage')[1];
-      expect(text(pending.querySelector('.st-word'))).toBe('en espera');
+      const pending = root.querySelectorAll<HTMLElement>('main ol[aria-label="Pipeline stages"] > li.stage')[1];
+      expect(text(pending.querySelector('.st-word'))).toBe('waiting');
       expect(pending.querySelector('h3 button')).toBeNull();
       expect(pending.querySelector('.out')).toBeNull();
       expect(text(root)).not.toContain('Etapa lista');

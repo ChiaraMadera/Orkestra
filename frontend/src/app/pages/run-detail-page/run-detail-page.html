@@ -1,10 +1,10 @@
-<main class="run-detail-page">
+<main class="run-detail-page reading-column">
   <div class="page-head">
     <a class="back-link" routerLink="/historial">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
         <path d="M11.5 5 6.5 10l5 5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
-      <span>Volver al historial</span>
+      <span>Back to history</span>
     </a>
     <h1 id="run-detail-heading" tabindex="-1">{{ heading() }}</h1>
   </div>
@@ -12,14 +12,14 @@
   @switch (state()) {
     @case ('not-found') {
       <div class="detail-state" data-state="not-found">
-        <p>No existe una ejecución guardada con ese identificador.</p>
+        <p>No saved run exists with that identifier.</p>
       </div>
     }
     @case ('error') {
       <div class="detail-state" data-state="error">
-        <p>La API de corridas no respondió. Verificá que el backend esté corriendo y reintentá.</p>
-        <button type="button" class="ghost-btn" aria-label="Reintentar carga de la ejecución" (click)="retry()">
-          Reintentar
+        <p>The runs API did not respond. Verify that the backend is running and try again.</p>
+        <button type="button" class="ghost-btn" aria-label="Retry loading the run" (click)="retry()">
+          Retry
         </button>
       </div>
     }
@@ -29,7 +29,7 @@
           <div class="detail-summary">
             <dl class="run-summary">
               <div class="summary-item">
-                <dt>Estado</dt>
+                <dt>Status</dt>
                 <dd>
                   <span class="status-dot" [attr.data-status]="run.status" aria-hidden="true"></span>
                   {{ statusLabel(run.status) }}
@@ -40,11 +40,11 @@
                 <dd class="tabular">{{ formatSeconds(run.totalDurationMs) }}</dd>
               </div>
               <div class="summary-item">
-                <dt>Modelo</dt>
+                <dt>Model</dt>
                 <dd>{{ run.model }}</dd>
               </div>
               <div class="summary-item">
-                <dt>Fecha</dt>
+                <dt>Date</dt>
                 <dd>
                   <time class="tabular" [attr.datetime]="run.createdAt">{{ formatTimestamp(run.createdAt) }}</time>
                 </dd>
@@ -53,22 +53,22 @@
             <div class="use-spec">
               <button
                 type="button"
-                class="ghost-btn"
+                class="primary-btn"
                 [disabled]="store.isRunning()"
                 [attr.aria-describedby]="store.isRunning() ? 'use-spec-note' : null"
-                [attr.title]="store.isRunning() ? 'Disponible al terminar la ejecución en curso.' : null"
+                [attr.title]="store.isRunning() ? 'Available once the current run finishes.' : null"
                 (click)="useSpecification()"
               >
-                Usar esta especificación
+                Use this specification
               </button>
               @if (store.isRunning()) {
-                <span id="use-spec-note" class="visually-hidden">Disponible al terminar la ejecución en curso.</span>
+                <span id="use-spec-note" class="visually-hidden">Available once the current run finishes.</span>
               }
             </div>
           </div>
 
           <section class="run-spec" aria-labelledby="run-spec-heading">
-            <h2 id="run-spec-heading" class="section-label">Especificación</h2>
+            <h2 id="run-spec-heading" class="section-label">Specification</h2>
             <p class="spec-text">{{ run.originalInput }}</p>
             @if (run.errorMessage) {
               <p class="run-error"><strong>Error:</strong> {{ run.errorMessage }}</p>

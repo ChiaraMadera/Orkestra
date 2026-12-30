@@ -56,11 +56,11 @@ export class RunDetailPage {
   readonly heading = computed(() => {
     switch (this.state()) {
       case 'loading':
-        return 'Cargando ejecución…';
+        return 'Loading run…';
       case 'not-found':
-        return 'Ejecución no encontrada';
+        return 'Run not found';
       case 'error':
-        return 'No se pudo cargar la ejecución';
+        return 'Could not load run';
       default:
         return this.name();
     }
@@ -68,7 +68,7 @@ export class RunDetailPage {
 
   constructor() {
     const title = inject(Title);
-    effect(() => title.setTitle(`${this.heading()} — Historial | Orkestra`));
+    effect(() => title.setTitle(`${this.heading()} — History | Orkestra`));
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
@@ -98,17 +98,17 @@ export class RunDetailPage {
       }
       this.view.show(detail);
       this.#state.set('loaded');
-      this.store.announce(`Corrida cargada: ${this.store.runName(detail)}.`);
+      this.store.announce(`Run loaded: ${this.store.runName(detail)}.`);
     } catch (error) {
       if (this.#destroyed || id !== this.id()) {
         return;
       }
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.#state.set('not-found');
-        this.store.announce('Ejecución no encontrada.');
+        this.store.announce('Run not found.');
       } else {
         this.#state.set('error');
-        this.store.announce('No se pudo cargar la ejecución.');
+        this.store.announce('Could not load run.');
       }
     }
   }

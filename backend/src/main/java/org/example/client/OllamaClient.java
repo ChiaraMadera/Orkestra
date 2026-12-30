@@ -70,7 +70,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
     public String generate(LlmRequest llmRequest) {
         Objects.requireNonNull(llmRequest, "llmRequest");
         if (llmRequest.prompt() == null || llmRequest.prompt().isBlank()) {
-            throw new LlmClientException("El prompt está vacío");
+            throw new LlmClientException("Prompt must not be empty");
         }
 
         String model = resolveModel(llmRequest);
@@ -79,14 +79,14 @@ public class OllamaClient implements LlmClient, AutoCloseable {
         HttpResponse<String> response = sendWithRetry(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), model);
         long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
 
-        LOGGER.info("Ollama respondió {} en {} ms con el modelo {}",
+        LOGGER.info("Ollama responded {} in {} ms with model {}",
                 response.statusCode(), elapsedMs, model);
 
         if (response.statusCode() / 100 != 2) {
             String detail = describeError(response.body());
-            LOGGER.warn("Ollama rechazó la petición (HTTP {}): {}", response.statusCode(), detail);
+            LOGGER.warn("Ollama rejected request (HTTP {}): {}", response.statusCode(), detail);
             throw new LlmClientException(
-                    "Ollama rechazó la petición (HTTP " + response.statusCode() + "): " + detail);
+                    "Ollama rejected request (HTTP " + response.statusCode() + "): " + detail);
         }
 
         return extractResponse(response.body());
@@ -101,7 +101,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
     public String generateStreaming(LlmRequest llmRequest, Consumer<String> onChunk) {
         Objects.requireNonNull(llmRequest, "llmRequest");
         if (llmRequest.prompt() == null || llmRequest.prompt().isBlank()) {
-            throw new LlmClientException("El prompt está vacío");
+            throw new LlmClientException("Prompt must not be empty");
         }
 
         String model = resolveModel(llmRequest);
@@ -112,10 +112,10 @@ public class OllamaClient implements LlmClient, AutoCloseable {
         if (response.statusCode() / 100 != 2) {
             String rawBody = readAllSilently(response.body());
             String detail = describeError(rawBody);
-            LOGGER.warn("Ollama rechazó la petición de streaming (HTTP {}): {}",
+            LOGGER.warn("Ollama rejected streaming request (HTTP {}): {}",
                     response.statusCode(), detail);
             throw new LlmClientException(
-                    "Ollama rechazó la petición (HTTP " + response.statusCode() + "): " + detail);
+                    "Ollama rejected request (HTTP " + response.statusCode() + "): " + detail);
         }
 
         StringBuilder accumulated = new StringBuilder();
@@ -126,7 +126,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (Thread.currentThread().isInterrupted()) {
-                    throw new LlmClientException("La llamada al LLM fue interrumpida");
+                    throw new LlmClientException("LLM call was interrupted");
                 }
                 if (line.isBlank()) {
                     continue;
@@ -149,22 +149,22 @@ public class OllamaClient implements LlmClient, AutoCloseable {
         } catch (IOException e) {
             if (Thread.currentThread().isInterrupted() || hasInterruptedCause(e)) {
                 Thread.currentThread().interrupt();
-                throw new LlmClientException("La llamada al LLM fue interrumpida", e);
+                throw new LlmClientException("LLM call was interrupted", e);
             }
-            throw new LlmClientException("Se perdió la conexión con Ollama durante el streaming", e);
+            throw new LlmClientException("Lost connection to Ollama during streaming", e);
         }
 
         long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
-        LOGGER.info("Ollama streaming respondió {} en {} ms con el modelo {}",
+        LOGGER.info("Ollama streaming responded {} in {} ms with model {}",
                 response.statusCode(), elapsedMs, model);
 
         if (!streamCompleted) {
-            throw new LlmClientException("La respuesta de Ollama se cortó antes de completarse");
+            throw new LlmClientException("Ollama response was cut off before completion");
         }
 
         String result = accumulated.toString();
         if (result.isBlank()) {
-            throw new LlmClientException("Ollama devolvió una respuesta vacía");
+            throw new LlmClientException("Ollama returned an empty response");
         }
         return result;
     }
@@ -191,7 +191,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
         if (response.statusCode() / 100 != 2) {
             String detail = describeError(response.body());
             throw new LlmClientException(
-                    "Ollama rechazó la consulta de modelos (HTTP " + response.statusCode() + "): " + detail);
+                    "Ollama rejected models query (HTTP " + response.statusCode() + "): " + detail);
         }
 
         final TagsResponseDTO tags;
@@ -199,7 +199,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
             tags = mapper.readValue(response.body(), TagsResponseDTO.class);
         } catch (JsonProcessingException e) {
             throw new LlmClientException(
-                    "La lista de modelos de Ollama no es JSON válido: " + preview(response.body()), e);
+                    "Ollama model list is not valid JSON: " + preview(response.body()), e);
         }
 
         if (tags == null || tags.models() == null) {
@@ -237,7 +237,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
         try {
             json = mapper.writeValueAsString(body);
         } catch (JsonProcessingException e) {
-            throw new LlmClientException("No se pudo serializar la petición al LLM", e);
+            throw new LlmClientException("Could not serialize request to LLM", e);
         }
 
         return HttpRequest.newBuilder()
@@ -258,11 +258,11 @@ public class OllamaClient implements LlmClient, AutoCloseable {
                 return httpClient.send(request, handler);
             } catch (HttpTimeoutException e) {
                 throw new LlmClientException(
-                        "Ollama no respondió en " + config.getRequestTimeout().toSeconds()
-                                + " s (modelo " + model + ")", e);
+                        "Ollama did not respond within " + config.getRequestTimeout().toSeconds()
+                                + " s (model " + model + ")", e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new LlmClientException("La llamada al LLM fue interrumpida", e);
+                throw new LlmClientException("LLM call was interrupted", e);
             } catch (IOException e) {
                 lastIo = e;
             }
@@ -272,14 +272,14 @@ public class OllamaClient implements LlmClient, AutoCloseable {
                     Thread.sleep(200L * attempt);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    throw new LlmClientException("La llamada al LLM fue interrumpida", ie);
+                    throw new LlmClientException("LLM call was interrupted", ie);
                 }
             }
         }
 
         throw new LlmClientException(
-                "No se pudo conectar con Ollama en " + config.getUrl()
-                        + "; verificá que el servicio esté corriendo", lastIo);
+                "Could not connect to Ollama at " + config.getUrl()
+                        + "; verify that the service is running", lastIo);
     }
 
     private static String readAllSilently(InputStream body) {
@@ -302,7 +302,7 @@ public class OllamaClient implements LlmClient, AutoCloseable {
     private String extractResponse(String body) {
         ResponseDTO result = parse(body);
         if (result.response() == null || result.response().isBlank()) {
-            throw new LlmClientException("Ollama devolvió una respuesta vacía");
+            throw new LlmClientException("Ollama returned an empty response");
         }
         return result.response();
     }
@@ -312,13 +312,13 @@ public class OllamaClient implements LlmClient, AutoCloseable {
             return mapper.readValue(body, ResponseDTO.class);
         } catch (JsonProcessingException e) {
             throw new LlmClientException(
-                    "La respuesta del LLM no es JSON válido: " + preview(body), e);
+                    "LLM response is not valid JSON: " + preview(body), e);
         }
     }
 
     /**
-     * Ollama responde los errores como {@code {"error": "..."}}. Si el body no es JSON
-     * (por ejemplo, un proxy devolviendo HTML) se muestra un fragmento crudo.
+     * Ollama returns errors as {@code {"error": "..."}}. If the body is not JSON
+     * (for example, a proxy returning HTML), a raw preview is shown.
      */
     private String describeError(String body) {
         try {
@@ -327,14 +327,14 @@ public class OllamaClient implements LlmClient, AutoCloseable {
                 return error.error();
             }
         } catch (JsonProcessingException ignored) {
-            // El cuerpo del error no es JSON: se usa el preview crudo.
+            // Error body is not JSON: fall back to raw preview.
         }
         return preview(body);
     }
 
     private static String preview(String body) {
         if (body == null || body.isBlank()) {
-            return "<cuerpo vacío>";
+            return "<empty body>";
         }
         String trimmed = body.strip();
         return trimmed.length() <= MAX_BODY_PREVIEW

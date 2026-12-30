@@ -19,24 +19,24 @@ class PipelineRegistryTest {
         assertEquals(List.of("code-dev-pipeline", "bugfix-pipeline", "user-stories-pipeline"),
                 registry.all().stream().map(PipelineDefinition::id).toList());
         PipelineDefinition devPipeline = registry.findById("code-dev-pipeline").orElseThrow();
-        // El select ya dice "Pipeline": el nombre visible es solo la secuencia de etapas.
-        assertEquals("Código → Tests → Review", devPipeline.displayName());
+        // The select already says "Pipeline": the display name is just the stage sequence.
+        assertEquals("Code → Tests → Review", devPipeline.displayName());
         assertEquals(3, devPipeline.steps().size());
         assertEquals("code-generator", devPipeline.steps().get(0).agentId());
         assertEquals("test-generator", devPipeline.steps().get(1).agentId());
         assertEquals("code-reviewer", devPipeline.steps().get(2).agentId());
-        assertTrue(registry.findById("inexistente").isEmpty());
+        assertTrue(registry.findById("nonexistent").isEmpty());
     }
 
     @Test
     void pipelineBugfixEncadenaDiagnosticoCorreccionYTestDeRegresion() {
         PipelineDefinition bugfix = PipelineRegistry.defaultRegistry().findById("bugfix-pipeline").orElseThrow();
 
-        assertEquals("Diagnóstico → Corrección → Test de regresión", bugfix.displayName());
+        assertEquals("Diagnose → Fix → Regression test", bugfix.displayName());
         assertFalse(bugfix.description().isBlank());
         assertEquals(List.of("bug-diagnoser", "bug-fixer", "test-generator"),
                 bugfix.steps().stream().map(PipelineStep::agentId).toList());
-        assertEquals(List.of("Diagnóstico", "Corrección", "Test de regresión"),
+        assertEquals(List.of("Diagnosis", "Fix", "Regression test"),
                 bugfix.steps().stream().map(PipelineStep::displayName).toList());
 
         String original = "int div(int a, int b) { return a / b; }\njava.lang.ArithmeticException: / by zero\n\tat Calc.div(Calc.java:3)";
@@ -45,10 +45,10 @@ class PipelineRegistryTest {
                 .apply(new PipelineContext(original, null, List.of()));
         assertEquals(original, diagnoseInput);
 
-        String diagnosis = "Causa raíz: división por cero sin validar b.";
+        String diagnosis = "Root cause: division by zero without validating b.";
         String fixInput = bugfix.steps().get(1).inputMapper().apply(new PipelineContext(
                 original, diagnosis, List.of(completed("diagnose-bug", "bug-diagnoser", diagnosis))));
-        assertTrue(fixInput.contains("Especificación original"), fixInput);
+        assertTrue(fixInput.contains("Original specification"), fixInput);
         assertTrue(fixInput.contains("java.lang.ArithmeticException: / by zero"), fixInput);
         assertTrue(fixInput.contains("int div(int a, int b)"), fixInput);
         assertTrue(fixInput.contains(diagnosis), fixInput);
@@ -58,33 +58,33 @@ class PipelineRegistryTest {
                 original, fixedCode, List.of(
                         completed("diagnose-bug", "bug-diagnoser", diagnosis),
                         completed("fix-bug", "bug-fixer", fixedCode))));
-        assertTrue(regressionInput.contains("Especificación original"), regressionInput);
+        assertTrue(regressionInput.contains("Original specification"), regressionInput);
         assertTrue(regressionInput.contains("java.lang.ArithmeticException: / by zero"), regressionInput);
         assertTrue(regressionInput.contains(fixedCode), regressionInput);
         assertTrue(regressionInput.contains("JUnit 5"), regressionInput);
-        assertTrue(regressionInput.contains("reproduzca el bug original"), regressionInput);
-        assertTrue(regressionInput.contains("pase con la corrección"), regressionInput);
+        assertTrue(regressionInput.contains("reproduces the original bug"), regressionInput);
+        assertTrue(regressionInput.contains("passes with the fix"), regressionInput);
     }
 
     @Test
     void pipelineHistoriasEncadenaHistoriasYGherkin() {
         PipelineDefinition stories = PipelineRegistry.defaultRegistry().findById("user-stories-pipeline").orElseThrow();
 
-        assertEquals("Historias → Criterios → Gherkin", stories.displayName());
+        assertEquals("Stories → Criteria → Gherkin", stories.displayName());
         assertFalse(stories.description().isBlank());
         assertEquals(List.of("story-writer", "gherkin-writer"),
                 stories.steps().stream().map(PipelineStep::agentId).toList());
-        assertEquals(List.of("Historias y criterios", "Escenarios Gherkin"),
+        assertEquals(List.of("Stories & criteria", "Gherkin scenarios"),
                 stories.steps().stream().map(PipelineStep::displayName).toList());
 
-        String requirement = "Los usuarios deben poder recuperar su contraseña por email.";
+        String requirement = "Users must be able to reset their password via email.";
         assertEquals(requirement, stories.steps().get(0).inputMapper()
                 .apply(new PipelineContext(requirement, null, List.of())));
 
-        String written = "Como usuario, quiero recuperar mi contraseña, para volver a ingresar.";
+        String written = "As a user, I want to reset my password, so that I can sign in again.";
         String gherkinInput = stories.steps().get(1).inputMapper().apply(new PipelineContext(
                 requirement, written, List.of(completed("write-stories", "story-writer", written))));
-        assertTrue(gherkinInput.contains("Especificación original"), gherkinInput);
+        assertTrue(gherkinInput.contains("Original specification"), gherkinInput);
         assertTrue(gherkinInput.contains(requirement), gherkinInput);
         assertTrue(gherkinInput.contains(written), gherkinInput);
     }

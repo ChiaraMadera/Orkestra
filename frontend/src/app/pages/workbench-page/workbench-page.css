@@ -1,30 +1,13 @@
 /*
- * Una sola columna centrada (diseño 01): unos 880px útiles de lectura, con relleno para pantallas
- * angostas. Sin columnas laterales, sin tarjetas flotantes ni sombras.
+ * Una sola columna centrada (diseño 01): usa `.reading-column` global (928px).
+ * Sin columnas laterales, sin tarjetas flotantes ni sombras.
  */
 :host {
   display: block;
-}
-
-.column {
-  display: block;
-  width: min(928px, 100%);
-  margin: 0 auto;
-  padding: 0 var(--space-5) 96px;
-}
-
-.column:focus {
-  outline: none;
 }
 
 /* El aviso de error de la corrida (o del catálogo) se separa del prompt solo cuando existe. */
 app-error-banner.active {
   display: block;
   margin-top: var(--space-4);
-}
-
-@media (max-width: 759px) {
-  .column {
-    padding: 0 var(--space-4) 96px;
-  }
 }

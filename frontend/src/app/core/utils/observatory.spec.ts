@@ -593,10 +593,10 @@ describe('display helpers of the page', () => {
   const at = new Date(2026, 4, 14, 8, 5).getTime();
 
   it('formats days and times with the artboard abbreviations, whatever the ICU locale data', () => {
-    expect(formatDay(at)).toBe('14 may');
-    expect(formatDayYear(at)).toBe('14 may 2026');
-    expect(formatDateTime(at)).toBe('14 may 08:05');
-    expect(formatDay(new Date(2026, 8, 1).getTime())).toBe('1 sep');
+    expect(formatDay(at)).toBe('14 May');
+    expect(formatDayYear(at)).toBe('14 May 2026');
+    expect(formatDateTime(at)).toBe('14 May 08:05');
+    expect(formatDay(new Date(2026, 8, 1).getTime())).toBe('1 Sep');
   });
 
   it('formats a rate as a whole percent with a space before the sign', () => {
@@ -610,10 +610,10 @@ describe('display helpers of the page', () => {
     expect(observationKey(o)).toBe('r1:a');
   });
 
-  it('words the three reasons for no "Mejor" as the artboard does', () => {
-    expect(noBestText('insufficient')).toBe('n<3: insuficiente');
-    expect(noBestText('low-completion')).toBe('Ninguno llega a 80 %');
-    expect(noBestText('no-data')).toBe('Sin datos');
+  it('words the three reasons for no "Best" as the artboard does', () => {
+    expect(noBestText('insufficient')).toBe('n<3: insufficient');
+    expect(noBestText('low-completion')).toBe('None reaches 80 %');
+    expect(noBestText('no-data')).toBe('No data');
   });
 
   it('cuts long run ids to 8 characters and keeps short ones', () => {
@@ -628,19 +628,19 @@ describe('answer sentence of a stage (S9, L15)', () => {
   const slow = cell('gemma3:4b', [C(15000), C(15600), C(16000), C(15500)]); // eligible, median 15.55 s
   const fast = cell('llama3.2:3b', [C(11000), C(11600), C(12000), ['F', 500]]); // n=3, 75 % → excluded, median 11.6 s
 
-  it('says "Mejor" with the median and n of the winner, and no clause when nobody faster was excluded', () => {
+  it('says "Best" with the median and n of the winner, and no clause when nobody faster was excluded', () => {
     const cells = [slow, cell('qwen3:8b', [C(20000), C(21000), C(22000)])];
     const s = bestSentence(pickBest(cells), cells);
     expect(s).toMatchObject({ kind: 'best', model: 'gemma3:4b', median: '15.6 s', n: 4, excluded: null });
-    expect(s.text).toBe('Mejor: gemma3:4b · 15.6 s · n=4');
+    expect(s.text).toBe('Best: gemma3:4b · 15.6 s · n=4');
   });
 
   it('adds the gray clause when a faster model with n ≥ 3 was excluded for completing under 80 %', () => {
     const cells = [slow, fast];
     expect(fasterExcluded(cells, slow)).toBe(fast);
     const s = bestSentence(pickBest(cells), cells);
-    expect(s).toMatchObject({ kind: 'best', model: 'gemma3:4b', excluded: { model: 'llama3.2:3b', text: 'llama3.2:3b es más rápido, pero completa <80 %' } });
-    expect(s.text).toBe('Mejor: gemma3:4b · 15.6 s · n=4 · llama3.2:3b es más rápido, pero completa <80 %');
+    expect(s).toMatchObject({ kind: 'best', model: 'gemma3:4b', excluded: { model: 'llama3.2:3b', text: 'llama3.2:3b is faster, but completes <80 %' } });
+    expect(s.text).toBe('Best: gemma3:4b · 15.6 s · n=4 · llama3.2:3b is faster, but completes <80 %');
   });
 
   it('ignores excluded models that are slower, or that have n < 3', () => {
@@ -656,10 +656,10 @@ describe('answer sentence of a stage (S9, L15)', () => {
 
   it('words the two "no winner" cases', () => {
     const few = [cell('a', [C(1000), C(2000)]), cell('b', [C(1000)])];
-    expect(bestSentence(pickBest(few), few)).toEqual({ kind: 'none', text: 'Sin ganador: pocas ejecuciones (n<3)' });
+    expect(bestSentence(pickBest(few), few)).toEqual({ kind: 'none', text: 'No winner: too few runs (n<3)' });
     const low = [fast];
-    expect(bestSentence(pickBest(low), low)).toEqual({ kind: 'none', text: 'Sin ganador: ninguno llega a 80 % completadas' });
-    expect(bestSentence({ kind: 'none', reason: 'no-data' }, [])).toEqual({ kind: 'none', text: 'Sin datos' });
+    expect(bestSentence(pickBest(low), low)).toEqual({ kind: 'none', text: 'No winner: none reaches 80 % completed' });
+    expect(bestSentence({ kind: 'none', reason: 'no-data' }, [])).toEqual({ kind: 'none', text: 'No data' });
   });
 
   it('formats seconds without unit (one decimal) and ranges with an en dash', () => {
@@ -734,7 +734,7 @@ describe('trend of a model in a stage (S12, artboard 02 `compute`)', () => {
     expect(formatDelta(0)).toBe('0.0 s');
     expect(formatDelta(40)).toBe('0.0 s');
     expect(formatDelta(null)).toBe('—');
-    expect(TREND_TITLE).toBe('Cambio: mediana reciente menos mediana anterior');
+    expect(TREND_TITLE).toBe('Change: recent median minus earlier median');
   });
 
   it('the time axis of the trend line runs from the period start (or a day before the first run) to now', () => {

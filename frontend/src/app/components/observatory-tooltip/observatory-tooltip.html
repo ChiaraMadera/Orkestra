@@ -1,7 +1,7 @@
 @let o = observation();
 <div class="tt">
   <app-model-glyph [index]="modelIndex()" />
-  <span class="mn" [attr.data-m]="modelIndex() % 3">{{ o.model }}</span>
+  <span class="mn" [attr.data-m]="modelSlot()">{{ o.model }}</span>
   <span class="sec stage">· {{ o.displayName }}</span>
 </div>
 <div class="tr">

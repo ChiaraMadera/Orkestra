@@ -19,7 +19,7 @@ export function formatSeconds(ms: number | null): string {
 
 export function formatTimestamp(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('es-AR', {
+    return new Intl.DateTimeFormat('en-US', {
       day: '2-digit',
       month: 'short',
       hour: '2-digit',
@@ -31,8 +31,8 @@ export function formatTimestamp(iso: string): string {
 }
 
 /**
- * Compact absolute date for tables: the time (`"18:41"`) for a run of the same local day as `now`,
- * otherwise the day and month (`"13 may"`). The full timestamp belongs in a `title`/`datetime`.
+ * Compact absolute date for tables: the time (`"06:41 PM"`) for a run of the same local day as `now`,
+ * otherwise the day and month (`"May 13"`). The full timestamp belongs in a `title`/`datetime`.
  */
 export function formatShortDate(iso: string, now: number): string {
   const date = new Date(iso);
@@ -47,7 +47,7 @@ export function formatShortDate(iso: string, now: number): string {
   const options: Intl.DateTimeFormatOptions = sameDay
     ? { hour: '2-digit', minute: '2-digit' }
     : { day: '2-digit', month: 'short' };
-  return new Intl.DateTimeFormat('es-AR', options).format(date);
+  return new Intl.DateTimeFormat('en-US', options).format(date);
 }
 
 export function lineCount(text: string): number {
@@ -60,14 +60,14 @@ export function lineCount(text: string): number {
 export function statusLabel(status: StepViewState['status'] | ExecutionStatus): string {
   switch (status) {
     case 'PENDING':
-      return 'Pendiente';
+      return 'Pending';
     case 'RUNNING':
-      return 'En curso';
+      return 'Running';
     case 'COMPLETED':
-      return 'Completado';
+      return 'Completed';
     case 'FAILED':
       return 'Error';
     case 'CANCELLED':
-      return 'Cancelado';
+      return 'Cancelled';
   }
 }

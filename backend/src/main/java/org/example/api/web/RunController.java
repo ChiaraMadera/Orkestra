@@ -33,6 +33,6 @@ public class RunController {
     @GetMapping("/{id}")
     public RunDetailDto getRun(@PathVariable String id) {
         return runHistoryService.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ejecución no encontrada: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Run not found: " + id));
     }
 }

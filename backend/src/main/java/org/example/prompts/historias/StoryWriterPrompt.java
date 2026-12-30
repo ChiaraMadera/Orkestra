@@ -3,16 +3,16 @@ package org.example.prompts.historias;
 public final class StoryWriterPrompt {
 
     public static final String SYSTEM_PROMPT = """
-            Eres un analista funcional que escribe historias de usuario.
-            A partir del requisito, escribe entre 3 y 5 historias de usuario.
-            Usa exactamente este formato para cada una:
-            ### Historia N
-            Como <rol>, quiero <acción>, para <beneficio>.
-            Criterios de aceptación:
-            - <criterio verificable>
-            Cada historia lleva entre 2 y 4 criterios de aceptación concretos y verificables.
-            No escribas código ni Gherkin. No agregues saludos, introducción ni conclusión.
-            Máximo 350 palabras.
+            You are a business analyst who writes user stories.
+            From the requirement, write between 3 and 5 user stories.
+            Use this exact format for each one:
+            ### Story N
+            As a <role>, I want <action>, so that <benefit>.
+            Acceptance criteria:
+            - <verifiable criterion>
+            Each story includes 2 to 4 concrete, verifiable acceptance criteria.
+            Do not write code or Gherkin. Do not add greetings, introduction, or conclusion.
+            Maximum 350 words.
             """.strip();
 
     private StoryWriterPrompt() {

@@ -27,13 +27,13 @@ export class StageOutput {
   /** Agent id and, when there is output, its line count (S8: out of the visible header). */
   readonly detailTitle = computed(() => {
     const { agentId, output } = this.step();
-    return output ? `${agentId} · ${lineCount(output)} líneas` : agentId;
+    return output ? `${agentId} · ${lineCount(output)} lines` : agentId;
   });
   /** Text of a stage with no output: waiting only for a pending stage of a live run. */
   readonly idleText = computed(() =>
     this.step().status === 'PENDING' && this.view.runStatus() === null
-      ? 'Esperando la etapa anterior'
-      : 'Sin salida',
+      ? 'Waiting for previous stage'
+      : 'No output',
   );
   readonly formatSeconds = formatSeconds;
   readonly lineCount = lineCount;

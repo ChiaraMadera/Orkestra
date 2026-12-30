@@ -7,7 +7,7 @@
       [attr.aria-pressed]="view.showAllSteps()"
       (click)="view.toggleAllSteps()"
     >
-      {{ view.showAllSteps() ? 'Ver etapa activa' : 'Ver las ' + view.steps().length + ' etapas' }}
+      {{ view.showAllSteps() ? 'View active stage' : 'View all ' + view.steps().length + ' stages' }}
     </button>
   }
 </div>
@@ -16,6 +16,6 @@
   @for (entry of view.visibleSteps(); track entry.step.stepId) {
     <article app-stage-output [step]="entry.step" [index]="entry.index"></article>
   } @empty {
-    <p class="output-empty">Sin etapas para mostrar: elegí un pipeline o un agente.</p>
+    <p class="output-empty">No stages to show: choose a pipeline or an agent.</p>
   }
 </div>

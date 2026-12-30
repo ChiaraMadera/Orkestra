@@ -162,7 +162,7 @@ describe('Workbench history table', () => {
     return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
   }
 
-  const panel = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
+  const panel = () => root.querySelector<HTMLElement>('[aria-label="Run history"]')!;
   const table = () => panel().querySelector('table');
   const headers = () => Array.from(table()!.querySelectorAll('thead th'));
   /** Run rows (S6: each group of runs also has a row-group header row naming its target). */
@@ -180,9 +180,9 @@ describe('Workbench history table', () => {
     await render([PIPELINE_RUN, AGENT_RUN, LEGACY_RUN]);
 
     expect(panel().querySelector('ul')).toBeNull();
-    expect(text(table()!.querySelector('caption'))).toContain('Corridas guardadas');
+    expect(text(table()!.querySelector('caption'))).toContain('Saved runs');
     // S6: one compact stacked bar replaces the per-stage ms columns.
-    expect(headers().map(text)).toEqual(['Fecha', 'Estado', 'Etapas', 'Total']);
+    expect(headers().map(text)).toEqual(['Date', 'Status', 'Stages', 'Total']);
     expect(headers().every((th) => th.getAttribute('scope') === 'col')).toBe(true);
     expect(headers()[3].classList.contains('num')).toBe(true);
     expect(bodyRows()).toHaveLength(3);
@@ -198,32 +198,32 @@ describe('Workbench history table', () => {
     const [pipeline, legacy, agent] = bodyRows().map(cellsByHeader);
 
     // Target and model stay in the row header's accessible text; status as icon + word; date; seconds.
-    expect(text(pipeline['Fecha'])).toContain('Pipeline de Desarrollo');
-    expect(text(pipeline['Fecha'])).toContain('llama3.2:3b');
-    expect(text(pipeline['Estado'])).toBe('Completado');
-    expect(pipeline['Estado'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    expect(text(pipeline['Date'])).toContain('Pipeline de Desarrollo');
+    expect(text(pipeline['Date'])).toContain('llama3.2:3b');
+    expect(text(pipeline['Status'])).toBe('Completed');
+    expect(pipeline['Status'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     // The per-stage durations are read with the row (the bar itself is hidden from assistive technology).
-    expect(pipeline['Etapas'].querySelector('.stack')?.getAttribute('aria-hidden')).toBe('true');
-    expect(text(pipeline['Etapas'].querySelector('.visually-hidden'))).toBe('Generar código 8.1 s; Code review 4.2 s');
+    expect(pipeline['Stages'].querySelector('.stack')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(pipeline['Stages'].querySelector('.visually-hidden'))).toBe('Generar código 8.1 s; Code review 4.2 s');
     expect(text(pipeline['Total'])).toBe('12.3 s');
-    expect(pipeline['Fecha'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
-    expect(pipeline['Fecha'].querySelector('time')?.getAttribute('title')).toMatch(/2026|11/);
-    expect(text(pipeline['Fecha'].querySelector('time'))).not.toBe('');
+    expect(pipeline['Date'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
+    expect(pipeline['Date'].querySelector('time')?.getAttribute('title')).toMatch(/2026|11/);
+    expect(text(pipeline['Date'].querySelector('time'))).not.toBe('');
     expect(pipeline['Total'].classList.contains('num')).toBe(true);
 
     // A run with fewer / different stages: only its own stages, never an invented number.
-    expect(text(agent['Estado'])).toBe('Error');
-    expect(agent['Estado'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    expect(agent['Etapas'].querySelectorAll('.seg')).toHaveLength(1);
+    expect(text(agent['Status'])).toBe('Error');
+    expect(agent['Status'].querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    expect(agent['Stages'].querySelectorAll('.seg')).toHaveLength(1);
     // A stage that did not complete carries its status (in the text and in the segment's tooltip).
-    expect(text(agent['Etapas'].querySelector('.visually-hidden'))).toBe('Generador de código 862 ms (Error)');
-    expect(agent['Etapas'].querySelector('.seg')?.getAttribute('title')).toBe('Generador de código · 862 ms · Error');
+    expect(text(agent['Stages'].querySelector('.visually-hidden'))).toBe('Generador de código 862 ms (Error)');
+    expect(agent['Stages'].querySelector('.seg')?.getAttribute('title')).toBe('Generador de código · 862 ms · Error');
     expect(text(agent['Total'])).toBe('862 ms');
 
     // A summary without the breakdown shows the stages as not available.
-    expect(text(legacy['Estado'])).toBe('Cancelado');
-    expect(text(legacy['Etapas'])).toBe('— No disponible');
-    expect(legacy['Etapas'].querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+    expect(text(legacy['Status'])).toBe('Cancelled');
+    expect(text(legacy['Stages'])).toBe('— Unavailable');
+    expect(legacy['Stages'].querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
     expect(text(legacy['Total'])).toBe('400 ms');
   });
 
@@ -263,12 +263,12 @@ describe('Workbench history table', () => {
     expect(region.getAttribute('tabindex')).toBe('0');
     const labelId = region.getAttribute('aria-labelledby')!;
     // Named by the page's single title (S1 declutter: no second, repeated heading).
-    expect(text(root.querySelector(`#${labelId}`))).toBe('Historial de ejecuciones');
+    expect(text(root.querySelector(`#${labelId}`))).toBe('Run history');
     // S6: the sentence is gone; an overflowing table fades its edge instead.
     expect(region.getAttribute('aria-describedby')).toBeNull();
     expect(text(panel())).not.toContain('La tabla se desplaza horizontalmente');
     expect(text(panel().querySelector('.run-count'))).toBe('1');
-    expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
+    expect(button('Refresh run history')).not.toBeNull();
   });
 
   it('opens a saved run from its row on its own page and keeps the table untouched by viewing it', async () => {
@@ -300,8 +300,8 @@ describe('Workbench history table', () => {
     await settle();
     expect(TestBed.inject(Router).url).toBe('/historial/run-2');
 
-    // "Volver al historial" returns to the table.
-    const back = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) => text(a) === 'Volver al historial')!;
+    // "Back to history" returns to the table.
+    const back = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) => text(a) === 'Back to history')!;
     back.click();
     await settle();
     expect(TestBed.inject(Router).url).toBe('/historial');
@@ -311,14 +311,14 @@ describe('Workbench history table', () => {
 
   it('shows a loading state, then the empty state when there are no saved runs', async () => {
     await renderCatalog();
-    expect(text(panel())).toContain('Cargando historial');
-    expect(text(panel())).not.toContain('Sin corridas guardadas');
+    expect(text(panel())).toContain('Loading history');
+    expect(text(panel())).not.toContain('No saved runs');
 
     http.expectOne('/api/runs').flush([]);
     await settle();
-    expect(text(panel())).toContain('Sin corridas guardadas');
-    expect(text(panel())).not.toContain('Cargando historial');
-    expect(text(panel())).not.toContain('No se pudo cargar el historial');
+    expect(text(panel())).toContain('No saved runs');
+    expect(text(panel())).not.toContain('Loading history');
+    expect(text(panel())).not.toContain('Could not load history');
     expect(table()).toBeNull();
   });
 
@@ -326,40 +326,40 @@ describe('Workbench history table', () => {
     await renderCatalog();
     await failRuns();
 
-    expect(text(panel())).toContain('No se pudo cargar el historial');
-    expect(text(panel())).not.toContain('Sin corridas guardadas');
+    expect(text(panel())).toContain('Could not load history');
+    expect(text(panel())).not.toContain('No saved runs');
     expect(table()).toBeNull();
     // No extra alert: the single live region and the catalog banner stay the only announcers.
     expect(root.querySelectorAll('[role="alert"]').length).toBe(0);
-    const retry = button('Reintentar carga del historial')!;
+    const retry = button('Retry loading history')!;
     expect(retry).not.toBeNull();
-    expect(text(retry)).toBe('Reintentar');
+    expect(text(retry)).toBe('Retry');
 
     // A failed retry keeps the error state.
     retry.click();
     await settle();
-    expect(button('Reintentar carga del historial')?.disabled).toBe(true);
+    expect(button('Retry loading history')?.disabled).toBe(true);
     await failRuns();
-    expect(text(panel())).toContain('No se pudo cargar el historial');
-    expect(button('Reintentar carga del historial')?.disabled).toBe(false);
+    expect(text(panel())).toContain('Could not load history');
+    expect(button('Retry loading history')?.disabled).toBe(false);
 
     // A successful retry renders the table and clears the error.
-    button('Reintentar carga del historial')!.click();
+    button('Retry loading history')!.click();
     await settle();
     http.expectOne('/api/runs').flush([PIPELINE_RUN]);
     await settle();
-    expect(text(panel())).not.toContain('No se pudo cargar el historial');
-    expect(button('Reintentar carga del historial')).toBeNull();
+    expect(text(panel())).not.toContain('Could not load history');
+    expect(button('Retry loading history')).toBeNull();
     expect(bodyRows()).toHaveLength(1);
   });
 
   it('keeps the table and notes the failure when a later refresh fails', async () => {
     await render([PIPELINE_RUN]);
-    button('Actualizar historial de ejecuciones')!.click();
+    button('Refresh run history')!.click();
     await settle();
     await failRuns();
 
     expect(bodyRows()).toHaveLength(1);
-    expect(text(panel())).toContain('No se pudo actualizar el historial; se muestra la última lista cargada.');
+    expect(text(panel())).toContain('Could not refresh history; showing the last loaded list.');
   });
 });

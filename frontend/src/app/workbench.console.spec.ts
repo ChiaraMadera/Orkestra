@@ -16,22 +16,22 @@ import { routes } from './app.routes';
 const PIPELINES = [
   {
     id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
+    displayName: 'Code → Tests → Review',
+    description: 'Code -> Review',
     steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' },
       { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
     ],
   },
 ];
 const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
+  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
 ];
 const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 const OLD_RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Corrida anterior',
+  pipelineName: 'Prior run',
   model: 'qwen2.5:7b',
   status: 'FAILED',
   totalDurationMs: 800,
@@ -40,14 +40,14 @@ const OLD_RUN = {
 };
 const OLD_RUN_DETAIL = {
   ...OLD_RUN,
-  originalInput: 'Implementa un CuitValidator',
+  originalInput: 'Implement a CuitValidator',
   errorMessage: 'Ollama timeout',
   steps: [
     {
       stepIndex: 0,
       stepId: 'generate-code',
       agentId: 'code-generator',
-      displayName: 'Generar código',
+      displayName: 'Generate code',
       model: 'qwen2.5:7b',
       output: 'class CuitValidator {}',
       durationMs: 500,
@@ -67,7 +67,7 @@ const OLD_RUN_DETAIL = {
     },
   ],
 };
-const LOCK_NOTE = 'Selectores bloqueados durante la corrida';
+const LOCK_NOTE = 'Selectors locked while running';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -140,24 +140,24 @@ describe('Workbench instrument console', () => {
 
     const main = root.querySelector('main')!;
     const form = main.querySelector('form')!;
-    expect(form.getAttribute('aria-label')).toBe('Especificación');
+    expect(form.getAttribute('aria-label')).toBe('Specification');
     expect(form.contains(prompt())).toBe(true);
     expect(main.querySelector('h1')?.id).toBe('workbench-heading');
-    expect(follows(form, main.querySelector('ol[aria-label="Etapas del pipeline"]')!)).toBe(true);
+    expect(follows(form, main.querySelector('ol[aria-label="Pipeline stages"]')!)).toBe(true);
     // S1: the history is no longer part of the workbench; it is the main content of /historial.
-    expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Run history"]')).toBeNull();
     await goTo('/historial');
-    expect(root.querySelector('main')!.contains(root.querySelector('[aria-label="Historial de ejecuciones"]'))).toBe(true);
+    expect(root.querySelector('main')!.contains(root.querySelector('[aria-label="Run history"]'))).toBe(true);
     expect(root.querySelector('form')).toBeNull();
   });
 
-  it('lists the quick examples under an "Ejemplos" heading and loads one into the prompt', async () => {
+  it('lists the quick examples under an "Examples" heading and loads one into the prompt', async () => {
     await render();
 
-    const list = Array.from(root.querySelectorAll('ul')).find((ul) => labelledByText(ul) === 'Ejemplos');
+    const list = Array.from(root.querySelectorAll('ul')).find((ul) => labelledByText(ul) === 'Examples');
     expect(list).toBeTruthy();
     const items = Array.from(list!.querySelectorAll<HTMLButtonElement>('li > button'));
-    expect(items.map(text)).toEqual(['Clase Money inmutable', 'Validador de CUIT', 'RateLimiter en memoria']);
+    expect(items.map(text)).toEqual(['Immutable Money class', 'CUIT validator', 'In-memory RateLimiter']);
     expect(items.every((b) => b.type === 'button')).toBe(true);
 
     items[1].click();
@@ -172,7 +172,7 @@ describe('Workbench instrument console', () => {
 
     // Saved runs are opened from the history page (S1) on their own page (S2).
     await goTo('/historial');
-    const entry = root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!;
+    const entry = root.querySelector<HTMLAnchorElement>('[aria-label="Run history"] tbody th[scope="row"] a')!;
     entry.click();
     await settle();
     http.expectOne('/api/runs/run-1').flush(OLD_RUN_DETAIL);
@@ -183,7 +183,7 @@ describe('Workbench instrument console', () => {
     const terms = Array.from(summary!.querySelectorAll('dt')).map(text);
     const values = Array.from(summary!.querySelectorAll('dd')).map(text);
     // S2: the saved run's page adds its model and date to the status and total.
-    expect(terms).toEqual(['Estado', 'Total', 'Modelo', 'Fecha']);
+    expect(terms).toEqual(['Status', 'Total', 'Model', 'Date']);
     expect(values.slice(0, 3)).toEqual(['Error', '800 ms', OLD_RUN_DETAIL.model]);
     expect(summary!.querySelectorAll('dd')[3].querySelector('time')?.getAttribute('datetime')).toBe(OLD_RUN_DETAIL.createdAt);
     // The workbench's own summary stays empty: viewing a saved run does not load it there.
@@ -202,12 +202,12 @@ describe('Workbench instrument console', () => {
     expect(locked().every((el) => el.getAttribute('title') === null)).toBe(true);
     expect(text(root)).not.toContain(LOCK_NOTE);
 
-    prompt().value = 'Crea un record Money inmutable';
+    prompt().value = 'Create an immutable Money record';
     prompt().dispatchEvent(new Event('input'));
     await settle();
-    button('Ejecutar pipeline')!.click();
+    button('Run pipeline')!.click();
     await settle();
-    expect(locked().every((el) => el.getAttribute('title') === 'Bloqueado durante la corrida')).toBe(true);
+    expect(locked().every((el) => el.getAttribute('title') === 'Locked while running')).toBe(true);
     // The reason is no longer visible copy.
     expect(text(root)).not.toContain(LOCK_NOTE);
     expect(root.querySelectorAll('[aria-live]').length).toBe(1);

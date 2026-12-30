@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  MODEL_SLOTS,
   Observation,
   Observatory,
   ObservatoryRow,
@@ -70,6 +71,7 @@ export class ObservatoryStage {
     const s = this.sentence();
     return s.kind === 'best' ? this.modelIndex(s.model) : 0;
   });
+  readonly sentenceModelSlot = computed(() => ((this.sentenceModelIndex() % MODEL_SLOTS) + MODEL_SLOTS) % MODEL_SLOTS);
 
   private readonly stageObservations = computed(() =>
     this.view().observations.filter((o) => o.stepId === this.row().stage.stepId),
@@ -99,8 +101,8 @@ export class ObservatoryStage {
 
   readonly groupLabel = computed(
     () =>
-      `Etapa ${this.row().stage.name}: una fila por modelo, cada ejecución un punto. ` +
-      'Flechas: izquierda y derecha entre ejecuciones, arriba y abajo entre modelos.',
+      `Stage ${this.row().stage.name}: one row per model, each run a point. ` +
+      'Arrow keys: left and right between runs, up and down between models.',
   );
 
   constructor() {

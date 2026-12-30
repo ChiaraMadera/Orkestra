@@ -59,13 +59,13 @@ export class App implements OnInit {
   readonly skipLabel = computed(() => {
     switch (this.mainHeadingId()) {
       case HISTORY_HEADING_ID:
-        return 'Saltar al historial';
+        return 'Skip to history';
       case RUN_DETAIL_HEADING_ID:
-        return 'Saltar a la ejecución';
+        return 'Skip to run';
       case OBSERVATORY_HEADING_ID:
-        return 'Saltar al observatorio';
+        return 'Skip to observatory';
       default:
-        return 'Saltar al área de trabajo';
+        return 'Skip to workbench';
     }
   });
 

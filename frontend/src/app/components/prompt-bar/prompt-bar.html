@@ -1,102 +1,113 @@
-<label for="prompt-input" class="visually-hidden">{{ store.inputLabel() }}</label>
-<textarea
-  id="prompt-input"
-  name="prompt"
-  rows="3"
-  required
-  [placeholder]="store.promptPlaceholder()"
-  [ngModel]="store.promptInput()"
-  (ngModelChange)="store.setPrompt($event)"
-  (keydown)="onTextareaKeydown($event)"
-  [disabled]="store.isRunning()"
-  [attr.title]="lockReason()"
-></textarea>
+<div class="prompt-well">
+  <label for="prompt-input" class="visually-hidden">{{ store.inputLabel() }}</label>
+  <textarea
+    id="prompt-input"
+    name="prompt"
+    rows="3"
+    required
+    [placeholder]="store.promptPlaceholder()"
+    [ngModel]="store.promptInput()"
+    (ngModelChange)="store.setPrompt($event)"
+    (keydown)="onTextareaKeydown($event)"
+    [disabled]="store.isRunning()"
+    [attr.title]="lockReason()"
+  ></textarea>
+</div>
 
 <div class="controls">
-  <div class="mode" role="group" aria-label="Modo de ejecución">
-    <button
-      type="button"
-      [attr.aria-pressed]="store.mode() === 'pipeline'"
-      [disabled]="store.isRunning()"
-      [attr.title]="lockReason()"
-      (click)="store.setMode('pipeline')"
-    >
-      Pipeline
-    </button>
-    <button
-      type="button"
-      [attr.aria-pressed]="store.mode() === 'agent'"
-      [disabled]="store.isRunning()"
-      [attr.title]="lockReason()"
-      (click)="store.setMode('agent')"
-    >
-      Agente
-    </button>
+  <div class="ctrl-group">
+    <span class="ctrl-label" aria-hidden="true">Mode</span>
+    <div class="mode" role="group" aria-label="Execution mode">
+      <button
+        type="button"
+        [attr.aria-pressed]="store.mode() === 'pipeline'"
+        [disabled]="store.isRunning()"
+        [attr.title]="lockReason()"
+        (click)="store.setMode('pipeline')"
+      >
+        Pipeline
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="store.mode() === 'agent'"
+        [disabled]="store.isRunning()"
+        [attr.title]="lockReason()"
+        (click)="store.setMode('agent')"
+      >
+        Agent
+      </button>
+    </div>
   </div>
-  <span class="dot" aria-hidden="true">·</span>
-  <span class="selw">
-    <label for="model-select" class="visually-hidden">Modelo</label>
-    <select
-      id="model-select"
-      name="model"
-      [ngModelOptions]="{ standalone: true }"
-      [ngModel]="store.selectedModel()"
-      (ngModelChange)="store.setModel($event)"
-      [disabled]="store.isRunning() || store.models().length === 0"
-      [attr.title]="lockReason()"
-    >
-      @if (store.models().length === 0) {
-        <option value="">Sin modelos detectados</option>
-      }
-      @for (m of store.models(); track m) {
-        <option [value]="m">{{ m }}</option>
-      }
-    </select>
-  </span>
-  <span class="dot" aria-hidden="true">·</span>
-  <span class="selw">
-    <label for="target-select" class="visually-hidden">
-      {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
-    </label>
-    <select
-      id="target-select"
-      name="target"
-      [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
-      (ngModelChange)="store.onTargetChange($event)"
-      [disabled]="store.isRunning()"
-      [attr.title]="lockReason()"
-    >
-      @if (store.mode() === 'pipeline') {
-        @for (p of store.pipelines(); track p.id) {
-          <option [value]="p.id">{{ p.displayName }}</option>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label" aria-hidden="true">Local model</span>
+    <span class="quiet-select">
+      <label for="model-select" class="visually-hidden">Model</label>
+      <select
+        id="model-select"
+        name="model"
+        [ngModelOptions]="{ standalone: true }"
+        [ngModel]="store.selectedModel()"
+        (ngModelChange)="store.setModel($event)"
+        [disabled]="store.isRunning() || store.models().length === 0"
+        [attr.title]="lockReason()"
+      >
+        @if (store.models().length === 0) {
+          <option value="">No models detected</option>
         }
-      } @else {
-        @for (a of store.agents(); track a.id) {
-          <option [value]="a.id">{{ a.displayName }}</option>
+        @for (m of store.models(); track m) {
+          <option [value]="m">{{ m }}</option>
         }
-      }
-    </select>
-  </span>
+      </select>
+    </span>
+  </div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label" aria-hidden="true">{{ store.mode() === 'pipeline' ? 'Sequence' : 'Agent' }}</span>
+    <span class="quiet-select">
+      <label for="target-select" class="visually-hidden">
+        {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agent' }}
+      </label>
+      <select
+        id="target-select"
+        name="target"
+        [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
+        (ngModelChange)="store.onTargetChange($event)"
+        [disabled]="store.isRunning()"
+        [attr.title]="lockReason()"
+      >
+        @if (store.mode() === 'pipeline') {
+          @for (p of store.pipelines(); track p.id) {
+            <option [value]="p.id">{{ p.displayName }}</option>
+          }
+        } @else {
+          @for (a of store.agents(); track a.id) {
+            <option [value]="a.id">{{ a.displayName }}</option>
+          }
+        }
+      </select>
+    </span>
+  </div>
 
   @if (!store.isRunning()) {
-    <!-- El nombre accesible conserva el objetivo; el atajo visible se anuncia con aria-keyshortcuts. -->
+    <!-- Accessible name preserves the target; the visible shortcut is announced via aria-keyshortcuts. -->
     <button
       type="submit"
       class="go run"
       aria-keyshortcuts="Control+Enter Meta+Enter"
-      [attr.aria-label]="store.mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente'"
+      [attr.aria-label]="store.mode() === 'pipeline' ? 'Run pipeline' : 'Run agent'"
       [disabled]="!store.canSubmit()"
     >
-      <span>Ejecutar</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
+      <span>Run</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
     </button>
   } @else {
-    <button type="button" class="go" (click)="store.cancel()">Cancelar</button>
+    <button type="button" class="go cancel" (click)="store.cancel()">Cancel</button>
   }
 </div>
 
 @if (!store.isRunning() && store.presets().length > 0) {
   <div class="examples">
-    <h3 id="presets-heading">Ejemplos</h3>
+    <h3 id="presets-heading">Examples</h3>
     <ul aria-labelledby="presets-heading">
       @for (preset of store.presets(); track preset.label) {
         <li>

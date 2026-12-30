@@ -68,7 +68,7 @@ export class PipelineStage {
   readonly targetId = computed(() => this.view.targetId());
 
   readonly listLabel = computed(() =>
-    this.targetId().startsWith(agentTargetId('')) ? 'Etapa del agente' : 'Etapas del pipeline',
+    this.targetId().startsWith(agentTargetId('')) ? 'Agent stage' : 'Pipeline stages',
   );
 
   readonly medians = computed(() =>
@@ -139,26 +139,26 @@ export class PipelineStage {
 
   medianText(median: StageMedian): string {
     if (median.medianMs === null) {
-      return 'sin mediana previa';
+      return 'no prior median';
     }
-    const runs = median.samples === 1 ? 'corrida anterior' : 'corridas anteriores';
-    return `mediana ${formatSeconds(median.medianMs)} de ${median.samples} ${runs}`;
+    const runs = median.samples === 1 ? 'prior run' : 'prior runs';
+    return `median ${formatSeconds(median.medianMs)} from ${median.samples} ${runs}`;
   }
 
   private describe(step: StepViewState, layout: StageLayout, median: StageMedian): string {
     let bar: string;
     if (layout.live) {
-      bar = `Desde ${formatSeconds(layout.startMs)}, en curso hace ${formatSeconds(layout.barMs)}`;
+      bar = `From ${formatSeconds(layout.startMs)}, running for ${formatSeconds(layout.barMs)}`;
     } else if (layout.barMs !== null) {
-      bar = `De ${formatSeconds(layout.startMs)} a ${formatSeconds(layout.startMs + layout.barMs)}`;
+      bar = `From ${formatSeconds(layout.startMs)} to ${formatSeconds(layout.startMs + layout.barMs)}`;
     } else if (layout.ghostMs !== null) {
-      bar = `Prevista desde ${formatSeconds(layout.startMs)} hasta ${formatSeconds(layout.startMs + layout.ghostMs)}`;
+      bar = `Expected from ${formatSeconds(layout.startMs)} to ${formatSeconds(layout.startMs + layout.ghostMs)}`;
     } else if (step.status === 'CANCELLED') {
-      bar = 'Cancelada sin duración registrada';
+      bar = 'Cancelled with no recorded duration';
     } else if (this.projectPending()) {
-      bar = 'Sin duración';
+      bar = 'No duration';
     } else {
-      bar = 'No ejecutada';
+      bar = 'Not run';
     }
     return `${bar}; ${this.medianText(median)}`;
   }

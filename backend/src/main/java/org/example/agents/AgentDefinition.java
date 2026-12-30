@@ -63,7 +63,7 @@ public record AgentDefinition(
 
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("'" + field + "' no puede estar vacío");
+            throw new IllegalArgumentException("'" + field + "' must not be blank");
         }
     }
 }

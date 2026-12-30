@@ -4,7 +4,7 @@
     <h2 [id]="'stage-h' + index()"><span class="num">{{ index() + 1 }}</span>{{ row().stage.name }}</h2>
     <p class="answer" [class.none]="s.kind === 'none'">
       @if (s.kind === 'best') {
-        Mejor: <span class="who" [attr.data-m]="sentenceModelIndex() % 3"><app-model-glyph [index]="sentenceModelIndex()" [size]="16" /><span class="wn">{{ s.model }}</span></span>&ngsp;<span class="nw">· <span class="num">{{ s.median }}</span> · <span class="num">n={{ s.n }}</span></span>
+        Best: <span class="who" [attr.data-m]="sentenceModelSlot()"><app-model-glyph [index]="sentenceModelIndex()" [size]="16" /><span class="wn">{{ s.model }}</span></span>&ngsp;<span class="nw">· <span class="num">{{ s.median }}</span> · <span class="num">n={{ s.n }}</span></span>
         @if (s.excluded; as excluded) {
           <span class="excl"> · {{ excluded.text }}</span>
         }
@@ -23,8 +23,8 @@
           }
         </div>
       </div>
-      <div class="hl">Evolución</div>
-      <div class="hr">Completadas</div>
+      <div class="hl">Trend</div>
+      <div class="hr">Completed</div>
     </div>
     @for (r of races(); track r.cell.model) {
       <app-observatory-race

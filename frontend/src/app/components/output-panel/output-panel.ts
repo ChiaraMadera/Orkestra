@@ -19,11 +19,11 @@ export class OutputPanel {
   readonly heading = computed(() => {
     const visible = this.view.visibleSteps();
     if (visible.length === 0) {
-      return 'Salida';
+      return 'Output';
     }
     if (visible.length > 1) {
-      return `Salida · ${visible.length} etapas`;
+      return `Output · ${visible.length} stages`;
     }
-    return `Salida · ${visible[0].step.displayName}`;
+    return `Output · ${visible[0].step.displayName}`;
   });
 }

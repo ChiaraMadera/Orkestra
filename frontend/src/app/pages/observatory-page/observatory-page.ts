@@ -8,9 +8,9 @@ import { CLOCK } from '../../core/utils/clock';
 import { Period, buildObservatory, formatDayYear, trendDomain } from '../../core/utils/observatory';
 
 const PERIOD_TEXT: Record<Period, string> = {
-  '7d': 'los últimos 7 días',
-  '30d': 'los últimos 30 días',
-  all: 'todo el historial',
+  '7d': 'the last 7 days',
+  '30d': 'the last 30 days',
+  all: 'all history',
 };
 
 /** What the page shows under the filters. */
@@ -105,8 +105,8 @@ export class ObservatoryPage {
   /** The way out of an empty period: a wider one. */
   readonly widerPeriod = computed<{ period: Period; label: string }>(() =>
     this.period() === '30d'
-      ? { period: 'all', label: 'Ver todo el historial' }
-      : { period: '30d', label: 'Ver últimos 30 días' },
+      ? { period: 'all', label: 'View all history' }
+      : { period: '30d', label: 'View last 30 days' },
   );
 
   selectPipeline(id: string): void {
@@ -135,11 +135,11 @@ export class ObservatoryPage {
     const period = this.periodText();
     const { observations, runs } = view.counts;
     if (observations === 0) {
-      this.store.announce(`${name}: sin ejecuciones en ${period}.`);
+      this.store.announce(`${name}: no runs in ${period}.`);
       return;
     }
-    const obs = observations === 1 ? '1 observación' : `${observations} observaciones`;
-    const ex = runs === 1 ? '1 ejecución' : `${runs} ejecuciones`;
-    this.store.announce(`${name}, ${period}: ${obs} de ${ex}.`);
+    const obs = observations === 1 ? '1 observation' : `${observations} observations`;
+    const ex = runs === 1 ? '1 run' : `${runs} runs`;
+    this.store.announce(`${name}, ${period}: ${obs} from ${ex}.`);
   }
 }

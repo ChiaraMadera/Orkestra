@@ -9,12 +9,12 @@
       <button
         type="button"
         class="ghost-btn error-retry"
-        aria-label="Reintentar carga del catálogo"
+        aria-label="Retry loading catalog"
         [disabled]="store.loadingCatalog()"
         [attr.aria-busy]="store.loadingCatalog()"
         (click)="store.reloadCatalog()"
       >
-        Reintentar
+        Retry
       </button>
     }
   </div>

@@ -1,13 +1,21 @@
-/* La frase editable de filtros (artboard 02): letra grande y tenue, los selects subrayados en primario. */
+/* Barra de configuración del Banco de Pruebas (Patchbay Test Bench). */
 :host {
   display: block;
 }
 
 .ask {
-  --quiet-select-size: 1.375rem;
-  margin: 14px 0 22px;
-  font-size: 1.375rem;
-  line-height: 1.5;
+  --quiet-select-size: 1.05rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 22px 0 18px;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-size: 1.05rem;
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 
@@ -16,18 +24,19 @@
 }
 
 .sep {
-  margin: 0 6px;
+  margin: 0 4px;
+  color: var(--control-border);
 }
 
 @media (max-width: 759px) {
   .ask {
-    --quiet-select-size: 1.1875rem;
-    display: flex;
+    --quiet-select-size: 1rem;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
-    margin: 8px 0 32px;
-    font-size: 1.1875rem;
+    gap: 8px;
+    margin: 14px 0 20px;
+    padding: 12px 14px;
+    font-size: 1rem;
   }
 
   .sep {

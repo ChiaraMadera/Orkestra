@@ -28,76 +28,76 @@ public final class AgentRegistry {
     private AgentRegistry(List<AgentDefinition> definitions) {
         Objects.requireNonNull(definitions, "definitions");
         if (definitions.isEmpty()) {
-            throw new IllegalArgumentException("El registro debe contener al menos un agente");
+            throw new IllegalArgumentException("Registry must contain at least one agent");
         }
         Set<String> seenIds = new HashSet<>();
         for (AgentDefinition definition : definitions) {
             Objects.requireNonNull(definition, "definition");
             if (!seenIds.add(definition.id())) {
-                throw new IllegalArgumentException("ID de agente duplicado: " + definition.id());
+                throw new IllegalArgumentException("Duplicate agent ID: " + definition.id());
             }
         }
         this.definitions = List.copyOf(definitions);
     }
 
     /**
-     * Crea un registro con la lista de agentes proporcionada.
+     * Creates a registry with the provided list of agents.
      */
     public static AgentRegistry of(List<AgentDefinition> definitions) {
         return new AgentRegistry(definitions);
     }
 
     /**
-     * Registro por defecto de la aplicación.
+     * Default application registry.
      */
     public static AgentRegistry defaultRegistry() {
         return of(List.of(
                 AgentDefinition.fromSystemPrompt(
                         "code-generator",
-                        "Generador de código",
-                        "Ingrese las especificaciones del código:",
+                        "Code Generator",
+                        "Enter the code specifications:",
                         GeneratorCodePrompt.SYSTEM_PROMPT,
                         0.2),
                 AgentDefinition.fromSystemPrompt(
                         "text-translator",
-                        "Traductor de textos al español",
-                        "Ingrese el texto a traducir:",
+                        "Spanish Text Translator",
+                        "Enter the text to translate:",
                         TranslatorTextPrompt.SYSTEM_PROMPT,
                         0.3),
                 AgentDefinition.fromSystemPrompt(
                         "test-generator",
-                        "Generador de tests JUnit",
-                        "Ingrese el código para generar tests:",
+                        "JUnit Test Generator",
+                        "Enter the code to generate tests for:",
                         TestGeneratorPrompt.SYSTEM_PROMPT,
                         0.2),
                 AgentDefinition.fromSystemPrompt(
                         "code-reviewer",
-                        "Revisor de código",
-                        "Ingrese el código a revisar:",
+                        "Code Reviewer",
+                        "Enter the code to review:",
                         CodeReviewerPrompt.SYSTEM_PROMPT,
                         0.3),
                 AgentDefinition.fromSystemPrompt(
                         "bug-diagnoser",
-                        "Diagnosticador de bugs",
-                        "Ingrese el código y el error o stack trace:",
+                        "Bug Diagnoser",
+                        "Enter the code and error or stack trace:",
                         BugDiagnoserPrompt.SYSTEM_PROMPT,
                         0.2),
                 AgentDefinition.fromSystemPrompt(
                         "bug-fixer",
-                        "Corrector de bugs",
-                        "Ingrese el código con el error y su diagnóstico:",
+                        "Bug Fixer",
+                        "Enter the code with the error and its diagnosis:",
                         BugFixerPrompt.SYSTEM_PROMPT,
                         0.2),
                 AgentDefinition.fromSystemPrompt(
                         "story-writer",
-                        "Redactor de historias de usuario",
-                        "Ingrese el requisito:",
+                        "User Story Writer",
+                        "Enter the requirement:",
                         StoryWriterPrompt.SYSTEM_PROMPT,
                         0.4),
                 AgentDefinition.fromSystemPrompt(
                         "gherkin-writer",
-                        "Redactor de escenarios Gherkin",
-                        "Ingrese el requisito y sus historias de usuario:",
+                        "Gherkin Scenario Writer",
+                        "Enter the requirement and its user stories:",
                         GherkinWriterPrompt.SYSTEM_PROMPT,
                         0.2)
         ));

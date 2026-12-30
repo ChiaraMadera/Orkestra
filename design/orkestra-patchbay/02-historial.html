@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Orkestra — Propuesta A: Historial (Registro de Trazas)</title>
+    <style>
+      :root {
+        --chassis: #131513;
+        --deck: #1c1f1b;
+        --deck-head: #232722;
+        --deck-raised: #2a2f28;
+        --well: #101210;
+        --rail: #323730;
+        --rail-strong: #5a6256;
+
+        --ink: #efefe9;
+        --ink-sec: #a0a59a;
+        --ink-dim: #7b8075;
+
+        --signal: #d8c27a;
+        --signal-ink: #111210;
+        --signal-tint: rgba(216, 194, 122, 0.11);
+
+        --ok: #6fbf86;
+        --err: #e06b63;
+        --cancel: #969a90;
+
+        /* Tres tonos apagados y bien diferenciados por posición de etapa (sin chocar con error/ámbar/cancelado) */
+        --stage-1: #6ea8e6;
+        --stage-2: #a98bdb;
+        --stage-3: #55bfc2;
+
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        color-scheme: dark;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--chassis);
+        background-image:
+          radial-gradient(ellipse 75% 320px at 50% 0%, rgba(216, 194, 122, 0.075), transparent 72%),
+          radial-gradient(ellipse 45% 260px at 85% 20%, rgba(110, 168, 230, 0.055), transparent 70%),
+          radial-gradient(rgba(239, 239, 233, 0.055) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 20px 20px;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--signal);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ── Topbar ─────────────────────────────────────────────────────── */
+      header.topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 44px;
+        padding: 0 24px;
+        background: var(--chassis);
+        border-bottom: 1px solid var(--rail);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      nav.main-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      nav.main-nav a {
+        display: inline-flex;
+        align-items: center;
+        border-bottom: 2px solid transparent;
+        min-block-size: 43px;
+        padding: 0 12px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--ink-sec);
+        text-decoration: none;
+        transition: color 140ms ease, border-color 140ms ease;
+      }
+
+      nav.main-nav a:hover {
+        color: var(--ink);
+      }
+
+      nav.main-nav a[aria-current='page'] {
+        color: var(--ink);
+        border-bottom-color: var(--signal);
+      }
+
+      /* ── Bench Shell ────────────────────────────────────────────────── */
+      main.bench {
+        width: min(1040px, 100%);
+        margin: 0 auto;
+        padding: 28px 24px 88px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        font-size: 0.82rem;
+        color: var(--ink-sec);
+        text-decoration: none;
+      }
+
+      .back-link:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+
+      /* ── Trace Log Deck ─────────────────────────────────────────────── */
+      .trace-deck {
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .deck-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--rail);
+        background: color-mix(in oklab, var(--deck), black 14%);
+      }
+
+      .deck-title {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .deck-title h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      .count-pill {
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      .deck-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .filter-select {
+        background: var(--well);
+        border: 1px solid var(--rail-strong);
+        border-radius: 3px;
+        padding: 5px 10px;
+        min-block-size: 34px;
+        font-size: 0.8rem;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .ghost-btn {
+        background: transparent;
+        border: 1px solid var(--rail-strong);
+        border-radius: 3px;
+        padding: 0 12px;
+        min-block-size: 34px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--ink);
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+
+      .ghost-btn:hover {
+        background: var(--deck-raised);
+      }
+
+      /* ── Trace Table inside recessed well ───────────────────────────── */
+      .table-wrap {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        background: var(--well);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.83rem;
+      }
+
+      thead th {
+        padding: 10px 14px;
+        text-align: left;
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ink-dim);
+        border-bottom: 1px solid var(--rail);
+        background: color-mix(in oklab, var(--deck), var(--well) 55%);
+        white-space: nowrap;
+      }
+
+      thead th:first-child,
+      tbody th:first-child {
+        padding-left: 18px;
+      }
+
+      thead th:last-child,
+      tbody td:last-child {
+        padding-right: 18px;
+      }
+
+      .num {
+        text-align: right;
+      }
+
+      .group-row th {
+        padding: 12px 18px 8px;
+        background: var(--deck);
+        border-top: 1px solid var(--rail);
+        border-bottom: 1px solid var(--rail);
+        font-family: var(--font-display);
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      tbody tr.trace-row {
+        cursor: pointer;
+        transition: background-color 130ms ease;
+      }
+
+      tbody tr.trace-row:hover {
+        background: color-mix(in oklab, var(--deck), white 3%);
+      }
+
+      tbody tr.trace-row td,
+      tbody tr.trace-row th {
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--rail);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+
+      .trace-link {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .trace-top {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .trace-link:hover .trace-date {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .trace-prompt {
+        max-inline-size: 360px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.78rem;
+        font-weight: 400;
+        color: var(--ink-sec);
+      }
+
+      .model-tag {
+        display: inline-block;
+        padding: 2px 7px;
+        border: 1px solid var(--rail);
+        border-radius: 2px;
+        background: var(--deck);
+        font-size: 0.74rem;
+        color: var(--ink-sec);
+      }
+
+      .status-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.8rem;
+      }
+
+      .status-cell[data-st='ok'] .glyph {
+        color: var(--ok);
+      }
+
+      .status-cell[data-st='err'] .glyph {
+        color: var(--err);
+      }
+
+      .status-cell[data-st='cancel'] .glyph {
+        color: var(--cancel);
+      }
+
+      /* Mini-circuit stacked stage bar */
+      td.mix {
+        width: 100%;
+        min-width: 180px;
+      }
+
+      .channel {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 10px;
+        padding: 2px;
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 2px;
+      }
+
+      .seg {
+        height: 100%;
+        min-width: 4px;
+        border-radius: 1px;
+      }
+
+      .group-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+      }
+
+      .stage-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--font-sans);
+        font-size: 0.74rem;
+        font-weight: 400;
+        color: var(--ink-sec);
+      }
+
+      .stage-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 1px;
+        display: inline-block;
+      }
+
+      .swatch.s1 {
+        background: var(--stage-1);
+      }
+
+      .swatch.s2 {
+        background: var(--stage-2);
+      }
+
+      .swatch.s3 {
+        background: var(--stage-3);
+      }
+
+      .seg.s1 {
+        background: var(--stage-1);
+      }
+
+      .seg.s2 {
+        background: var(--stage-2);
+      }
+
+      .seg.s3 {
+        background: var(--stage-3);
+      }
+
+      .seg.err {
+        background: var(--err);
+      }
+
+      .seg.cancel {
+        background: var(--cancel);
+      }
+
+      .seg.skip {
+        background: transparent;
+        border: 1px dashed var(--rail-strong);
+      }
+
+      .dur-total {
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .replay-hint {
+        font-size: 0.74rem;
+        color: var(--ink-dim);
+        padding-left: 8px;
+      }
+
+      tbody tr.trace-row:hover .replay-hint {
+        color: var(--signal);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="01-mesa-de-senal.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5.4 8.2 A7.6 7.6 0 0 1 18.6 8.2" stroke="#d8c27a" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M19.3 13.8 A7.6 7.6 0 0 1 12.8 19.5" stroke="#ecece6" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M9.6 19.2 A7.6 7.6 0 0 1 4.6 13.2" stroke="#969a90" stroke-width="2.3" stroke-linecap="round" />
+          <circle cx="12" cy="4.4" r="2.2" fill="#d8c27a" />
+          <circle cx="18.8" cy="15.8" r="2" fill="#ecece6" />
+          <circle cx="5.2" cy="15.8" r="2" fill="#969a90" />
+        </svg>
+        <span>Orkestra</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Principal">
+        <a href="01-mesa-de-senal.html">Workbench</a>
+        <a href="02-historial.html" aria-current="page">Historial</a>
+        <a href="04-observatorio.html">Observatorio</a>
+      </nav>
+    </header>
+
+    <main class="bench">
+      <a class="back-link" href="01-mesa-de-senal.html">‹ Volver a la mesa de trabajo</a>
+
+      <section class="trace-deck" aria-labelledby="hist-title">
+        <div class="deck-head">
+          <div class="deck-title">
+            <h1 id="hist-title">Registro de ejecuciones</h1>
+            <span class="count-pill mono" id="run-count">5 corridas guardadas</span>
+          </div>
+          <div class="deck-actions">
+            <select class="filter-select" id="model-filter" aria-label="Filtrar por modelo">
+              <option value="all">Todos los modelos</option>
+              <option value="llama3.2:3b">llama3.2:3b</option>
+              <option value="qwen3:8b">qwen3:8b</option>
+            </select>
+            <button type="button" class="ghost-btn">Actualizar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ejecución</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Reparto por etapa</th>
+                <th scope="col" class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group-row">
+                <th colspan="4" scope="colgroup">
+                  <div class="group-head">
+                    <span>Código → Tests → Review <span class="count-pill mono">· 6</span></span>
+                    <span class="stage-legend" aria-hidden="true">
+                      <span><i class="swatch s1"></i>01 Código</span>
+                      <span><i class="swatch s2"></i>02 Tests</span>
+                      <span><i class="swatch s3"></i>03 Review</span>
+                    </span>
+                  </div>
+                </th>
+              </tr>
+              <tr class="trace-row" data-model="llama3.2:3b" onclick="location.href='03-detalle-corrida.html'">
+                <th scope="row">
+                  <a class="trace-link" href="03-detalle-corrida.html">
+                    <span class="trace-top">
+                      <span class="trace-date mono">29 dic, 19:05</span>
+                      <span class="model-tag mono">llama3.2:3b</span>
+                    </span>
+                    <span class="trace-prompt">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable…</span>
+                  </a>
+                </th>
+                <td>
+                  <span class="status-cell" data-st="ok"><span class="glyph" aria-hidden="true">✓</span> Completado</span>
+                </td>
+                <td class="mix">
+                  <div class="channel" title="Generar código 68.2 s · Tests 89.4 s · Review 55.9 s">
+                    <span class="seg s1" style="flex-grow: 68"></span>
+                    <span class="seg s2" style="flex-grow: 89"></span>
+                    <span class="seg s3" style="flex-grow: 56"></span>
+                  </div>
+                </td>
+                <td class="num mono">
+                  <span class="dur-total">213.5 s</span>
+                  <span class="replay-hint">Abrir</span>
+                </td>
+              </tr>
+              <tr class="trace-row" data-model="qwen3:8b" onclick="location.href='03-detalle-corrida.html'">
+                <th scope="row">
+                  <a class="trace-link" href="03-detalle-corrida.html">
+                    <span class="trace-top">
+                      <span class="trace-date mono">28 dic, 21:40</span>
+                      <span class="model-tag mono">qwen3:8b</span>
+                    </span>
+                    <span class="trace-prompt">Implementá un validador de CUIT argentino con cálculo de dígito verificador…</span>
+                  </a>
+                </th>
+                <td>
+                  <span class="status-cell" data-st="ok"><span class="glyph" aria-hidden="true">✓</span> Completado</span>
+                </td>
+                <td class="mix">
+                  <div class="channel" title="Generar código 52.1 s · Tests 70.3 s · Review 41.0 s">
+                    <span class="seg s1" style="flex-grow: 52"></span>
+                    <span class="seg s2" style="flex-grow: 70"></span>
+                    <span class="seg s3" style="flex-grow: 41"></span>
+                  </div>
+                </td>
+                <td class="num mono">
+                  <span class="dur-total">163.4 s</span>
+                  <span class="replay-hint">Abrir</span>
+                </td>
+              </tr>
+              <tr class="trace-row" data-model="llama3.2:3b" onclick="location.href='03-detalle-corrida.html'">
+                <th scope="row">
+                  <a class="trace-link" href="03-detalle-corrida.html">
+                    <span class="trace-top">
+                      <span class="trace-date mono">27 dic, 18:12</span>
+                      <span class="model-tag mono">llama3.2:3b</span>
+                    </span>
+                    <span class="trace-prompt">RateLimiter en memoria por ventana deslizante thread-safe con Clock inyectable…</span>
+                  </a>
+                </th>
+                <td>
+                  <span class="status-cell" data-st="cancel"><span class="glyph" aria-hidden="true">□</span> Cancelado</span>
+                </td>
+                <td class="mix">
+                  <div class="channel" title="Generar código 71.0 s · Tests cancelado · Review sin ejecutar">
+                    <span class="seg s1" style="flex-grow: 71"></span>
+                    <span class="seg cancel" style="flex-grow: 24"></span>
+                    <span class="seg skip" style="flex-grow: 45"></span>
+                  </div>
+                </td>
+                <td class="num mono">
+                  <span class="dur-total">95.0 s</span>
+                  <span class="replay-hint">Abrir</span>
+                </td>
+              </tr>
+              <tr class="trace-row" data-model="llama3.2:3b" onclick="location.href='03-detalle-corrida.html'">
+                <th scope="row">
+                  <a class="trace-link" href="03-detalle-corrida.html">
+                    <span class="trace-top">
+                      <span class="trace-date mono">26 dic, 20:48</span>
+                      <span class="model-tag mono">llama3.2:3b</span>
+                    </span>
+                    <span class="trace-prompt">Parser de expresiones cron de 5 campos con validación de rangos y siguiente ejecución…</span>
+                  </a>
+                </th>
+                <td>
+                  <span class="status-cell" data-st="err"><span class="glyph" aria-hidden="true">✕</span> Error</span>
+                </td>
+                <td class="mix">
+                  <div class="channel" title="Generar código 91.2 s · Tests error">
+                    <span class="seg s1" style="flex-grow: 91"></span>
+                    <span class="seg err" style="flex-grow: 18"></span>
+                    <span class="seg skip" style="flex-grow: 40"></span>
+                  </div>
+                </td>
+                <td class="num mono">
+                  <span class="dur-total">109.2 s</span>
+                  <span class="replay-hint">Abrir</span>
+                </td>
+              </tr>
+
+              <tr class="group-row">
+                <th colspan="4" scope="colgroup">
+                  <div class="group-head">
+                    <span>Diagnóstico → Corrección → Test de regresión <span class="count-pill mono">· 1</span></span>
+                    <span class="stage-legend" aria-hidden="true">
+                      <span><i class="swatch s1"></i>01 Diagnóstico</span>
+                      <span><i class="swatch s2"></i>02 Corrección</span>
+                      <span><i class="swatch s3"></i>03 Test</span>
+                    </span>
+                  </div>
+                </th>
+              </tr>
+              <tr class="trace-row" data-model="qwen3:8b" onclick="location.href='03-detalle-corrida.html'">
+                <th scope="row">
+                  <a class="trace-link" href="03-detalle-corrida.html">
+                    <span class="trace-top">
+                      <span class="trace-date mono">25 dic, 16:30</span>
+                      <span class="model-tag mono">qwen3:8b</span>
+                    </span>
+                    <span class="trace-prompt">NullPointerException al cancelar SSE stream cuando el cliente cierra antes del primer token…</span>
+                  </a>
+                </th>
+                <td>
+                  <span class="status-cell" data-st="ok"><span class="glyph" aria-hidden="true">✓</span> Completado</span>
+                </td>
+                <td class="mix">
+                  <div class="channel" title="Diagnóstico 34.5 s · Corrección 48.2 s · Test 39.1 s">
+                    <span class="seg s1" style="flex-grow: 35"></span>
+                    <span class="seg s2" style="flex-grow: 48"></span>
+                    <span class="seg s3" style="flex-grow: 39"></span>
+                  </div>
+                </td>
+                <td class="num mono">
+                  <span class="dur-total">121.8 s</span>
+                  <span class="replay-hint">Abrir</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const filter = document.getElementById('model-filter');
+      const rows = [...document.querySelectorAll('tr.trace-row')];
+      const count = document.getElementById('run-count');
+      filter.addEventListener('change', () => {
+        const val = filter.value;
+        let visible = 0;
+        rows.forEach((r) => {
+          const match = val === 'all' || r.dataset.model === val;
+          r.style.display = match ? '' : 'none';
+          if (match) visible++;
+        });
+        count.textContent = `${visible} ${visible === 1 ? 'corrida mostrada' : 'corridas mostradas'}`;
+      });
+    </script>
+  </body>
+</html>

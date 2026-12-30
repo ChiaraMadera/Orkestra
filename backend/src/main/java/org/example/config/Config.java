@@ -51,39 +51,39 @@ public final class Config {
         InputStream input = Config.class.getClassLoader().getResourceAsStream(RESOURCE);
         if (input == null) {
             throw new ConfigException(
-                    "No se encontró " + RESOURCE + " en el classpath; revisá src/main/resources");
+                    "Could not find " + RESOURCE + " on the classpath; check src/main/resources");
         }
         try (input) {
             return load(input, System.getenv());
         } catch (IOException e) {
-            throw new ConfigException("No se pudo leer " + RESOURCE, e);
+            throw new ConfigException("Could not read " + RESOURCE, e);
         }
     }
 
     /**
-     * Carga y valida la configuración desde un stream arbitrario.
+     * Loads and validates configuration from an arbitrary stream.
      *
-     * <p>Recibe el stream como parámetro para poder validar la configuración en tests
-     * sin depender del classpath.
+     * <p>Accepts the stream as a parameter so tests can validate configuration
+     * without depending on the classpath.
      */
     public static Config load(InputStream input) {
         return load(input, Map.of());
     }
 
     /**
-     * Carga y valida la configuración desde un stream permitiendo sobreescritura por
-     * variables de entorno ({@code OLLAMA_URL}, {@code OLLAMA_MODEL}, {@code OLLAMA_TIMEOUT_SECONDS}).
+     * Loads and validates configuration from a stream, allowing overrides via
+     * environment variables ({@code OLLAMA_URL}, {@code OLLAMA_MODEL}, {@code OLLAMA_TIMEOUT_SECONDS}).
      */
     public static Config load(InputStream input, Map<String, String> env) {
         if (input == null) {
-            throw new ConfigException("No se recibió contenido de configuración");
+            throw new ConfigException("No configuration content received");
         }
 
         Properties properties = new Properties();
         try {
             properties.load(new InputStreamReader(input, StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new ConfigException("No se pudo leer la configuración", e);
+            throw new ConfigException("Could not read configuration", e);
         }
 
         applyEnvOverride(properties, env, ENV_URL, URL_KEY);
@@ -131,7 +131,7 @@ public final class Config {
         String value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
             throw new ConfigException(
-                    "Falta la propiedad obligatoria '" + key + "' en " + RESOURCE);
+                    "Missing required property '" + key + "' in " + RESOURCE);
         }
         return value.trim();
     }
@@ -141,15 +141,15 @@ public final class Config {
         try {
             uri = new URI(url);
         } catch (URISyntaxException e) {
-            throw new ConfigException("'" + URL_KEY + "' no es una URL válida: " + url, e);
+            throw new ConfigException("'" + URL_KEY + "' is not a valid URL: " + url, e);
         }
 
         boolean httpScheme = "http".equalsIgnoreCase(uri.getScheme())
                 || "https".equalsIgnoreCase(uri.getScheme());
         if (!httpScheme || uri.getHost() == null) {
             throw new ConfigException(
-                    "'" + URL_KEY + "' debe ser una URL http o https con host, por ejemplo "
-                            + "http://localhost:11434/api/generate. Valor recibido: " + url);
+                    "'" + URL_KEY + "' must be an http or https URL with a host, for example "
+                            + "http://localhost:11434/api/generate. Received value: " + url);
         }
     }
 
@@ -161,13 +161,13 @@ public final class Config {
         try {
             long seconds = Long.parseLong(raw.trim());
             if (seconds <= 0) {
-                throw new NumberFormatException("debe ser positivo");
+                throw new NumberFormatException("must be positive");
             }
             return Duration.ofSeconds(seconds);
         } catch (NumberFormatException e) {
             throw new ConfigException(
-                    "'" + TIMEOUT_KEY + "' debe ser un número entero positivo de segundos. "
-                            + "Valor recibido: " + raw, e);
+                    "'" + TIMEOUT_KEY + "' must be a positive integer number of seconds. "
+                            + "Received value: " + raw, e);
         }
     }
 }

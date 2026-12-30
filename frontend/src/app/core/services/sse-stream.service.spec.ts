@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { parseSseBuffer } from './sse-stream.service';
 
 describe('parseSseBuffer', () => {
-  it('parsea eventos SSE nombrados con JSON y conserva el remanente incompleto', () => {
+  it('parses named SSE events with JSON and preserves the incomplete remainder', () => {
     const chunk1 =
       'event:step_started\n' +
-      'data:{"stepIndex":0,"stepId":"generate-code","displayName":"Generar código"}\n\n' +
+      'data:{"stepIndex":0,"stepId":"generate-code","displayName":"Generate code"}\n\n' +
       'event:step_chunk\n' +
       'data:{"stepIndex":0,"chunk":"class Foo';
 
@@ -15,7 +15,7 @@ describe('parseSseBuffer', () => {
     expect(first.messages[0].data).toEqual({
       stepIndex: 0,
       stepId: 'generate-code',
-      displayName: 'Generar código',
+      displayName: 'Generate code',
     });
     expect(first.remainder).toContain('event:step_chunk');
 
@@ -26,7 +26,7 @@ describe('parseSseBuffer', () => {
     expect(second.remainder).toBe('');
   });
 
-  it('soporta saltos CRLF e ignora comentarios keep-alive', () => {
+  it('supports CRLF line breaks and ignores keep-alive comments', () => {
     const raw = ': keep-alive\r\n\r\nevent:run_saved\r\ndata:{"runId":"abc-123"}\r\n\r\n';
     const result = parseSseBuffer(raw);
 

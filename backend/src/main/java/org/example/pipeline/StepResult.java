@@ -21,7 +21,7 @@ public record StepResult(
         Objects.requireNonNull(displayName, "displayName");
         Objects.requireNonNull(status, "status");
         if (durationMs < 0) {
-            throw new IllegalArgumentException("durationMs no puede ser negativo");
+            throw new IllegalArgumentException("durationMs must not be negative");
         }
     }
 }

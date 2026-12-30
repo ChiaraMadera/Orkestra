@@ -1,24 +1,38 @@
-/* Una etapa de la columna (artboard 01): fila de despliegue + salida debajo. Solo tokens de styles.css. */
+/* Una etapa del Patchbay: módulo mecanizado con identidad cromática por etapa + salida acoplada debajo. */
 :host {
   display: block;
-  margin-bottom: 6px;
-  --tone: var(--text-secondary);
+  container: stage-row / inline-size;
+  margin: 0;
+  --stage-hue: var(--stage-1);
+  --tone: var(--stage-hue);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--stage-hue), transparent 92%) 0%, var(--bg-surface) 75%);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid color-mix(in oklab, var(--stage-hue), var(--border-subtle) 25%);
+  border-radius: 3px;
+  padding: 4px 14px;
 }
 
 :host([data-tone='run']) {
   --tone: var(--status-run);
+  border-color: var(--status-run);
+  border-left-color: var(--status-run);
+  background: linear-gradient(180deg, rgba(216, 194, 122, 0.12) 0%, var(--bg-surface) 75%);
 }
 
 :host([data-tone='ok']) {
-  --tone: var(--status-ok);
+  --tone: var(--stage-hue);
+  border-left-color: var(--stage-hue);
 }
 
 :host([data-tone='err']) {
   --tone: var(--status-err);
+  border-color: color-mix(in oklab, var(--status-err), var(--border-subtle) 45%);
+  border-left-color: var(--status-err);
 }
 
 :host([data-tone='cancel']) {
   --tone: var(--status-cancel);
+  border-left-color: var(--status-cancel);
 }
 
 .sth {
@@ -64,6 +78,7 @@ button.tog:hover .nm {
   border-right: 1.5px solid var(--text-secondary);
   border-bottom: 1.5px solid var(--text-secondary);
   transform: rotate(-45deg);
+  transition: transform 150ms ease;
   flex: none;
   margin: 0 2px 0 0;
 }
@@ -199,6 +214,7 @@ figure {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
+  max-inline-size: 75ch;
 }
 
 .out.fold .txt {
@@ -249,24 +265,46 @@ figure {
   }
 }
 
-/* Copiar: texto discreto bajo la salida. */
+/* Barra superior de acciones de la salida con botón Copy visible y contrastado. */
+.out-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
 .copy {
-  margin-top: 4px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  color: var(--text-secondary);
-  font: 400 0.8125rem var(--font-sans);
-  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 10px;
+  background: var(--bg-code);
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  color: var(--text-primary);
+  font: 500 0.8125rem var(--font-sans);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.copy svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .copy:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent);
   color: var(--text-primary);
-  text-decoration: underline;
 }
 
-/* Pantalla angosta: nombre y tiempo arriba, la barra completa debajo y la palabra de estado al final. */
-@media (max-width: 759px) {
+.copy.copied {
+  border-color: var(--status-ok);
+  color: var(--status-ok);
+}
+
+/* Contenedor angosto: nombre y tiempo arriba, la barra completa debajo y la palabra de estado al final. */
+@container stage-row (inline-size < 680px) {
   .sth {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -296,5 +334,20 @@ figure {
 
   .copy {
     min-block-size: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .trk {
+    border-top: 1px solid CanvasText;
+  }
+
+  .seg {
+    background: Highlight;
+    border: 1px solid CanvasText;
+  }
+
+  .head {
+    background: Highlight;
   }
 }

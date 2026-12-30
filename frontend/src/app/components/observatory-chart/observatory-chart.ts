@@ -224,7 +224,7 @@ export class ObservatoryChart {
         this.#skipFocus = null;
       }
     }
-    this.store.announce('Detalle cerrado.');
+    this.store.announce('Detail closed.');
   }
 
   /** A click outside the points and the tooltip drops the pinned detail. */

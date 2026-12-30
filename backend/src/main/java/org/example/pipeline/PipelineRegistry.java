@@ -16,13 +16,13 @@ public final class PipelineRegistry {
     private PipelineRegistry(List<PipelineDefinition> definitions) {
         Objects.requireNonNull(definitions, "definitions");
         if (definitions.isEmpty()) {
-            throw new IllegalArgumentException("El registro debe contener al menos un pipeline");
+            throw new IllegalArgumentException("Registry must contain at least one pipeline");
         }
         Set<String> seenIds = new HashSet<>();
         for (PipelineDefinition definition : definitions) {
             Objects.requireNonNull(definition, "definition");
             if (!seenIds.add(definition.id())) {
-                throw new IllegalArgumentException("ID de pipeline duplicado: " + definition.id());
+                throw new IllegalArgumentException("Duplicate pipeline ID: " + definition.id());
             }
         }
         this.definitions = List.copyOf(definitions);
@@ -33,31 +33,31 @@ public final class PipelineRegistry {
     }
 
     /**
-     * Registro por defecto: desarrollo (Código -> Tests JUnit -> Code Review),
-     * bug fix (Diagnóstico -> Corrección -> Test de regresión) e historias de usuario
-     * (Historias con criterios -> Gherkin).
+     * Default registry: development (Code -> JUnit Tests -> Code Review),
+     * bug fix (Diagnose -> Fix -> Regression Test), and user stories
+     * (Stories & Criteria -> Gherkin).
      */
     public static PipelineRegistry defaultRegistry() {
         PipelineDefinition codeDevPipeline = new PipelineDefinition(
                 "code-dev-pipeline",
-                "Código → Tests → Review",
-                "Genera código a partir de una especificación, crea sus tests JUnit 5 y realiza un code review.",
+                "Code → Tests → Review",
+                "Generates code from a specification, creates its JUnit 5 tests, and performs a code review.",
                 List.of(
                         new PipelineStep(
                                 "generate-code",
                                 "code-generator",
-                                "Generar código",
+                                "Generate code",
                                 PipelineContext::originalInput
                         ),
                         new PipelineStep(
                                 "generate-tests",
                                 "test-generator",
-                                "Generar tests JUnit",
+                                "Generate JUnit tests",
                                 ctx -> """
-                                        Especificación original:
+                                        Original specification:
                                         %s
 
-                                        Código generado:
+                                        Generated code:
                                         %s
                                         """.formatted(ctx.originalInput(), ctx.previousOutput())
                         ),
@@ -66,13 +66,13 @@ public final class PipelineRegistry {
                                 "code-reviewer",
                                 "Code review",
                                 ctx -> """
-                                        Especificación original:
+                                        Original specification:
                                         %s
 
-                                        Código generado:
+                                        Generated code:
                                         %s
 
-                                        Tests generados:
+                                        Generated tests:
                                         %s
                                         """.formatted(
                                         ctx.originalInput(),
@@ -84,39 +84,39 @@ public final class PipelineRegistry {
         );
         PipelineDefinition bugfixPipeline = new PipelineDefinition(
                 "bugfix-pipeline",
-                "Diagnóstico → Corrección → Test de regresión",
-                "Diagnostica un bug a partir del código y su stack trace, lo corrige y genera un test JUnit 5 de regresión.",
+                "Diagnose → Fix → Regression test",
+                "Diagnoses a bug from code and its stack trace, fixes it, and generates a JUnit 5 regression test.",
                 List.of(
                         new PipelineStep(
                                 "diagnose-bug",
                                 "bug-diagnoser",
-                                "Diagnóstico",
+                                "Diagnosis",
                                 PipelineContext::originalInput
                         ),
                         new PipelineStep(
                                 "fix-bug",
                                 "bug-fixer",
-                                "Corrección",
+                                "Fix",
                                 ctx -> """
-                                        Especificación original (código y error):
+                                        Original specification (code and error):
                                         %s
 
-                                        Diagnóstico:
+                                        Diagnosis:
                                         %s
                                         """.formatted(ctx.originalInput(), ctx.previousOutput())
                         ),
                         new PipelineStep(
                                 "regression-test",
                                 "test-generator",
-                                "Test de regresión",
+                                "Regression test",
                                 ctx -> """
-                                        Genera un test JUnit 5 de regresión que reproduzca el bug original \
-                                        (fallaría con el código original) y pase con la corrección.
+                                        Generate a JUnit 5 regression test that reproduces the original bug \
+                                        (fails on the original code) and passes with the fix.
 
-                                        Especificación original (código y error):
+                                        Original specification (code and error):
                                         %s
 
-                                        Código corregido:
+                                        Fixed code:
                                         %s
                                         """.formatted(ctx.originalInput(), ctx.previousOutput())
                         )
@@ -124,24 +124,24 @@ public final class PipelineRegistry {
         );
         PipelineDefinition userStoriesPipeline = new PipelineDefinition(
                 "user-stories-pipeline",
-                "Historias → Criterios → Gherkin",
-                "Convierte un requisito en historias de usuario con criterios de aceptación y escenarios Gherkin.",
+                "Stories → Criteria → Gherkin",
+                "Turns a requirement into user stories with acceptance criteria and Gherkin scenarios.",
                 List.of(
                         new PipelineStep(
                                 "write-stories",
                                 "story-writer",
-                                "Historias y criterios",
+                                "Stories & criteria",
                                 PipelineContext::originalInput
                         ),
                         new PipelineStep(
                                 "write-gherkin",
                                 "gherkin-writer",
-                                "Escenarios Gherkin",
+                                "Gherkin scenarios",
                                 ctx -> """
-                                        Especificación original:
+                                        Original specification:
                                         %s
 
-                                        Historias de usuario:
+                                        User stories:
                                         %s
                                         """.formatted(ctx.originalInput(), ctx.previousOutput())
                         )

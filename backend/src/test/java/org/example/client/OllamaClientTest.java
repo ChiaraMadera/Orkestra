@@ -153,10 +153,10 @@ class OllamaClientTest {
         OllamaClient client = new OllamaClient(config);
 
         LlmClientException ex = assertThrows(LlmClientException.class,
-                () -> client.generate("hola"));
-        assertTrue(ex.getMessage().toLowerCase().contains("no respondió")
+                () -> client.generate("hello"));
+        assertTrue(ex.getMessage().toLowerCase().contains("did not respond")
                 || ex.getMessage().toLowerCase().contains("timeout"));
-        assertEquals(1, attempts.get(), "Un timeout no debe reintentarse");
+        assertEquals(1, attempts.get(), "A timeout must not be retried");
     }
 
     @Test
@@ -215,8 +215,8 @@ class OllamaClientTest {
         OllamaClient client = new OllamaClient(configFor(server.getAddress().getPort()));
 
         LlmClientException ex = assertThrows(LlmClientException.class,
-                () -> client.generateStreaming("hola", chunk -> {}));
-        assertTrue(ex.getMessage().toLowerCase().contains("cortó")
+                () -> client.generateStreaming("hello", chunk -> {}));
+        assertTrue(ex.getMessage().toLowerCase().contains("cut off")
                 || ex.getMessage().toLowerCase().contains("incomplet"));
     }
 

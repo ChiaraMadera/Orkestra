@@ -1,20 +1,25 @@
 /*
- * Historial como tabla de la consola de instrumentos (diseño 03, despejado en S6), en su propia
- * página (/historial). Corridas agrupadas por objetivo, una barra
- * apilada con el reparto por etapa y el total en segundos. Líneas finas, sin tarjetas.
+ * Historial como Registro de Trazas (Patchbay Trace Log): bandeja mecanizada con pozo oscuro
+ * y barra de etapas con 3 colores bien diferenciados (--ramp-1..3 -> azul, violeta, teal).
  */
 :host {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  margin-top: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .panel-h {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-1) var(--space-5);
+  min-height: 50px;
+  padding: 10px 18px;
+  background: var(--bg-deck-head);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -23,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
@@ -32,9 +37,10 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-2) 18px;
   font-size: 0.78rem;
   color: var(--text-secondary);
+  background: var(--bg-code);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -47,7 +53,9 @@
 
 .table-scroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   min-width: 0;
+  background: var(--bg-code);
 }
 
 /* Si la tabla desborda (pantallas angostas), el borde derecho se desvanece como pista de desplazamiento. */
@@ -94,12 +102,12 @@ tbody td {
 
 thead th:first-child,
 tbody th:first-child {
-  padding-left: var(--space-5);
+  padding-left: 18px;
 }
 
 thead th:last-child,
 tbody td:last-child {
-  padding-right: var(--space-5);
+  padding-right: 18px;
 }
 
 thead th.num,
@@ -120,9 +128,11 @@ tbody td.num {
 /* Nombre del objetivo, una vez por grupo de corridas consecutivas. */
 .group-row th {
   height: auto;
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-1);
-  font-size: 0.8125rem;
+  padding-top: 12px;
+  padding-bottom: 8px;
+  background: var(--bg-surface);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text-primary);
   white-space: normal;
@@ -142,6 +152,7 @@ tbody tr.run-row {
 
 tbody tr.run-row:hover {
   background: var(--bg-elevated);
+  background: color-mix(in oklab, var(--bg-surface), white 6%);
 }
 
 tbody tr.run-row.selected {
@@ -186,17 +197,21 @@ td.mix {
 
 .stack {
   display: flex;
-  gap: 2px;
-  height: 8px;
-  background: var(--border-subtle);
+  gap: 3px;
+  height: 10px;
+  padding: 2px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
 }
 
 .seg {
   height: 100%;
-  min-width: 2px;
+  min-width: 3px;
+  border-radius: 1px;
   background: transparent;
-  /* Etapa que no corrió (u otro estado sin medida): contorno, sin relleno. */
-  border: 1px solid var(--text-secondary);
+  /* Etapa que no corrió (u otro estado sin medida): contorno punteado, sin relleno. */
+  border: 1px dashed var(--control-border);
 }
 
 /* Completadas: rampa de verdes por posición (clara, media, oscura). */
@@ -257,7 +272,7 @@ td.mix {
 }
 
 .history-state {
-  margin: var(--space-4) var(--space-5);
+  margin: var(--space-4) 0;
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
@@ -289,23 +304,15 @@ td.mix {
   margin-top: var(--space-3);
 }
 
-@media (max-width: 900px) {
-  .panel-h,
-  .history-note {
-    padding-inline: var(--space-4);
+@media (forced-colors: active) {
+  .stack {
+    border: 1px solid CanvasText;
   }
 
-  .history-state {
-    margin-inline: var(--space-4);
-  }
-
-  thead th:first-child,
-  tbody th:first-child {
-    padding-left: var(--space-4);
-  }
-
-  thead th:last-child,
-  tbody td:last-child {
-    padding-right: var(--space-4);
+  .seg[data-status='COMPLETED'],
+  .seg[data-status='FAILED'],
+  .seg[data-status='CANCELLED'] {
+    border: 1px solid CanvasText;
+    background: Highlight;
   }
 }

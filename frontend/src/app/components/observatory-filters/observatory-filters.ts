@@ -10,9 +10,9 @@ export interface PipelineOption {
 }
 
 export const PERIOD_OPTIONS: readonly { value: Period; label: string }[] = [
-  { value: '7d', label: 'últimos 7 días' },
-  { value: '30d', label: 'últimos 30 días' },
-  { value: 'all', label: 'todo el historial' },
+  { value: '7d', label: 'last 7 days' },
+  { value: '30d', label: 'last 30 days' },
+  { value: 'all', label: 'all history' },
 ];
 
 /**

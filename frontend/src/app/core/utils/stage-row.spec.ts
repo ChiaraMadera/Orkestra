@@ -34,12 +34,12 @@ describe('stageTone', () => {
   it('has a glyph and a word for every tone', () => {
     expect(STAGE_GLYPH).toEqual({ run: '●', ok: '✓', err: '✕', cancel: '■', pend: '○', skip: '□' });
     expect(STAGE_WORD).toEqual({
-      run: 'ejecutando',
-      ok: 'completada',
+      run: 'running',
+      ok: 'completed',
       err: 'error',
-      cancel: 'cancelada',
-      pend: 'en espera',
-      skip: 'no se ejecutó',
+      cancel: 'cancelled',
+      pend: 'waiting',
+      skip: 'not run',
     });
   });
 });
@@ -84,27 +84,27 @@ describe('runPhase', () => {
 
 describe('medianText and describeBar', () => {
   it('words the median of previous runs, singular and plural, and its absence', () => {
-    expect(medianText({ medianMs: null, samples: 0 })).toBe('sin mediana previa');
-    expect(medianText({ medianMs: 500, samples: 1 })).toBe('mediana 500 ms de 1 corrida anterior');
-    expect(medianText({ medianMs: 2000, samples: 2 })).toBe('mediana 2.0 s de 2 corridas anteriores');
+    expect(medianText({ medianMs: null, samples: 0 })).toBe('no prior median');
+    expect(medianText({ medianMs: 500, samples: 1 })).toBe('median 500 ms from 1 prior run');
+    expect(medianText({ medianMs: 2000, samples: 2 })).toBe('median 2.0 s from 2 prior runs');
   });
 
   it('describes a live, measured, predicted, cancelled, unmeasured and never-run bar', () => {
     const median = { medianMs: 2000, samples: 2 };
     const none = { medianMs: null, samples: 0 };
     expect(describeBar('RUNNING', layout({ barMs: 1500, live: true }), median, true)).toBe(
-      'Desde 0 ms, en curso hace 1.5 s; mediana 2.0 s de 2 corridas anteriores',
+      'From 0 ms, running for 1.5 s; median 2.0 s from 2 prior runs',
     );
     expect(describeBar('COMPLETED', layout({ startMs: 500, barMs: 300 }), median, false)).toBe(
-      'De 500 ms a 800 ms; mediana 2.0 s de 2 corridas anteriores',
+      'From 500 ms to 800 ms; median 2.0 s from 2 prior runs',
     );
     expect(describeBar('PENDING', layout({ startMs: 2000, ghostMs: 500 }), median, true)).toBe(
-      'Prevista desde 2.0 s hasta 2.5 s; mediana 2.0 s de 2 corridas anteriores',
+      'Expected from 2.0 s to 2.5 s; median 2.0 s from 2 prior runs',
     );
     expect(describeBar('CANCELLED', layout({}), none, false)).toBe(
-      'Cancelada sin duración registrada; sin mediana previa',
+      'Cancelled with no recorded duration; no prior median',
     );
-    expect(describeBar('PENDING', layout({}), none, true)).toBe('Sin duración; sin mediana previa');
-    expect(describeBar('PENDING', layout({}), none, false)).toBe('No ejecutada; sin mediana previa');
+    expect(describeBar('PENDING', layout({}), none, true)).toBe('No duration; no prior median');
+    expect(describeBar('PENDING', layout({}), none, false)).toBe('Not run; no prior median');
   });
 });

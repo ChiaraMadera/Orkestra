@@ -43,7 +43,7 @@ public class AgentPipelineExecutor {
             BooleanSupplier cancelled) {
         Objects.requireNonNull(pipeline, "pipeline");
         if (input == null || input.isBlank()) {
-            throw new IllegalArgumentException("La entrada del pipeline no puede estar vacía");
+            throw new IllegalArgumentException("Pipeline input must not be blank");
         }
 
         String effectiveModel = (model != null && !model.isBlank()) ? model.trim() : llmClient.defaultModel();
@@ -60,7 +60,7 @@ public class AgentPipelineExecutor {
             if (isCancelled(cancelCheck)) {
                 PipelineResult result = buildResult(
                         pipeline, input, effectiveModel, stepResults,
-                        elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                        elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Execution cancelled");
                 listener.accept(new PipelineEvent.PipelineCancelled(result));
                 return result;
             }
@@ -71,7 +71,7 @@ public class AgentPipelineExecutor {
 
             AgentDefinition agentDef = agentRegistry.findById(step.agentId()).orElse(null);
             if (agentDef == null) {
-                String error = "Agente no registrado en el pipeline: " + step.agentId();
+                String error = "Unregistered agent in pipeline: " + step.agentId();
                 StepResult failedStep = new StepResult(
                         step.stepId(), step.agentId(), step.displayName(),
                         effectiveModel, "", elapsedMs(stepStartNs), ExecutionStatus.FAILED, error);
@@ -103,11 +103,11 @@ public class AgentPipelineExecutor {
                 if (isCancelled(cancelCheck)) {
                     StepResult cancelledStep = new StepResult(
                             step.stepId(), step.agentId(), step.displayName(),
-                            effectiveModel, output, stepDurationMs, ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                            effectiveModel, output, stepDurationMs, ExecutionStatus.CANCELLED, "Execution cancelled");
                     stepResults.add(cancelledStep);
                     PipelineResult cancelledResult = buildResult(
                             pipeline, input, effectiveModel, stepResults,
-                            elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                            elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Execution cancelled");
                     listener.accept(new PipelineEvent.PipelineCancelled(cancelledResult));
                     return cancelledResult;
                 }
@@ -123,11 +123,11 @@ public class AgentPipelineExecutor {
                 if (isCancelled(cancelCheck)) {
                     StepResult cancelledStep = new StepResult(
                             step.stepId(), step.agentId(), step.displayName(),
-                            effectiveModel, "", stepDurationMs, ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                            effectiveModel, "", stepDurationMs, ExecutionStatus.CANCELLED, "Execution cancelled");
                     stepResults.add(cancelledStep);
                     PipelineResult cancelledResult = buildResult(
                             pipeline, input, effectiveModel, stepResults,
-                            elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Ejecución cancelada");
+                            elapsedMs(pipelineStartNs), ExecutionStatus.CANCELLED, "Execution cancelled");
                     listener.accept(new PipelineEvent.PipelineCancelled(cancelledResult));
                     return cancelledResult;
                 }

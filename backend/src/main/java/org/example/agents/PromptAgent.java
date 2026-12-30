@@ -31,7 +31,7 @@ public class PromptAgent implements IAgent {
     public PromptAgent(LlmClient llmClient, String systemPrompt, Double temperature) {
         this.llmClient = Objects.requireNonNull(llmClient, "llmClient");
         if (systemPrompt == null || systemPrompt.isBlank()) {
-            throw new IllegalArgumentException("systemPrompt no puede estar vacío");
+            throw new IllegalArgumentException("systemPrompt must not be blank");
         }
         this.promptTemplate = null;
         this.systemPrompt = systemPrompt;
@@ -60,7 +60,7 @@ public class PromptAgent implements IAgent {
 
     private LlmRequest buildRequest(String text, String model) {
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("La entrada no puede estar vacía");
+            throw new IllegalArgumentException("Input must not be blank");
         }
         String userPrompt = promptTemplate != null ? promptTemplate.build(text) : text;
         return new LlmRequest(userPrompt, systemPrompt, model, temperature);

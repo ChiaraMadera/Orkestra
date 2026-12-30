@@ -1,19 +1,27 @@
-/* "Ver datos" de la columna (artboard 02): sin caja ni fondo, una tabla por etapa y la Bitácora. */
+/* "Ver datos" en cajón mecanizado del Banco de Pruebas. */
 :host {
   display: block;
-  margin-top: 8px;
+  margin-top: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 summary {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 46px;
+  padding: 0 18px;
+  background: var(--bg-deck-head);
   cursor: pointer;
   list-style: none;
-  font-size: 0.9375rem;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -33,14 +41,29 @@ summary:focus-visible {
   border-right: 1.5px solid var(--text-secondary);
   border-bottom: 1.5px solid var(--text-secondary);
   transform: rotate(-45deg);
+  transition: transform 150ms ease;
 }
 
 details[open] .chev {
   transform: rotate(45deg);
 }
 
+@supports selector(::details-content) {
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 220ms ease, content-visibility 220ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
 .dbody {
-  padding: 8px 0 0;
+  padding: 8px 18px 16px;
+  background: var(--bg-code);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .sec {
@@ -103,6 +126,7 @@ tbody tr {
 
 .tscroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .tscroll:focus-visible {

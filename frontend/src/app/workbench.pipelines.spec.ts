@@ -18,49 +18,49 @@ import { DEFAULT_PLACEHOLDER, presetsFor } from './core/utils/presets';
 const PIPELINES = [
   {
     id: 'code-dev-pipeline',
-    displayName: 'Código → Tests → Review',
-    description: 'Genera código, tests y review.',
+    displayName: 'Code → Tests → Review',
+    description: 'Generates code, tests, and review.',
     steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'generate-tests', agentId: 'test-generator', displayName: 'Generar tests JUnit' },
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' },
+      { stepId: 'generate-tests', agentId: 'test-generator', displayName: 'Generate JUnit tests' },
       { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
     ],
   },
   {
     id: 'bugfix-pipeline',
-    displayName: 'Diagnóstico → Corrección → Test de regresión',
-    description: 'Diagnostica, corrige y blinda un bug.',
+    displayName: 'Diagnose → Fix → Regression test',
+    description: 'Diagnoses, fixes, and guards a bug.',
     steps: [
-      { stepId: 'diagnose-bug', agentId: 'bug-diagnoser', displayName: 'Diagnóstico' },
-      { stepId: 'fix-bug', agentId: 'bug-fixer', displayName: 'Corrección' },
-      { stepId: 'regression-test', agentId: 'test-generator', displayName: 'Test de regresión' },
+      { stepId: 'diagnose-bug', agentId: 'bug-diagnoser', displayName: 'Diagnosis' },
+      { stepId: 'fix-bug', agentId: 'bug-fixer', displayName: 'Fix' },
+      { stepId: 'regression-test', agentId: 'test-generator', displayName: 'Regression test' },
     ],
   },
   {
     id: 'user-stories-pipeline',
-    displayName: 'Historias → Criterios → Gherkin',
-    description: 'Historias de usuario y escenarios Gherkin.',
+    displayName: 'Stories → Criteria → Gherkin',
+    description: 'User stories and Gherkin scenarios.',
     steps: [
-      { stepId: 'write-stories', agentId: 'story-writer', displayName: 'Historias de usuario' },
-      { stepId: 'write-gherkin', agentId: 'gherkin-writer', displayName: 'Escenarios Gherkin' },
+      { stepId: 'write-stories', agentId: 'story-writer', displayName: 'Stories & criteria' },
+      { stepId: 'write-gherkin', agentId: 'gherkin-writer', displayName: 'Gherkin scenarios' },
     ],
   },
 ];
 const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-  { id: 'bug-diagnoser', displayName: 'Diagnosticador de bugs', inputLabel: 'Código y error' },
-  { id: 'story-writer', displayName: 'Redactor de historias', inputLabel: 'Requerimiento' },
-  { id: 'code-reviewer', displayName: 'Revisor de código', inputLabel: 'Código' },
+  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
+  { id: 'bug-diagnoser', displayName: 'Bug diagnoser', inputLabel: 'Code and error' },
+  { id: 'story-writer', displayName: 'Story writer', inputLabel: 'Requirement' },
+  { id: 'code-reviewer', displayName: 'Code reviewer', inputLabel: 'Code' },
 ];
 const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
-const CODE_EXAMPLES = ['Clase Money inmutable', 'Validador de CUIT', 'RateLimiter en memoria'];
-const CODE_PLACEHOLDER = 'Describí la clase, función o requerimiento a generar...';
+const CODE_EXAMPLES = ['Immutable Money class', 'CUIT validator', 'In-memory RateLimiter'];
+const CODE_PLACEHOLDER = 'Describe the class, function, or requirement to generate...';
 
 const BUGFIX_RUN = {
   id: 'run-bug',
   pipelineId: 'bugfix-pipeline',
-  pipelineName: 'Diagnóstico → Corrección → Test de regresión',
+  pipelineName: 'Diagnose → Fix → Regression test',
   model: 'llama3.2:3b',
   status: 'COMPLETED',
   totalDurationMs: 3000,
@@ -68,17 +68,17 @@ const BUGFIX_RUN = {
   createdAt: '2026-01-10T12:00:00Z',
 };
 const PROSE =
-  'La causa raíz es que el mapa de clientes no contiene la clave buscada y el método devuelve null sin validarlo, '.repeat(
+  'The root cause is that the customer map does not contain the requested key and the method returns null without checking, '.repeat(
     4,
   );
 const BUGFIX_DETAIL = {
   ...BUGFIX_RUN,
-  originalInput: 'NullPointerException en OrderService',
+  originalInput: 'NullPointerException in OrderService',
   errorMessage: null,
   steps: [
-    { stepIndex: 0, stepId: 'diagnose-bug', agentId: 'bug-diagnoser', displayName: 'Diagnóstico', model: 'llama3.2:3b', output: `## Diagnóstico\n${PROSE}`, durationMs: 1000, status: 'COMPLETED', errorMessage: null },
-    { stepIndex: 1, stepId: 'fix-bug', agentId: 'bug-fixer', displayName: 'Corrección', model: 'llama3.2:3b', output: 'public class OrderService {}', durationMs: 1000, status: 'COMPLETED', errorMessage: null },
-    { stepIndex: 2, stepId: 'regression-test', agentId: 'test-generator', displayName: 'Test de regresión', model: 'llama3.2:3b', output: 'class OrderServiceTest {}', durationMs: 1000, status: 'COMPLETED', errorMessage: null },
+    { stepIndex: 0, stepId: 'diagnose-bug', agentId: 'bug-diagnoser', displayName: 'Diagnosis', model: 'llama3.2:3b', output: `## Diagnosis\n${PROSE}`, durationMs: 1000, status: 'COMPLETED', errorMessage: null },
+    { stepIndex: 1, stepId: 'fix-bug', agentId: 'bug-fixer', displayName: 'Fix', model: 'llama3.2:3b', output: 'public class OrderService {}', durationMs: 1000, status: 'COMPLETED', errorMessage: null },
+    { stepIndex: 2, stepId: 'regression-test', agentId: 'test-generator', displayName: 'Regression test', model: 'llama3.2:3b', output: 'class OrderServiceTest {}', durationMs: 1000, status: 'COMPLETED', errorMessage: null },
   ],
 };
 
@@ -144,7 +144,7 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
 
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input')!;
   const examplesList = () =>
-    Array.from(root.querySelectorAll('ul')).find((ul) => labelledByText(ul) === 'Ejemplos') ?? null;
+    Array.from(root.querySelectorAll('ul')).find((ul) => labelledByText(ul) === 'Examples') ?? null;
   const exampleButtons = () =>
     Array.from(examplesList()?.querySelectorAll<HTMLButtonElement>('li > button') ?? []);
   const exampleLabels = () => exampleButtons().map(text);
@@ -205,7 +205,7 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
       const labels = exampleLabels();
       expect(labels.length).toBeGreaterThanOrEqual(2);
       expect(labels.some((l) => CODE_EXAMPLES.includes(l))).toBe(false);
-      expect(prompt().placeholder).toMatch(/requerimiento/i);
+      expect(prompt().placeholder).toMatch(/requirement/i);
       expect(prompt().placeholder).not.toBe(CODE_PLACEHOLDER);
 
       exampleButtons()[1].click();
@@ -224,7 +224,7 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
 
     it('in agent mode follows the selected agent, and hides the list for an agent without examples', async () => {
       await render();
-      button('Agente')!.click();
+      button('Agent')!.click();
       await settle();
 
       expect(exampleLabels()).toEqual(CODE_EXAMPLES);
@@ -259,11 +259,11 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
       await render([BUGFIX_RUN]);
       // Saved runs are opened from the history page (S1) on their own page (S2).
       await goTo('/historial');
-      root.querySelector<HTMLAnchorElement>('[aria-label="Historial de ejecuciones"] tbody th[scope="row"] a')!.click();
+      root.querySelector<HTMLAnchorElement>('[aria-label="Run history"] tbody th[scope="row"] a')!.click();
       await settle();
       http.expectOne('/api/runs/run-bug').flush(BUGFIX_DETAIL);
       await settle();
-      button('Ver las 3 etapas')!.click();
+      button('View all 3 stages')!.click();
       await settle();
 
       const panels = Array.from(root.querySelectorAll<HTMLElement>('.output-panel'));
@@ -274,17 +274,17 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
       expect(prose).toBeTruthy();
       expect(prose.tagName).not.toBe('PRE');
       expect(diagnosis.querySelector('pre.code-output')).toBeNull();
-      expect(prose.textContent).toContain('## Diagnóstico');
+      expect(prose.textContent).toContain('## Diagnosis');
       expect(prose.getAttribute('role')).toBe('region');
       expect(prose.getAttribute('tabindex')).toBe('0');
       expect(text(root.querySelector(`#${prose.getAttribute('aria-labelledby')}`))).toBe(
-        'Salida generada por Diagnóstico',
+        'Output generated by Diagnosis',
       );
-      expect(diagnosis.querySelector('[aria-label="Copiar salida de Diagnóstico"]')).toBeTruthy();
+      expect(diagnosis.querySelector('[aria-label="Copy output from Diagnosis"]')).toBeTruthy();
 
       for (const [panel, name] of [
-        [fix, 'Corrección'],
-        [test, 'Test de regresión'],
+        [fix, 'Fix'],
+        [test, 'Regression test'],
       ] as const) {
         const code = panel.querySelector<HTMLElement>('pre.code-output')!;
         expect(code).toBeTruthy();
@@ -292,7 +292,7 @@ describe('Pipeline-aware composer and output (S3, S4)', () => {
         expect(panel.querySelector('.text-output')).toBeNull();
         expect(code.getAttribute('role')).toBe('region');
         expect(code.getAttribute('tabindex')).toBe('0');
-        expect(panel.querySelector(`[aria-label="Copiar salida de ${name}"]`)).toBeTruthy();
+        expect(panel.querySelector(`[aria-label="Copy output from ${name}"]`)).toBeTruthy();
       }
     });
   });

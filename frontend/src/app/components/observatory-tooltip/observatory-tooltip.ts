@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  MODEL_SLOTS,
   Observation,
   TooltipPlacement,
   formatDateTime,
@@ -24,8 +35,9 @@ import { StatusMark } from '../observatory-log/status-mark';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'tip',
+    popover: 'hint',
     role: 'group',
-    'aria-label': 'Detalle de la observación',
+    'aria-label': 'Observation detail',
     '[class.above]': "place()?.placement === 'above'",
     '[class.below]': "place()?.placement === 'below'",
     '[class.placed]': 'place() !== null',
@@ -41,12 +53,15 @@ export class ObservatoryTooltip {
   readonly observation = input.required<Observation>();
   /** Stable model index (`ObservatoryModel.index`) for its shape and hue. */
   readonly modelIndex = input.required<number>();
+  readonly modelSlot = computed(() => ((this.modelIndex() % MODEL_SLOTS) + MODEL_SLOTS) % MODEL_SLOTS);
   readonly formatDateTime = formatDateTime;
   readonly formatDuration = formatDuration;
   readonly shortRunId = shortRunId;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly place = signal<TooltipPlacement | null>(null);
+  #anchoredEl: HTMLElement | null = null;
 
   constructor() {
     afterRenderEffect({
@@ -55,19 +70,54 @@ export class ObservatoryTooltip {
         this.reposition();
       },
     });
+    this.destroyRef.onDestroy(() => {
+      this.#clearAnchor();
+      if (typeof this.host.hidePopover === 'function') {
+        try {
+          if (this.host.matches(':popover-open')) {
+            this.host.hidePopover();
+          }
+        } catch {
+          // Ignore when the element is already disconnected from the top layer.
+        }
+      }
+    });
   }
 
   /** The mark this tooltip describes, looked up inside the band that contains it. */
-  private anchor(): Element | undefined {
+  private anchor(): HTMLElement | undefined {
     const key = observationKey(this.observation());
     const scope = this.host.closest('section') ?? document;
-    return Array.from(scope.querySelectorAll('.mk')).find((g) => g.getAttribute('data-k') === key);
+    return Array.from(scope.querySelectorAll<HTMLElement>('.mk')).find((g) => g.getAttribute('data-k') === key);
+  }
+
+  #clearAnchor(): void {
+    if (this.#anchoredEl) {
+      this.#anchoredEl.style.removeProperty('anchor-name');
+      this.#anchoredEl = null;
+    }
   }
 
   reposition(): void {
     const anchor = this.anchor();
     if (!anchor) {
       return;
+    }
+    if (typeof this.host.showPopover === 'function') {
+      try {
+        if (!this.host.matches(':popover-open')) {
+          this.host.showPopover();
+        }
+      } catch {
+        // Fallback when Popover API is unavailable or partially implemented.
+      }
+    }
+    if (typeof CSS !== 'undefined' && CSS.supports?.('position-area: block-start')) {
+      if (this.#anchoredEl !== anchor) {
+        this.#clearAnchor();
+        anchor.style.setProperty('anchor-name', '--obs-active-mark');
+        this.#anchoredEl = anchor;
+      }
     }
     const next = placeTooltip(
       anchor.getBoundingClientRect(),

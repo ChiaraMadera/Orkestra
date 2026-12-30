@@ -4,7 +4,7 @@
     <app-model-glyph [index]="index()" [size]="14" [hollow]="!enough()" />
     <span class="mn">{{ c.model }}</span>
   </span>
-  <span class="sub num">{{ nText() }}@if (best()) { · <span class="win">mejor</span>}</span>
+  <span class="sub num">{{ nText() }}@if (best()) { · <span class="win">best</span>}</span>
 </div>
 
 <div class="track" role="group" [attr.aria-label]="label()">
@@ -47,8 +47,12 @@
             <circle class="sh" cx="7" cy="7" r="4.8" />
           } @else if (slot() === 1) {
             <rect class="sh" x="2.4" y="2.4" width="9.2" height="9.2" />
-          } @else {
+          } @else if (slot() === 2) {
             <path class="sh" d="M7 1.7 L12.4 10.6 L1.6 10.6 Z" />
+          } @else if (slot() === 3) {
+            <polygon class="sh" points="7,1.6 12.4,7 7,12.4 1.6,7" />
+          } @else {
+            <polygon class="sh" points="7,1.6 11.7,4.3 11.7,9.7 7,12.4 2.3,9.7 2.3,4.3" />
           }
         </svg>
       </button>
@@ -57,11 +61,11 @@
 </div>
 
 <div class="trendc">
-  <span class="lbl">Evolución</span>
+  <span class="lbl">Trend</span>
   <app-observatory-sparkline [series]="series()" [index]="index()" [time]="time()" [maxMs]="domain()?.maxMs ?? 1" [enough]="enough()" [label]="trendLabel()" />
   <span class="dl num" [class.sec]="delta() === null" [title]="deltaTitle()">{{ deltaText() }}</span>
 </div>
 
 <div class="ratec num" [class.low]="low()">
-  <span class="lbl">Completadas</span><span class="rv">@if (low()) {<span aria-hidden="true">✕ </span>}{{ rateText() }}</span>
+  <span class="lbl">Completed</span><span class="rv">@if (low()) {<span aria-hidden="true">✕ </span>}{{ rateText() }}</span>
 </div>
