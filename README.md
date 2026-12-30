@@ -194,9 +194,3 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 9. A reading column for the Workbench and the Observatorio, and a dark-only app.
 
 It started as a Swing desktop app in the UPC workshop; the web UI replaced it and the Swing window was later removed from the code (see [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). The same hexagonal core now powers the web UI and the text console.
-
----
-
-## Author
-
-**Chiara Madera**

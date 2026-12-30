@@ -194,9 +194,3 @@ A partir de esa base inicial, evolucionó de forma independiente hacia **Orkestr
 9. Columna de lectura para el Workbench y el Observatorio, y app solo oscura.
 
 Nació como una app de escritorio Swing en el taller de la UPC; la UI web la reemplazó y la ventana Swing se eliminó después del código (ver [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). El mismo núcleo hexagonal hoy impulsa la UI web y la consola de texto.
-
----
-
-## Autor
-
-**Chiara Madera**
