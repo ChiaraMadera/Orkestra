@@ -14,7 +14,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: 48px;
-  padding: var(--space-1) var(--space-5);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -32,7 +32,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-2) 0;
   font-size: 0.78rem;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-subtle);
@@ -94,12 +94,12 @@ tbody td {
 
 thead th:first-child,
 tbody th:first-child {
-  padding-left: var(--space-5);
+  padding-left: 0;
 }
 
 thead th:last-child,
 tbody td:last-child {
-  padding-right: var(--space-5);
+  padding-right: 0;
 }
 
 thead th.num,
@@ -257,7 +257,7 @@ td.mix {
 }
 
 .history-state {
-  margin: var(--space-4) var(--space-5);
+  margin: var(--space-4) 0;
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
@@ -287,25 +287,4 @@ td.mix {
 
 .history-state .ghost-btn {
   margin-top: var(--space-3);
-}
-
-@media (max-width: 900px) {
-  .panel-h,
-  .history-note {
-    padding-inline: var(--space-4);
-  }
-
-  .history-state {
-    margin-inline: var(--space-4);
-  }
-
-  thead th:first-child,
-  tbody th:first-child {
-    padding-left: var(--space-4);
-  }
-
-  thead th:last-child,
-  tbody td:last-child {
-    padding-right: var(--space-4);
-  }
 }

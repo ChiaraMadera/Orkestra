@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  MODEL_SLOTS,
   Observation,
   Observatory,
   ObservatoryRow,
@@ -70,6 +71,7 @@ export class ObservatoryStage {
     const s = this.sentence();
     return s.kind === 'best' ? this.modelIndex(s.model) : 0;
   });
+  readonly sentenceModelSlot = computed(() => ((this.sentenceModelIndex() % MODEL_SLOTS) + MODEL_SLOTS) % MODEL_SLOTS);
 
   private readonly stageObservations = computed(() =>
     this.view().observations.filter((o) => o.stepId === this.row().stage.stepId),

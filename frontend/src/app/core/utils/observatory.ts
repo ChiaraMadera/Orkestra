@@ -19,8 +19,8 @@ const PERIOD_DAYS: Record<Exclude<Period, 'all'>, number> = { '7d': 7, '30d': 30
 export const MIN_SAMPLES = 3;
 /** Minimum completed / observed ratio (80 %) to compete for "Mejor". */
 export const MIN_RATE = 0.8;
-/** Number of model hues/shapes the page has (`--model-1..3`, ○ □ △); indices wrap beyond it. */
-export const MODEL_SLOTS = 3;
+/** Number of model hues/shapes the page has (`--model-1..5`, ○ □ △ ◇ ⬡); indices wrap beyond it. */
+export const MODEL_SLOTS = 5;
 /** Default number of rows of the Bitácora (artboard shows 7). */
 export const DEFAULT_BITACORA_LIMIT = 7;
 

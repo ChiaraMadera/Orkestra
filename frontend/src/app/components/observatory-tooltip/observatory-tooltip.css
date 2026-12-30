@@ -37,6 +37,14 @@
   color: var(--model-3);
 }
 
+.mn[data-m='3'] {
+  color: var(--model-4);
+}
+
+.mn[data-m='4'] {
+  color: var(--model-5);
+}
+
 .stage {
   font-weight: 400;
 }

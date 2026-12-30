@@ -15,6 +15,14 @@
   color: var(--model-3);
 }
 
+:host([data-m='3']) {
+  color: var(--model-4);
+}
+
+:host([data-m='4']) {
+  color: var(--model-5);
+}
+
 svg {
   display: block;
 }
@@ -36,7 +44,8 @@ svg {
 
 .pt circle,
 .pt rect,
-.pt path {
+.pt path,
+.pt polygon {
   fill: currentColor;
   stroke: none;
   stroke-linejoin: round;

@@ -47,8 +47,12 @@
             <circle class="sh" cx="7" cy="7" r="4.8" />
           } @else if (slot() === 1) {
             <rect class="sh" x="2.4" y="2.4" width="9.2" height="9.2" />
-          } @else {
+          } @else if (slot() === 2) {
             <path class="sh" d="M7 1.7 L12.4 10.6 L1.6 10.6 Z" />
+          } @else if (slot() === 3) {
+            <polygon class="sh" points="7,1.6 12.4,7 7,12.4 1.6,7" />
+          } @else {
+            <polygon class="sh" points="7,1.6 11.7,4.3 11.7,9.7 7,12.4 2.3,9.7 2.3,4.3" />
           }
         </svg>
       </button>

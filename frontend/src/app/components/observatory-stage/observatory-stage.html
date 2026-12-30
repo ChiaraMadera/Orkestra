@@ -4,7 +4,7 @@
     <h2 [id]="'stage-h' + index()"><span class="num">{{ index() + 1 }}</span>{{ row().stage.name }}</h2>
     <p class="answer" [class.none]="s.kind === 'none'">
       @if (s.kind === 'best') {
-        Mejor: <span class="who" [attr.data-m]="sentenceModelIndex() % 3"><app-model-glyph [index]="sentenceModelIndex()" [size]="16" /><span class="wn">{{ s.model }}</span></span>&ngsp;<span class="nw">· <span class="num">{{ s.median }}</span> · <span class="num">n={{ s.n }}</span></span>
+        Mejor: <span class="who" [attr.data-m]="sentenceModelSlot()"><app-model-glyph [index]="sentenceModelIndex()" [size]="16" /><span class="wn">{{ s.model }}</span></span>&ngsp;<span class="nw">· <span class="num">{{ s.median }}</span> · <span class="num">n={{ s.n }}</span></span>
         @if (s.excluded; as excluded) {
           <span class="excl"> · {{ excluded.text }}</span>
         }

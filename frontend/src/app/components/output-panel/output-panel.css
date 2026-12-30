@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 48px;
-  padding: var(--space-1) var(--space-5);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -28,13 +28,7 @@
 
 .output-empty {
   margin: 0;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) 0;
   font-size: 0.84rem;
   color: var(--text-secondary);
-}
-
-@media (max-width: 900px) {
-  .panel-h {
-    padding-inline: var(--space-4);
-  }
 }

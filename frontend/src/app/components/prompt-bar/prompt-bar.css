@@ -71,60 +71,7 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
-/* Selects subrayados, sin caja; el chevrón es un adorno. */
-.selw {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.selw::after {
-  content: '';
-  position: absolute;
-  right: 3px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -5px;
-  border-right: 1.5px solid var(--text-secondary);
-  border-bottom: 1.5px solid var(--text-secondary);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-
-.selw select {
-  appearance: none;
-  -webkit-appearance: none;
-  font: inherit;
-  font-size: 0.875rem;
-  color: var(--text-primary);
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--control-border);
-  border-radius: 0;
-  padding: 2px 20px 2px 0;
-  cursor: pointer;
-  min-block-size: 28px;
-  field-sizing: content;
-  max-width: 100%;
-}
-
-.selw select:hover:not(:disabled) {
-  border-bottom-color: var(--text-primary);
-}
-
-.selw select:disabled {
-  color: var(--text-secondary);
-  cursor: not-allowed;
-}
-
-.selw select option {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-}
-
-/* Botón de la derecha: Ejecutar (borde ámbar) o Cancelar. */
+/* Botón de la derecha: Ejecutar (relleno sólido ámbar) o Cancelar (quiet outlined). */
 .go {
   display: inline-flex;
   align-items: center;
@@ -140,17 +87,28 @@ textarea:disabled {
   color: var(--text-primary);
   font-size: 0.9375rem;
   font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .go.run {
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .go:hover:not(:disabled) {
   background: var(--border-subtle);
 }
 
+.go.run:hover:not(:disabled) {
+  background: #f0b954;
+  background: color-mix(in oklab, var(--accent), white 14%);
+  border-color: #f0b954;
+  border-color: color-mix(in oklab, var(--accent), white 14%);
+}
+
 .go:disabled {
+  background: transparent;
   border-color: var(--control-border);
   color: var(--text-secondary);
   cursor: not-allowed;
@@ -223,8 +181,7 @@ textarea:disabled {
     display: none;
   }
 
-  .mode button,
-  .selw select {
+  .mode button {
     min-block-size: 44px;
   }
 

@@ -19,7 +19,6 @@
   /* Tercer nivel del texto: 5.71:1 sobre el panel, 5.24:1 sobre el elevado. */
   --text-muted-dark: #8b929e;
   --accent-dark: #e5a93c;
-  --accent-hover-dark: #f0b954;
   --accent-tint-dark: rgba(229, 169, 60, 0.12);
   --accent-ink-dark: #0d0d11;
   /* Estado en curso = ámbar (ya no hay azul de "running"); cancelado = neutro con □ hueco. */
@@ -27,17 +26,18 @@
   --status-ok-dark: #78be87;
   --status-err-dark: #e5776e;
   --status-cancel-dark: #9ca3af;
-  /* Identidad de modelo (Observatorio): azul, violeta, verde azulado, apagados. */
+  /* Identidad de modelo (Observatorio): cinco tonos apagados con contraste AA sobre canvas. */
   --model-1-dark: #6ea8e6;
   --model-2-dark: #a98bdb;
   --model-3-dark: #55bfc2;
+  --model-4-dark: #d49b6a;
+  --model-5-dark: #c984a0;
   /* Rampa de verdes de la barra apilada del historial (clara, media, oscura). */
   --ramp-1-dark: #a6d6af;
   --ramp-2-dark: #78be87;
   --ramp-3-dark: #4e9560;
   --scroll-track-dark: #0d0d11;
   --scroll-thumb-dark: #3a3b42;
-  --shadow-elevated-dark: 0 12px 32px rgba(0, 0, 0, 0.38);
 
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
@@ -51,7 +51,6 @@
   --text-secondary: var(--text-secondary-dark);
   --text-muted: var(--text-muted-dark);
   --accent: var(--accent-dark);
-  --accent-hover: var(--accent-hover-dark);
   --accent-tint: var(--accent-tint-dark);
   --accent-ink: var(--accent-ink-dark);
   --control-border: var(--control-border-dark);
@@ -62,19 +61,18 @@
   --model-1: var(--model-1-dark);
   --model-2: var(--model-2-dark);
   --model-3: var(--model-3-dark);
+  --model-4: var(--model-4-dark);
+  --model-5: var(--model-5-dark);
   --ramp-1: var(--ramp-1-dark);
   --ramp-2: var(--ramp-2-dark);
   --ramp-3: var(--ramp-3-dark);
   --scroll-track: var(--scroll-track-dark);
   --scroll-thumb: var(--scroll-thumb-dark);
-  --shadow-elevated: var(--shadow-elevated-dark);
 
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -236,8 +234,13 @@ button {
   max-width: 100%;
 }
 
-.quiet-select select:hover {
+.quiet-select select:hover:not(:disabled) {
   border-bottom-color: var(--text-primary);
+}
+
+.quiet-select select:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
 }
 
 .quiet-select select option {
@@ -286,12 +289,6 @@ button {
  * Primitivas compartidas entre componentes del workbench (topbar, historial, editor, etapas).
  * Viven acá porque la encapsulación de estilos de Angular no las aplicaría fuera del componente que las declara.
  */
-.compact-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
 /* Único estilo de etiqueta de sección (S6): sans, sin mayúsculas; el monoespaciado queda para números y código. */
 .section-label {
   margin: 0;
@@ -303,20 +300,36 @@ button {
   color: var(--text-secondary);
 }
 
-.control-select {
-  background: var(--bg-surface);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  padding: 0 0.9rem;
   min-block-size: 36px;
-  padding: 0 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-ink);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.control-select:disabled {
+.primary-btn:hover:not(:disabled) {
+  background: #f0b954;
+  background: color-mix(in oklab, var(--accent), white 14%);
+  border-color: #f0b954;
+  border-color: color-mix(in oklab, var(--accent), white 14%);
+}
+
+.primary-btn:disabled {
+  background: transparent;
+  border-color: var(--control-border);
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 
-.icon-btn,
 .ghost-btn {
   display: inline-flex;
   align-items: center;
@@ -331,21 +344,18 @@ button {
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
-.icon-btn svg,
 .ghost-btn svg {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
 }
 
-.icon-btn:hover,
-.ghost-btn:hover {
+.ghost-btn:hover:not(:disabled) {
   border-color: var(--control-border);
   color: var(--text-primary);
   background: var(--bg-elevated);
 }
 
-.icon-btn:disabled,
 .ghost-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

@@ -64,6 +64,14 @@ h2 .num {
   color: var(--model-3);
 }
 
+.who[data-m='3'] {
+  color: var(--model-4);
+}
+
+.who[data-m='4'] {
+  color: var(--model-5);
+}
+
 .nw {
   white-space: nowrap;
 }

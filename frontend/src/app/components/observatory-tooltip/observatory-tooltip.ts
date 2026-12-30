@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  MODEL_SLOTS,
   Observation,
   TooltipPlacement,
   formatDateTime,
@@ -41,6 +42,7 @@ export class ObservatoryTooltip {
   readonly observation = input.required<Observation>();
   /** Stable model index (`ObservatoryModel.index`) for its shape and hue. */
   readonly modelIndex = input.required<number>();
+  readonly modelSlot = computed(() => ((this.modelIndex() % MODEL_SLOTS) + MODEL_SLOTS) % MODEL_SLOTS);
   readonly formatDateTime = formatDateTime;
   readonly formatDuration = formatDuration;
   readonly shortRunId = shortRunId;

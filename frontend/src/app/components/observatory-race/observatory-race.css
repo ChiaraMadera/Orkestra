@@ -22,6 +22,14 @@
   --hue: var(--model-3);
 }
 
+:host([data-m='3']) {
+  --hue: var(--model-4);
+}
+
+:host([data-m='4']) {
+  --hue: var(--model-5);
+}
+
 .nm {
   display: flex;
   flex-direction: column;

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { MODEL_SLOTS } from '../../core/utils/observatory';
 
 /**
- * The identity of a model in the Observatorio: its hue (`--model-1..3`) and shape (○ □ △), chosen by
- * `index % 3`. Decorative: the model's name is always next to it, so it is hidden from assistive technology.
+ * The identity of a model in the Observatorio: its hue (`--model-1..5`) and shape (○ □ △ ◇ ⬡), chosen by
+ * `index % MODEL_SLOTS`. Decorative: the model's name is always next to it, so it is hidden from assistive technology.
  */
 @Component({
   selector: 'app-model-glyph',
@@ -22,6 +22,12 @@ import { MODEL_SLOTS } from '../../core/utils/observatory';
     }
     :host([data-m='2']) {
       color: var(--model-3);
+    }
+    :host([data-m='3']) {
+      color: var(--model-4);
+    }
+    :host([data-m='4']) {
+      color: var(--model-5);
     }
     svg {
       display: block;
@@ -44,8 +50,14 @@ import { MODEL_SLOTS } from '../../core/utils/observatory';
             stroke-width="1.6"
           />
         }
-        @default {
+        @case (2) {
           <path d="M6 0.96 L10.83 9.57 L1.17 9.57 Z" [attr.fill]="fill()" [attr.stroke]="stroke()" stroke-width="1.6" stroke-linejoin="round" />
+        }
+        @case (3) {
+          <polygon points="6,1.2 10.8,6 6,10.8 1.2,6" [attr.fill]="fill()" [attr.stroke]="stroke()" stroke-width="1.6" stroke-linejoin="round" />
+        }
+        @default {
+          <polygon points="6,1.2 10.2,3.6 10.2,8.4 6,10.8 1.8,8.4 1.8,3.6" [attr.fill]="fill()" [attr.stroke]="stroke()" stroke-width="1.6" stroke-linejoin="round" />
         }
       }
     </svg>
