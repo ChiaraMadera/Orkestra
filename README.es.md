@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <strong>Español</strong>
 </div>
 
-# Orkestra
+# <img src="frontend/public/favicon.svg" alt="Orkestra" width="34" height="34" align="absmiddle" /> Orkestra
 
 [![CI](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -15,9 +15,18 @@ Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (1
 
 **Orkestra** es una plataforma local de orquestación de **pipelines multi-agente** sobre modelos de [Ollama](https://ollama.com/), construida con **Java 21**, **Spring Boot 3.3** y **Angular 22**. Encadena agentes especializados en tres pipelines (código → tests → review, diagnóstico de bugs → corrección → test de regresión, e historias de usuario → Gherkin), transmite cada etapa en tiempo real vía **Server-Sent Events (SSE)** con cancelación real en caliente y persiste el historial de ejecuciones junto con métricas de latencia por paso en **H2 / JPA**.
 
-<!-- Agregá capturas de Orkestra con corridas reales en docs/ (por ejemplo docs/orkestra-workbench.png) y descomentá:
-![Workbench de Orkestra](docs/orkestra-workbench.png)
--->
+![Workbench de Orkestra](docs/screenshots/workbench.png)
+
+<details>
+<summary>Más capturas: Historial de ejecuciones y Observatorio de modelos</summary>
+
+#### Historial (`/historial`)
+![Historial de Orkestra](docs/screenshots/history.png)
+
+#### Observatorio (`/observatorio`)
+![Observatorio de Orkestra](docs/screenshots/observatory.png)
+
+</details>
 
 ---
 

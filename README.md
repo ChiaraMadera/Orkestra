@@ -2,7 +2,7 @@
   <strong>English</strong> | <a href="README.es.md">Español</a>
 </div>
 
-# Orkestra
+# <img src="frontend/public/favicon.svg" alt="Orkestra" width="34" height="34" align="absmiddle" /> Orkestra
 
 [![CI](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -15,9 +15,18 @@ Architecture docs: [docs/README.md](docs/README.md) (14 architecture decision re
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
-<!-- Add screenshots of Orkestra with real runs in docs/ (for example docs/orkestra-workbench.png) and uncomment:
-![Orkestra Workbench](docs/orkestra-workbench.png)
--->
+![Orkestra Workbench](docs/screenshots/workbench.png)
+
+<details>
+<summary>More screenshots: Run History &amp; Model Observatory</summary>
+
+#### Run History (`/historial`)
+![Orkestra Run History](docs/screenshots/history.png)
+
+#### Model Observatory (`/observatorio`)
+![Orkestra Model Observatory](docs/screenshots/observatory.png)
+
+</details>
 
 ---
 
