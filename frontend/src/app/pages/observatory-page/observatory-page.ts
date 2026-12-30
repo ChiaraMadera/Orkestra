@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ObservatoryChart } from '../../components/observatory-chart/observatory-chart';
 import { ObservatoryData } from '../../components/observatory-data/observatory-data';
 import { ObservatoryFilters, PipelineOption } from '../../components/observatory-filters/observatory-filters';
+import { HistoryStore } from '../../core/state/history.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { Period, buildObservatory, formatDayYear, trendDomain } from '../../core/utils/observatory';
@@ -32,6 +33,7 @@ type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-em
 })
 export class ObservatoryPage {
   readonly store = inject(WorkbenchStore);
+  readonly history = inject(HistoryStore);
   private readonly clock = inject(CLOCK);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
@@ -46,7 +48,7 @@ export class ObservatoryPage {
       label: p.steps.length > 0 ? p.steps.map((s) => s.displayName).join(' → ') : p.displayName,
     }));
     const known = new Set(options.map((o) => o.id));
-    for (const run of this.store.runs()) {
+    for (const run of this.history.runs()) {
       if (!run.pipelineId.startsWith('agent:') && !known.has(run.pipelineId)) {
         known.add(run.pipelineId);
         const name = this.store.runName(run);
@@ -64,7 +66,7 @@ export class ObservatoryPage {
       return choice;
     }
     let newest: { id: string; at: number } | null = null;
-    for (const run of this.store.runs()) {
+    for (const run of this.history.runs()) {
       const at = Date.parse(run.createdAt);
       if (options.some((o) => o.id === run.pipelineId) && !Number.isNaN(at) && (newest === null || at > newest.at)) {
         newest = { id: run.pipelineId, at };
@@ -76,18 +78,18 @@ export class ObservatoryPage {
   readonly pipelineName = computed(() => this.pipelineOptions().find((o) => o.id === this.pipelineId())?.name ?? '');
 
   readonly view = computed(() =>
-    buildObservatory(this.store.runs(), { pipelineId: this.pipelineId(), period: this.period(), now: this.clock() }),
+    buildObservatory(this.history.runs(), { pipelineId: this.pipelineId(), period: this.period(), now: this.clock() }),
   );
 
   /** Time axis of the trend lines (period start … now). */
   readonly trendTime = computed(() => trendDomain(this.view().observations, this.period(), this.clock()));
 
   readonly state = computed<PlotState>(() => {
-    if (this.store.runs().length === 0) {
-      if (this.store.historyError()) {
+    if (this.history.runs().length === 0) {
+      if (this.history.historyError()) {
         return 'error';
       }
-      return this.store.loadingHistory() || !this.store.historyLoaded() ? 'loading' : 'no-runs';
+      return this.history.loadingHistory() || !this.history.historyLoaded() ? 'loading' : 'no-runs';
     }
     const empty = this.view().empty;
     return empty === 'no-runs' ? 'pipeline-empty' : empty === 'no-period-data' ? 'period-empty' : 'ok';
@@ -125,7 +127,7 @@ export class ObservatoryPage {
   }
 
   retry(): void {
-    void this.store.refreshHistory();
+    void this.history.refreshHistory();
     this.main().nativeElement.focus({ preventScroll: true });
   }
 

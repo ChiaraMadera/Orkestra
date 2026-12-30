@@ -5,7 +5,6 @@ import {
   ExecutionStatus,
   PipelineDto,
   PipelineResultDto,
-  RunSummaryDto,
   SseMessage,
   StepResultDto,
   StepViewState,
@@ -17,6 +16,7 @@ import { CLOCK } from '../utils/clock';
 import { formatSeconds } from '../utils/formatters';
 import { agentTargetId } from '../utils/latency';
 import { targetName } from '../utils/target-name';
+import { HistoryStore } from './history.store';
 import { RunView, visibleStepsOf } from './run-view';
 
 import { CODE_PRESETS, PromptPreset, presetsFor, targetKey } from '../utils/presets';
@@ -44,6 +44,7 @@ const CATALOG_ERROR =
 @Injectable()
 export class WorkbenchStore implements RunView {
   private readonly api = inject(ApiService);
+  private readonly history = inject(HistoryStore);
   private readonly sse = inject(SseStreamService);
   private readonly clock = inject(CLOCK);
 
@@ -70,11 +71,6 @@ export class WorkbenchStore implements RunView {
   readonly #announcement = signal<string>('');
   readonly #copiedStepId = signal<string | null>(null);
   readonly #runningStepStartedAt = signal<number | null>(null);
-
-  readonly #runs = signal<RunSummaryDto[]>([]);
-  readonly #loadingHistory = signal<boolean>(false);
-  readonly #historyLoaded = signal<boolean>(false);
-  readonly #historyError = signal<boolean>(false);
 
   readonly #documentTitle = signal<string>(workbenchTitle());
   readonly #savedNotice = signal<boolean>(false);
@@ -104,12 +100,6 @@ export class WorkbenchStore implements RunView {
   /** Clock time (`CLOCK`) at which the latest `step_started` arrived; `null` outside a live run. */
   readonly runningStepStartedAt = this.#runningStepStartedAt.asReadonly();
 
-  readonly runs = this.#runs.asReadonly();
-  readonly loadingHistory = this.#loadingHistory.asReadonly();
-  /** `true` once a history load has succeeded at least once. */
-  readonly historyLoaded = this.#historyLoaded.asReadonly();
-  /** `true` when the latest history load failed (the last loaded list, if any, is kept). */
-  readonly historyError = this.#historyError.asReadonly();
   /** Document title of the workbench route (`WorkbenchPage` applies it while it is shown). */
   readonly documentTitle = this.#documentTitle.asReadonly();
   /** `true` after a run was saved and the history refreshed, until dismissed or a new run starts. */
@@ -219,7 +209,7 @@ export class WorkbenchStore implements RunView {
     if (this.#destroyed) {
       return;
     }
-    await this.refreshHistory();
+    await this.history.refreshHistory();
   }
 
   /**
@@ -232,7 +222,7 @@ export class WorkbenchStore implements RunView {
     }
     const loaded = await this.loadCatalog();
     if (loaded && !this.#destroyed) {
-      await this.refreshHistory();
+      await this.history.refreshHistory();
     }
   }
 
@@ -287,28 +277,6 @@ export class WorkbenchStore implements RunView {
     } finally {
       if (!this.#destroyed) {
         this.#loadingCatalog.set(false);
-      }
-    }
-  }
-
-  async refreshHistory(): Promise<void> {
-    this.#loadingHistory.set(true);
-    try {
-      const history = await firstValueFrom(this.api.listRuns());
-      if (!this.#destroyed) {
-        this.#runs.set(history);
-        this.#historyLoaded.set(true);
-        this.#historyError.set(false);
-      }
-    } catch {
-      // Keeps the last loaded list instead of replacing it with an empty one; the history panel
-      // shows the failure (an error state with retry, or a note above the kept list).
-      if (!this.#destroyed) {
-        this.#historyError.set(true);
-      }
-    } finally {
-      if (!this.#destroyed) {
-        this.#loadingHistory.set(false);
       }
     }
   }
@@ -436,7 +404,7 @@ export class WorkbenchStore implements RunView {
       return;
     }
     this.#isRunning.set(false);
-    await this.refreshHistory();
+    await this.history.refreshHistory();
     if (this.#savedDuringRun && !this.#destroyed && !this.isRunning()) {
       this.#savedNotice.set(true);
     }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { HistoryStore } from './core/state/history.store';
 import { CLOCK } from './core/utils/clock';
 import { formatDateTime, formatDayYear } from './core/utils/observatory';
 
@@ -938,7 +939,7 @@ describe('Observatorio page', () => {
 
     it('keeps the last list and says so when a later refresh fails', async () => {
       await render();
-      const refresh = fixture.componentInstance.store.refreshHistory();
+      const refresh = TestBed.inject(HistoryStore).refreshHistory();
       http.expectOne('/api/runs').flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
       await refresh;
       await settle();

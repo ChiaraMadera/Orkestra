@@ -1,6 +1,7 @@
 import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
+import { HistoryStore } from '../../core/state/history.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { formatSeconds, formatShortDate, formatTimestamp, statusLabel } from '../../core/utils/formatters';
@@ -52,12 +53,13 @@ export interface HistoryGroup {
   host: {
     class: 'history-panel',
     'aria-label': 'Run history',
-    '[attr.aria-busy]': 'store.loadingHistory() ? "true" : null',
+    '[attr.aria-busy]': 'history.loadingHistory() ? "true" : null',
     '(window:resize)': 'onResize()',
   },
 })
 export class HistoryPanel {
   readonly store = inject(WorkbenchStore);
+  readonly history = inject(HistoryStore);
   /** Id of the projected title that names the table's scroll region. */
   readonly titleId = input.required<string>();
   private readonly clock = inject(CLOCK);
@@ -76,7 +78,7 @@ export class HistoryPanel {
     // One group per target (pipelineId, `agent:<id>` for agents), wherever its runs sit in the list.
     // The list is newest first, so groups appear ordered by their latest run and rows keep that order.
     const byTarget = new Map<string, RunSummaryDto[]>();
-    for (const run of this.store.runs()) {
+    for (const run of this.history.runs()) {
       const runs = byTarget.get(run.pipelineId);
       if (runs) {
         runs.push(run);

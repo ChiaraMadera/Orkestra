@@ -46,7 +46,6 @@ export class SavedRunView implements RunView {
   );
   readonly copiedStepId = this.#copiedStepId.asReadonly();
   readonly selectedModel = computed(() => this.#detail()?.model ?? '');
-  readonly runs = this.#store.runs;
   readonly targetId = computed(() => this.#detail()?.pipelineId ?? '');
   /** The run itself is excluded from its own medians. */
   readonly activeRunId = computed(() => this.#detail()?.id ?? null);
