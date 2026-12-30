@@ -76,7 +76,7 @@ export class WorkbenchStore implements RunView {
   readonly #historyLoaded = signal<boolean>(false);
   readonly #historyError = signal<boolean>(false);
 
-  readonly #documentTitle = signal<string>(workbenchTitle('pipeline'));
+  readonly #documentTitle = signal<string>(workbenchTitle());
   readonly #savedNotice = signal<boolean>(false);
 
   readonly #catalogError = signal<string | null>(null);
@@ -604,7 +604,7 @@ export class WorkbenchStore implements RunView {
   }
 
   private updateDocumentTitle(): void {
-    this.#documentTitle.set(workbenchTitle(this.mode()));
+    this.#documentTitle.set(workbenchTitle());
   }
 
   /** Sets the single live region's text (cleared first, so a repeated message is read again). */
@@ -633,6 +633,6 @@ export class WorkbenchStore implements RunView {
   }
 }
 
-function workbenchTitle(_mode: WorkbenchMode): string {
+function workbenchTitle(): string {
   return 'Orkestra';
 }

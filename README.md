@@ -125,7 +125,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 │       └── test/             # Unit & Spring Boot MockMvc/H2 integration tests
 ├── frontend/
 │   ├── Dockerfile            # Multi-stage Node 22 + pnpm + Nginx
-│   ├── nginx.conf            # /api/ proxy with proxy_buffering off for live SSE
+│   ├── nginx.conf            # /api/ proxy (unbuffered SSE), security headers, gzip
 │   └── src/app/
 │       ├── pages/            # workbench, history, run-detail, observatory
 │       ├── components/       # topbar (navigation), prompt-bar, run-column, stage-section (Workbench column), history-panel, pipeline-stage + output-panel (run detail), observatory-* (Observatorio column)…

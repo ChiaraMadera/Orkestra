@@ -57,7 +57,7 @@ Every value below is read from code or config, cited next to it. Where the repos
 | Data retention | TBD (owner: TBD); runs are never deleted by the application | `RunController` has no delete endpoint |
 | Backups (RPO / RTO) | TBD (owner: TBD); none in the repository | — |
 | Stored error message length | 1000 characters (longer ones are cut to 997 + `...`) | `RunHistoryService.truncateError`, `PipelineRunEntity.errorMessage` `@Column(length = 1000)` |
-| CI job timeout | 20 min per job (backend, frontend) | `.github/workflows/ci.yml` `timeout-minutes: 20` |
+| CI job timeout | 20 min per job (backend, frontend, docker) | `.github/workflows/ci.yml` `timeout-minutes: 20` |
 
 ## Local-first and privacy
 
@@ -120,8 +120,8 @@ Source of the requirement: `odd/tasks/redesign-instrument-console.md` S1 ("… a
 
 - Backend: JUnit 5 unit tests and Spring Boot MockMvc / H2 integration tests in `backend/src/test/java` (`mvn -f backend/pom.xml test`).
 - Frontend: Vitest unit and behavior tests in `frontend/src/app/**/*.spec.ts` (`pnpm --dir frontend test --watch=false`), with an SSE stub server in `frontend/src/testing/sse-server-stub.ts`.
-- CI (`.github/workflows/ci.yml`) runs on every push and pull request: backend `mvn -B test` on JDK 21; frontend `pnpm install --frozen-lockfile`, `pnpm test --watch=false`, `pnpm build` on Node 22. Each job times out after 20 minutes; concurrent runs on the same ref are cancelled.
-- No coverage threshold, linter step or end-to-end test against a real Ollama exists in CI.
+- CI (`.github/workflows/ci.yml`) runs on every push and pull request: backend `mvn -B test` on JDK 21; frontend `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm audit --prod`, `pnpm test --watch=false`, `pnpm build` on Node 22; a `docker` job runs `docker compose build`. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. Each job times out after 20 minutes; concurrent runs on the same ref are cancelled.
+- No coverage threshold, Prettier check or end-to-end test against a real Ollama exists in CI.
 
 ## Open questions
 
