@@ -77,7 +77,7 @@ Every value below is read from code or config, cited next to it. Where the repos
 
 ## Persistence and durability
 
-- Store: H2 file database `jdbc:h2:file:./data/agentes-ia;AUTO_SERVER=TRUE`, schema managed by `spring.jpa.hibernate.ddl-auto=update` (`application.properties`). There are no migration scripts. Rationale: [ADR 0004](../adr/0004-embedded-h2-run-history.md).
+- Store: H2 file database `jdbc:h2:file:./data/agentes-ia;AUTO_SERVER=TRUE`, schema managed by Flyway migrations (`backend/src/main/resources/db/migration`); Hibernate only validates it (`spring.jpa.hibernate.ddl-auto=validate`). Rationale: [ADR 0004](../adr/0004-embedded-h2-run-history.md), [ADR 0015](../adr/0015-flyway-migrations.md).
 - Local run: the file lives under `data/` relative to the working directory; `/data/` and `/backend/data/` are git-ignored (`.gitignore`).
 - Docker: the backend's working directory is `/app` (`backend/Dockerfile`), so the file lands in `/app/data`, mounted on the named volume `orkestra_data` (`docker-compose.yml`). It survives `docker compose down` and is removed by `docker compose down -v`.
 - A run is saved once, at the end, in one transaction (`RunHistoryService.save` is `@Transactional`). A run interrupted by a backend crash mid-stream is not saved.
