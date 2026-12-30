@@ -169,7 +169,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 # Backend — 63 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
-# Frontend — 305 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
+# Frontend — 311 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatory, errors), then production build
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -192,5 +192,12 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 7. Bug fix and user stories pipelines, with examples per pipeline and readable text output.
 8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio.
 9. A reading column for the Workbench and the Observatorio, and a dark-only app.
+10. Unified `1040px` Patchbay UI redesign (warm slate-carbon + pale brass `#D8C27A`, 3 shared stage colors, 5-model Observatory glyphs, modern web primitives) and full English localization ([ADR 0014](docs/adr/0014-patchbay-ui-and-english-localization.md)).
 
 It started as a Swing desktop app in the UPC workshop; the web UI replaced it and the Swing window was later removed from the code (see [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). The same hexagonal core now powers the web UI and the text console.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

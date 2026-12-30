@@ -169,7 +169,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 # Backend — 63 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
 mvn -f backend/pom.xml test
 
-# Frontend — 305 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatorio, errores), luego build de producción
+# Frontend — 311 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatory, errores), luego build de producción
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -192,5 +192,12 @@ A partir de esa base inicial, evolucionó de forma independiente hacia **Orkestr
 7. Pipelines de bug fix e historias de usuario, con ejemplos por pipeline y salida de texto legible.
 8. Páginas con un trabajo cada una, barra superior solo de navegación, paleta semántica apagada y el Observatorio.
 9. Columna de lectura para el Workbench y el Observatorio, y app solo oscura.
+10. Rediseño unificado Patchbay (`1040px`, carbón-pizarra + latón pálido `#D8C27A`, 3 colores por etapa, 5 modelos en el Observatorio, primitivas web modernas) y localización completa al inglés ([ADR 0014](docs/adr/0014-patchbay-ui-and-english-localization.md)).
 
 Nació como una app de escritorio Swing en el taller de la UPC; la UI web la reemplazó y la ventana Swing se eliminó después del código (ver [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). El mismo núcleo hexagonal hoy impulsa la UI web y la consola de texto.
+
+---
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE).
