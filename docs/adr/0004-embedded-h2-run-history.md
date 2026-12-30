@@ -27,7 +27,7 @@ status: current
 
 We will store runs with Spring Data JPA in an embedded H2 database:
 
-- `application.properties`: `spring.datasource.url=jdbc:h2:file:./data/agentes-ia;AUTO_SERVER=TRUE`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.open-in-view=false`, `spring.h2.console.enabled=true`.
+- `application.properties`: `spring.datasource.url=jdbc:h2:file:./data/agentes-ia;AUTO_SERVER=TRUE`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.open-in-view=false`, `spring.h2.console.enabled=false` (enabled only by the `dev` profile).
 - Tests use an in-memory database (`backend/src/test/resources`: `jdbc:h2:mem:agentes-ia-test`).
 - Entities `PipelineRunEntity` (`pipeline_runs`) and `StepRunEntity` (`step_runs`), written by `RunHistoryService.save`.
 - In Docker the backend's working directory is `/app` (`backend/Dockerfile`), so the file lands in `/app/data`, mounted on the named volume `orkestra_data` (`docker-compose.yml`).
