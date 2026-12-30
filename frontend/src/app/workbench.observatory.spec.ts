@@ -9,6 +9,7 @@ import { routes } from './app.routes';
 import { HistoryStore } from './core/state/history.store';
 import { CLOCK } from './core/utils/clock';
 import { formatDateTime, formatDayYear } from './core/utils/observatory';
+import { byRole, findButton, flushCatalog, settle as settleFixture, text, wait } from './testing/dom-helpers';
 
 /**
  * T10b (S4, S6, S8, S12, L15): the `/observatorio` page as one reading column (artboard 02). The
@@ -18,6 +19,8 @@ import { formatDateTime, formatDayYear } from './core/utils/observatory';
  * empty states.
  */
 
+/** Accessible name of the skip link, which varies per route. */
+const SKIP = /^Skip to /;
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-05-14T18:41:00Z');
 
@@ -38,7 +41,6 @@ const PIPELINES = [
     steps: [{ stepId: 'diagnose', agentId: 'bug-analyzer', displayName: 'Diagnóstico' }],
   },
 ];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
 const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen3:8b'] };
 
 type Spec = ['C' | 'F' | 'X', number];
@@ -93,9 +95,6 @@ const RUNS = [
   run('q0', 'dev', Q, 45, [['C', 7000], ['C', 1200]]),
 ];
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Observatorio page', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -124,12 +123,7 @@ describe('Observatorio page', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Loads the app on `url`; `runs` is the `/api/runs` body, `'pending'` leaves it unanswered, `'error'` fails it. */
   async function render(runs: unknown[] | 'pending' | 'error' = RUNS, url = '/observatorio'): Promise<void> {
@@ -137,9 +131,7 @@ describe('Observatorio page', () => {
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS, PIPELINES);
     await settle();
     if (runs === 'error') {
       http.expectOne('/api/runs').flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
@@ -180,10 +172,7 @@ describe('Observatorio page', () => {
   const logRows = () => Array.from(root.querySelectorAll<HTMLTableRowElement>('.dbit tbody tr'));
   const logLinks = () => Array.from(root.querySelectorAll<HTMLAnchorElement>('.dbit tbody a'));
   const liveRegion = () => root.querySelector<HTMLElement>('[aria-live]')!;
-  const button = (name: string) =>
-    Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
-      (b) => (b.getAttribute('aria-label') ?? text(b)) === name,
-    ) ?? null;
+  const button = (name: string) => findButton(root, name);
   const press = (el: Element, key: string) =>
     el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -207,7 +196,7 @@ describe('Observatorio page', () => {
       expect(heading()!.classList.contains('visually-hidden')).toBe(false);
       expect(heading()!.getAttribute('tabindex')).toBe('-1');
       expect(root.querySelectorAll('h1')).toHaveLength(1);
-      const skip = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
+      const skip = byRole<HTMLAnchorElement>(root, 'link', SKIP)[0];
       expect(root.querySelector(skip.getAttribute('href')!)).toBe(heading());
       expect(heading()!.id).toBe('observatory-heading');
       expect(skip.textContent?.trim()).toBe('Skip to observatory');

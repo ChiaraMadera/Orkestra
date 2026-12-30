@@ -9,6 +9,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ModelGlyph } from './components/observatory-bands/model-glyph';
 import { MODEL_SLOTS } from './core/utils/observatory';
+import { flushCatalog, settle as settleFixture } from './testing/dom-helpers';
+import { MODELS } from './testing/fixtures';
 
 const PIPELINES = [
   {
@@ -18,8 +20,6 @@ const PIPELINES = [
     steps: [{ stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' }],
   },
 ];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 const RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
@@ -45,7 +45,6 @@ const promptBarStyles = readFileSync('src/app/components/prompt-bar/prompt-bar.c
 const stageSectionStyles = readFileSync('src/app/components/stage-section/stage-section.css', 'utf8');
 const tooltipStyles = readFileSync('src/app/components/observatory-tooltip/observatory-tooltip.css', 'utf8');
 const appConfigSource = readFileSync('src/app/app.config.ts', 'utf8');
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Unified Editorial Instrument redesign (S1, S2)', () => {
   let http: HttpTestingController;
@@ -68,21 +67,14 @@ describe('Unified Editorial Instrument redesign (S1, S2)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   async function render(url: string, detail?: object): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS, PIPELINES);
     await settle();
     http.expectOne('/api/runs').flush([RUN]);
     await settle();

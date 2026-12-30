@@ -10,6 +10,8 @@ import { routes } from './app.routes';
 import { AnnouncerStore } from './core/state/announcer.store';
 import { RunStore } from './core/state/run.store';
 import { WorkbenchStore } from './core/state/workbench.store';
+import { byRole, findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text, wait } from './testing/dom-helpers';
+import { AGENTS_EN, MODELS_TWO } from './testing/fixtures';
 
 /**
  * Robustness guards for the redesign (S3, S4): the store exposes read-only state, an in-flight
@@ -28,10 +30,6 @@ const PIPELINES = [
     ],
   },
 ];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 const OLD_RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
@@ -57,9 +55,6 @@ const CATALOG_ERROR =
   'Error: Could not connect to the API at /api. Verify that the Spring Boot backend is running on port 8080.';
 const RETRY = 'Retry loading catalog';
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Workbench robustness', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -82,18 +77,9 @@ describe('Workbench robustness', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
-  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function create(): Promise<void> {
     fixture = TestBed.createComponent(App);
@@ -102,10 +88,8 @@ describe('Workbench robustness', () => {
     await TestBed.inject(Router).navigateByUrl('/');
   }
 
-  async function flushCatalog(): Promise<void> {
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+  async function loadCatalog(): Promise<void> {
+    flushCatalog(http, MODELS_TWO, PIPELINES, AGENTS_EN);
     await settle();
   }
 
@@ -113,14 +97,14 @@ describe('Workbench robustness', () => {
     http
       .expectOne('/api/pipelines')
       .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    http.expectOne('/api/agents').flush(AGENTS_EN);
+    http.expectOne('/api/models').flush(MODELS_TWO);
     await settle();
   }
 
   async function render(): Promise<void> {
     await create();
-    await flushCatalog();
+    await loadCatalog();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
   }
@@ -129,10 +113,7 @@ describe('Workbench robustness', () => {
   const runStore = () => fixture.debugElement.injector.get(RunStore);
   const announcer = () => fixture.debugElement.injector.get(AnnouncerStore);
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   function byLabel<T extends HTMLElement>(label: string): T {
     const labelEl = Array.from(root.querySelectorAll('label')).find((l) => text(l) === label);
@@ -144,7 +125,7 @@ describe('Workbench robustness', () => {
   }
 
   const prompt = () => byLabel<HTMLTextAreaElement>('Specification for the pipeline');
-  const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
+  const alerts = () => byRole(root, 'alert').map(text);
 
   function historyEntries(): HTMLAnchorElement[] {
     const panel = root.querySelector('[aria-label="Run history"]');
@@ -274,7 +255,7 @@ describe('Workbench robustness', () => {
 
     // Second retry succeeds: alert and retry disappear, the pipeline loads and Run is available.
     await clickAndSettle(button(RETRY));
-    await flushCatalog();
+    await loadCatalog();
 
     expect(alerts()).toEqual([]);
     expect(button(RETRY)).toBeNull();
@@ -304,7 +285,7 @@ describe('Workbench robustness', () => {
     expect(historyEntries()).toEqual([]);
 
     await clickAndSettle(button(RETRY));
-    await flushCatalog();
+    await loadCatalog();
     http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
     await settle();
 

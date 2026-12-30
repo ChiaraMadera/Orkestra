@@ -8,6 +8,8 @@ import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
 import { CLOCK } from './core/utils/clock';
+import { flushCatalog, goTo as goToUrl, settle as settleFixture, text, wait } from './testing/dom-helpers';
+import { AGENTS_EN, MODELS } from './testing/fixtures';
 
 /**
  * One name per target (S6 follow-up, L14): the composer select shows the catalog display name,
@@ -26,8 +28,6 @@ const PIPELINES = [
     steps: [{ stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' }],
   },
 ];
-const AGENTS = [{ id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
 function run(id: string, pipelineId: string, pipelineName: string, createdAt: string) {
   return {
@@ -46,9 +46,6 @@ const NEW_RUN = run('run-new', 'code-dev-pipeline', NEW_NAME, '2026-01-11T12:00:
 const OLD_RUN = run('run-old', 'code-dev-pipeline', OLD_NAME, '2026-01-10T12:00:00Z');
 const OLD_AGENT_RUN = run('run-agent', 'agent:code-generator', 'Generator (old name)', '2026-01-09T12:00:00Z');
 const UNKNOWN_RUN = run('run-gone', 'removed-pipeline', 'Retired pipeline', '2026-01-08T12:00:00Z');
-
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Catalog display names (S6, L14)', () => {
   let http: HttpTestingController;
@@ -74,27 +71,16 @@ describe('Catalog display names (S6, L14)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
-  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS, PIPELINES, AGENTS_EN);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();

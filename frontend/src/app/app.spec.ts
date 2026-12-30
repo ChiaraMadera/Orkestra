@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
+import { byRole } from './testing/dom-helpers';
 
 describe('App', () => {
   let httpMock: HttpTestingController;
@@ -49,7 +50,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Pipeline orchestrator');
-    expect(compiled.querySelector('a.skip-link')).toBeTruthy();
+    expect(byRole(compiled, 'link', /^Skip to /)[0]).toBeTruthy();
     expect(compiled.querySelectorAll('main li.stage').length).toBe(3);
     // S10: idle, no stage has output to show, and a stage that has not started is not a disclosure.
     expect(compiled.querySelectorAll('.out').length).toBe(0);
