@@ -374,4 +374,26 @@ class PipelineApiIntegrationTest {
         mockMvc.perform(get("/api/runs/id-inexistente"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void rechazaEntradaOModeloDemasiadoLargosSinTocarElHistorial() throws Exception {
+        long runsBefore = runRepository.count();
+
+        mockMvc.perform(post("/api/pipelines/code-dev-pipeline/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"input\": \"" + "a".repeat(20_001) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/pipelines/code-dev-pipeline/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"input\": \"hola\", \"model\": \"" + "m".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/agents/test-generator/stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"input\": \"" + "a".repeat(20_001) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        org.junit.jupiter.api.Assertions.assertEquals(runsBefore, runRepository.count());
+    }
 }
