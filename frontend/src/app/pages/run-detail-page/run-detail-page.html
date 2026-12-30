@@ -54,14 +54,14 @@
               <button
                 type="button"
                 class="primary-btn"
-                [disabled]="store.isRunning()"
-                [attr.aria-describedby]="store.isRunning() ? 'use-spec-note' : null"
-                [attr.title]="store.isRunning() ? 'Available once the current run finishes.' : null"
+                [disabled]="liveRun.isRunning()"
+                [attr.aria-describedby]="liveRun.isRunning() ? 'use-spec-note' : null"
+                [attr.title]="liveRun.isRunning() ? 'Available once the current run finishes.' : null"
                 (click)="useSpecification()"
               >
                 Use this specification
               </button>
-              @if (store.isRunning()) {
+              @if (liveRun.isRunning()) {
                 <span id="use-spec-note" class="visually-hidden">Available once the current run finishes.</span>
               }
             </div>

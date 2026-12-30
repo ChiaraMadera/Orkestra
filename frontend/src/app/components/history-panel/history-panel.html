@@ -60,14 +60,14 @@
           @for (row of group.rows; track row.run.id) {
             <tr
               class="run-row"
-              [class.selected]="store.activeRunId() === row.run.id"
+              [class.selected]="run.activeRunId() === row.run.id"
               (click)="openFromRow($event, row.run.id)"
             >
               <th scope="row">
                 <a
                   class="row-open"
                   [routerLink]="['/historial', row.run.id]"
-                  [attr.aria-current]="store.activeRunId() === row.run.id ? 'true' : null"
+                  [attr.aria-current]="run.activeRunId() === row.run.id ? 'true' : null"
                 >
                   <span class="visually-hidden">{{ row.name + ' · ' }}</span>
                   @if (row.run.createdAt) {

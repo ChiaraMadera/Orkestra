@@ -131,7 +131,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 │       ├── components/       # topbar (navegación), prompt-bar, run-column, stage-section (columna del Workbench), history-panel, pipeline-stage + output-panel (detalle de corrida), observatory-* (columna del Observatorio)…
 │       ├── core/models/      # Contratos TypeScript espejando ApiDtos del backend
 │       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController)
-│       ├── core/state/       # WorkbenchStore (signals de solo lectura + transiciones explícitas)
+│       ├── core/state/       # WorkbenchStore, RunStore, CatalogStore, HistoryStore (signals de solo lectura + transiciones explícitas)
 │       ├── core/utils/       # latency (medianas, escala), stage-row, observatory (mejor modelo por etapa, evolución), presets, formatters…
 │       └── app.*             # Shell raíz que conecta los componentes
 └── docker-compose.yml

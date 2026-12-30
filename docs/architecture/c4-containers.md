@@ -59,12 +59,12 @@ The SPA is client-side routed (`frontend/src/app/app.routes.ts`); the pages and 
 
 | Route | Page | API calls |
 |---|---|---|
-| `/` | Workbench | `GET /api/agents`, `/api/pipelines`, `/api/models`; `POST …/stream`; `GET /api/runs` (`WorkbenchStore.init`, then after each run) |
+| `/` | Workbench | `GET /api/agents`, `/api/pipelines`, `/api/models`; `POST …/stream`; `GET /api/runs` (`CatalogStore` and `HistoryStore` via `WorkbenchStore.init`, then after each run) |
 | `/historial` | History | `GET /api/runs` |
 | `/historial/:id` | Run detail | `GET /api/runs/{id}` |
 | `/observatorio` | Observatorio | `GET /api/runs` (`steps[]`); no endpoint of its own, see [ADR 0009](../adr/0009-observatory-compares-models-by-latency-and-completion.md) |
 
-The History page and the Observatorio read the run list from the one `WorkbenchStore` provided at `App` (`history-panel.ts`, `observatory-page.ts`: `store.runs()`, `store.refreshHistory()`), so they share one list; the run detail page calls `GET /api/runs/{id}` itself.
+The History page and the Observatorio read the run list from the one `HistoryStore` (`history-panel.ts`, `observatory-page.ts`: `history.runs()`, `history.refreshHistory()`), so they share one list; the run detail page calls `GET /api/runs/{id}` itself.
 
 In Docker, nginx falls back to `index.html` for any path that is not a file (`try_files $uri $uri/ /index.html` in `frontend/nginx.conf`), so deep links such as `/observatorio` survive a reload.
 

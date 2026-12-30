@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { AnnouncerStore } from './core/state/announcer.store';
+import { RunStore } from './core/state/run.store';
 import { WorkbenchStore } from './core/state/workbench.store';
 
 /**
@@ -124,6 +126,8 @@ describe('Workbench robustness', () => {
   }
 
   const store = () => fixture.debugElement.injector.get(WorkbenchStore);
+  const runStore = () => fixture.debugElement.injector.get(RunStore);
+  const announcer = () => fixture.debugElement.injector.get(AnnouncerStore);
 
   function button(name: string): HTMLButtonElement | null {
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
@@ -214,13 +218,15 @@ describe('Workbench robustness', () => {
     await wait(60);
     const signal = server.lastSignal;
     const s = store();
+    const r = runStore();
+    const a = announcer();
     expect(signal.aborted).toBe(false);
     const before = {
-      isRunning: s.isRunning(),
-      runStatus: s.runStatus(),
-      steps: s.steps(),
+      isRunning: r.isRunning(),
+      runStatus: r.runStatus(),
+      steps: r.steps(),
       errorMessage: s.errorMessage(),
-      announcement: s.announcement(),
+      announcement: a.announcement(),
     };
     expect(before.isRunning).toBe(true);
 
@@ -230,11 +236,11 @@ describe('Workbench robustness', () => {
 
     expect(signal.aborted).toBe(true);
     expect({
-      isRunning: s.isRunning(),
-      runStatus: s.runStatus(),
-      steps: s.steps(),
+      isRunning: r.isRunning(),
+      runStatus: r.runStatus(),
+      steps: r.steps(),
       errorMessage: s.errorMessage(),
-      announcement: s.announcement(),
+      announcement: a.announcement(),
     }).toEqual(before);
     // No history refresh is requested after destroy (http.verify in afterEach also guards this).
     http.expectNone('/api/runs');

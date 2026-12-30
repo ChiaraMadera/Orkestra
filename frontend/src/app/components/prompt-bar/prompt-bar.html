@@ -9,7 +9,7 @@
     [ngModel]="store.promptInput()"
     (ngModelChange)="store.setPrompt($event)"
     (keydown)="onTextareaKeydown($event)"
-    [disabled]="store.isRunning()"
+    [disabled]="run.isRunning()"
     [attr.title]="lockReason()"
   ></textarea>
 </div>
@@ -21,7 +21,7 @@
       <button
         type="button"
         [attr.aria-pressed]="store.mode() === 'pipeline'"
-        [disabled]="store.isRunning()"
+        [disabled]="run.isRunning()"
         [attr.title]="lockReason()"
         (click)="store.setMode('pipeline')"
       >
@@ -30,7 +30,7 @@
       <button
         type="button"
         [attr.aria-pressed]="store.mode() === 'agent'"
-        [disabled]="store.isRunning()"
+        [disabled]="run.isRunning()"
         [attr.title]="lockReason()"
         (click)="store.setMode('agent')"
       >
@@ -49,7 +49,7 @@
         [ngModelOptions]="{ standalone: true }"
         [ngModel]="store.selectedModel()"
         (ngModelChange)="store.setModel($event)"
-        [disabled]="store.isRunning() || catalog.models().length === 0"
+        [disabled]="run.isRunning() || catalog.models().length === 0"
         [attr.title]="lockReason()"
       >
         @if (catalog.models().length === 0) {
@@ -73,7 +73,7 @@
         name="target"
         [ngModel]="store.mode() === 'pipeline' ? store.selectedPipelineId() : store.selectedAgentId()"
         (ngModelChange)="store.onTargetChange($event)"
-        [disabled]="store.isRunning()"
+        [disabled]="run.isRunning()"
         [attr.title]="lockReason()"
       >
         @if (store.mode() === 'pipeline') {
@@ -89,7 +89,7 @@
     </span>
   </div>
 
-  @if (!store.isRunning()) {
+  @if (!run.isRunning()) {
     <!-- Accessible name preserves the target; the visible shortcut is announced via aria-keyshortcuts. -->
     <button
       type="submit"
@@ -101,11 +101,11 @@
       <span>Run</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
     </button>
   } @else {
-    <button type="button" class="go cancel" (click)="store.cancel()">Cancel</button>
+    <button type="button" class="go cancel" (click)="run.cancel()">Cancel</button>
   }
 </div>
 
-@if (!store.isRunning() && store.presets().length > 0) {
+@if (!run.isRunning() && store.presets().length > 0) {
   <div class="examples">
     <h3 id="presets-heading">Examples</h3>
     <ul aria-labelledby="presets-heading">
