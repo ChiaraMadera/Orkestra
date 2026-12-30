@@ -6,6 +6,8 @@ import org.example.api.web.ApiDtos.RunSummaryDto;
 import org.example.api.web.ApiDtos.StepRunDto;
 import org.example.pipeline.PipelineResult;
 import org.example.pipeline.StepResult;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,16 +66,19 @@ public class RunHistoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<RunSummaryDto> listRecent() {
-        List<PipelineRunEntity> runs = repository.findAllByOrderByCreatedAtDesc();
+    public List<RunSummaryDto> listRecent(int limit) {
+        List<PipelineRunEntity> runs = repository.findBy(
+                PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt")));
         if (runs.isEmpty()) {
             return List.of();
         }
 
-        // Una sola consulta adicional, sin parámetros, para todos los pasos: evita N+1, no carga
-        // salidas (LOB) y no crece en binds con el historial. groupingBy conserva el orden por stepIndex.
+        // One extra query for the steps of the returned window (createdAt >= the oldest returned run): no N+1,
+        // no LOB outputs, a constant number of binds. Steps of runs outside the window (same-instant ties) are
+        // ignored by id lookup below. groupingBy keeps the stepIndex order.
+        Instant since = runs.get(runs.size() - 1).getCreatedAt();
         Map<String, List<RunStepSummaryDto>> stepsByRun = repository
-                .findAllStepSummaries()
+                .findAllStepSummaries(since)
                 .stream()
                 .collect(Collectors.groupingBy(
                         StepSummaryRow::runId,

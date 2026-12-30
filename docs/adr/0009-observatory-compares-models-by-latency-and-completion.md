@@ -47,7 +47,7 @@ We will compare models with the two signals the data has, latency and completion
 ## Consequences
 
 - **Good:** every number on the page can be traced to persisted steps and to a visible `n`; every number comes from real runs, never from sample data.
-- **Bad:** the ranking says nothing about output quality: a fast model that writes poor code wins. > Inferred: failed steps do not enter the median (only COMPLETED ones do), so completion only matters through the 80 % gate and the tie-break. `GET /api/runs` has no limit ([0005](0005-run-summary-step-projection.md), open question), so the page reads the whole history on every load.
+- **Bad:** the ranking says nothing about output quality: a fast model that writes poor code wins. > Inferred: failed steps do not enter the median (only COMPLETED ones do), so completion only matters through the 80 % gate and the tie-break. `GET /api/runs` returns at most 500 runs by default ([0005](0005-run-summary-step-projection.md)), so the page reads that window on every load and older runs drop out of the ranking.
 - **Open question:** the page needs a few real runs with at least two local models, and n ≥ 3 per stage and model, to say anything; until then it shows "n<3: insuficiente".
 
 ## Update 2026-12-29: the page is now the column of 0011
