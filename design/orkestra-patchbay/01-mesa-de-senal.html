@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Orkestra — Propuesta A: Mesa de Señal (Patchbay)</title>
+    <style>
+      :root {
+        /* Stratified warm slate-carbon surfaces — clear depth between chassis, deck and well */
+        --chassis: #131513;
+        --deck: #1c1f1b;
+        --deck-head: #232722;
+        --deck-raised: #2a2f28;
+        --well: #101210;
+        --rail: #323730;
+        --rail-strong: #5a6256;
+
+        --ink: #efefe9;
+        --ink-sec: #a0a59a;
+        --ink-dim: #7b8075;
+
+        --signal: #d8c27a;
+        --signal-ink: #131513;
+        --signal-tint: rgba(216, 194, 122, 0.14);
+
+        --ok: #6fbf86;
+        --ok-tint: rgba(111, 191, 134, 0.12);
+        --err: #e06b63;
+
+        /* Stage identity colors — shared across Workbench, Replay and History */
+        --stage-1: #6ea8e6;
+        --stage-2: #a98bdb;
+        --stage-3: #55bfc2;
+
+        --model-1: #6ea8e6;
+        --model-2: #a98bdb;
+        --model-3: #55bfc2;
+
+        /* Syntax highlighting sobrio en la misma paleta */
+        --syn-kw: #d8c27a;
+        --syn-ty: #6ea8e6;
+        --syn-str: #6fbf86;
+        --syn-ann: #a98bdb;
+
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        color-scheme: dark;
+        interpolate-size: allow-keywords;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--chassis);
+        /* Subtle warm brass + slate ambient light + dot matrix so the canvas feels sculpted, not flat black */
+        background-image:
+          radial-gradient(ellipse 75% 320px at 50% 0%, rgba(216, 194, 122, 0.075), transparent 72%),
+          radial-gradient(ellipse 45% 260px at 85% 20%, rgba(110, 168, 230, 0.055), transparent 70%),
+          radial-gradient(rgba(239, 239, 233, 0.055) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 20px 20px;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--signal);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ── Topbar (nav-only, honoring ADR 0008) ───────────────────────── */
+      header.topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 44px;
+        padding: 0 24px;
+        background: var(--chassis);
+        border-bottom: 1px solid var(--rail);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      nav.main-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      nav.main-nav a {
+        display: inline-flex;
+        align-items: center;
+        border-bottom: 2px solid transparent;
+        min-block-size: 43px;
+        padding: 0 12px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--ink-sec);
+        text-decoration: none;
+        transition: color 140ms ease, border-color 140ms ease;
+      }
+
+      nav.main-nav a:hover {
+        color: var(--ink);
+      }
+
+      nav.main-nav a[aria-current='page'] {
+        color: var(--ink);
+        border-bottom-color: var(--signal);
+      }
+
+      /* Prototype state switcher (only for evaluating the mockup) */
+      .proto-bar {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+      }
+
+      .proto-bar button {
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 3px;
+        padding: 4px 8px;
+        font-size: 0.74rem;
+        color: var(--ink-sec);
+        cursor: pointer;
+      }
+
+      .proto-bar button[aria-pressed='true'] {
+        border-color: var(--signal);
+        color: var(--ink);
+        background: var(--signal-tint);
+      }
+
+      /* ── Main Workbench Shell ───────────────────────────────────────── */
+      main.bench {
+        width: min(1040px, 100%);
+        margin: 0 auto;
+        padding: 28px 24px 88px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* ── SIGNATURE ELEMENT: Signal Patchbay Circuit ─────────────────── */
+      .patchbay {
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .patchbay-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--rail);
+        background: var(--deck-head);
+      }
+
+      .patchbay-title {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .patchbay-title h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .runtime-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      .led {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--ok);
+      }
+
+      .led.running {
+        background: var(--signal);
+      }
+
+      .run-telemetry {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 0.8rem;
+        color: var(--ink-sec);
+      }
+
+      .run-telemetry strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      /* Connected Signal Nodes */
+      .circuit {
+        display: grid;
+        grid-template-columns: 1fr 34px 1fr 34px 1fr;
+        align-items: stretch;
+        padding: 20px 18px;
+        gap: 0;
+      }
+
+      .circuit.single-agent {
+        grid-template-columns: 180px 34px minmax(0, 1fr);
+      }
+
+      .input-stub {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 14px 16px;
+        background: color-mix(in oklab, var(--well), var(--deck) 35%);
+        border: 1px dashed var(--rail-strong);
+        border-radius: 3px;
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      .input-stub strong {
+        font-family: var(--font-display);
+        font-size: 0.88rem;
+        color: var(--ink);
+      }
+
+      .circuit:not(.single-agent) .input-stub,
+      .circuit:not(.single-agent) .conduit-in {
+        display: none;
+      }
+
+      .circuit.single-agent .input-stub,
+      .circuit.single-agent .conduit-in {
+        display: flex;
+      }
+
+      .saved-link {
+        display: none;
+        color: var(--signal);
+        text-decoration: none;
+        font-family: var(--font-sans);
+        font-weight: 500;
+      }
+
+      .saved-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .saved-link.show {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .node {
+        --stage-hue: var(--stage-1);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        background: linear-gradient(180deg, color-mix(in oklab, var(--stage-hue), transparent 90%) 0%, var(--well) 55%);
+        border: 1px solid var(--rail);
+        border-top: 2px solid color-mix(in oklab, var(--stage-hue), var(--rail) 25%);
+        border-radius: 3px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+
+      .node[data-idx='0'] { --stage-hue: var(--stage-1); }
+      .node[data-idx='1'] { --stage-hue: var(--stage-2); }
+      .node[data-idx='2'] { --stage-hue: var(--stage-3); }
+
+      .node:hover {
+        border-color: color-mix(in oklab, var(--stage-hue), var(--rail-strong) 40%);
+        border-top-color: var(--stage-hue);
+      }
+
+      .node[data-selected='true'] {
+        border-color: color-mix(in oklab, var(--stage-hue), var(--ink) 20%);
+        border-top-color: var(--stage-hue);
+        background: linear-gradient(180deg, color-mix(in oklab, var(--stage-hue), transparent 84%) 0%, var(--well) 62%);
+      }
+
+      .node[data-status='running'] {
+        border-color: var(--signal);
+        border-top-color: var(--signal);
+        background: linear-gradient(180deg, rgba(216, 194, 122, 0.14) 0%, var(--well) 68%);
+      }
+
+      .node[data-status='completed'] {
+        border-color: color-mix(in oklab, var(--stage-hue), var(--rail) 50%);
+        border-top-color: var(--stage-hue);
+      }
+
+      .node-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .node-seq {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--stage-hue);
+        letter-spacing: 0.02em;
+      }
+
+      .node[data-status='running'] .node-seq {
+        color: var(--signal);
+      }
+
+      .node-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.74rem;
+        font-weight: 500;
+        color: var(--ink-sec);
+      }
+
+      .node[data-status='running'] .node-state {
+        color: var(--signal);
+      }
+
+      .node[data-status='completed'] .node-state {
+        color: var(--ok);
+      }
+
+      .node-name {
+        font-family: var(--font-display);
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+
+      .node-agent {
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      /* Mini signal meter inside each node */
+      .meter {
+        position: relative;
+        height: 4px;
+        background: var(--rail);
+        border-radius: 1px;
+        overflow: hidden;
+        margin-top: auto;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--ink-dim);
+        transition: width 260ms ease;
+      }
+
+      .node[data-status='idle'] .meter-fill {
+        width: 45%;
+        background: transparent;
+        border-right: 1px dashed var(--rail-strong);
+      }
+
+      .node[data-status='running'] .meter-fill {
+        width: 64%;
+        background: var(--signal);
+      }
+
+      .node[data-status='completed'] .meter-fill {
+        width: 100%;
+        background: var(--stage-hue);
+      }
+
+      .node-foot {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+      }
+
+      .node-foot .val {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* Signal Conduit between nodes */
+      .conduit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .conduit svg {
+        width: 34px;
+        height: 20px;
+        overflow: visible;
+      }
+
+      .conduit line {
+        stroke: var(--rail-strong);
+        stroke-width: 1.5;
+      }
+
+      .conduit path {
+        fill: var(--rail-strong);
+      }
+
+      .conduit[data-flow='active'] line {
+        stroke: var(--signal);
+        stroke-dasharray: 4 3;
+        animation: pulse-flow 0.9s linear infinite;
+      }
+
+      .conduit[data-flow='active'] path {
+        fill: var(--signal);
+      }
+
+      .conduit[data-flow='done'] line {
+        stroke: var(--ok);
+      }
+
+      .conduit[data-flow='done'] path {
+        fill: var(--ok);
+      }
+
+      @keyframes pulse-flow {
+        to {
+          stroke-dashoffset: -14;
+        }
+      }
+
+      /* ── Command Deck (Prompt Well + Tactile Patch Controls) ────────── */
+      .command-deck {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .prompt-well {
+        display: flex;
+        flex-direction: column;
+        background: var(--well);
+        border-right: 1px solid var(--rail);
+      }
+
+      .well-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 16px;
+        border-bottom: 1px solid var(--rail);
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .presets button {
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        padding: 3px 8px;
+        font-size: 0.76rem;
+        color: var(--ink-sec);
+        cursor: pointer;
+        transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .presets button:hover {
+        color: var(--ink);
+        background: var(--deck);
+      }
+
+      .presets button[aria-current='true'] {
+        color: var(--ink);
+        border-color: var(--rail-strong);
+        background: var(--deck);
+      }
+
+      .prompt-well textarea {
+        width: 100%;
+        min-block-size: 5lh;
+        max-block-size: 12lh;
+        field-sizing: content;
+        resize: vertical;
+        border: 0;
+        background: transparent;
+        padding: 16px;
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        color: var(--ink);
+        caret-color: var(--signal);
+      }
+
+      .prompt-well textarea:focus {
+        outline: none;
+      }
+
+      .prompt-well:focus-within {
+        box-shadow: inset 2px 0 0 var(--signal);
+      }
+
+      /* Right Patch Column: Mode, Model, Pipeline, Hardware Trigger */
+      .patch-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 14px 16px;
+        background: var(--deck);
+      }
+
+      .ctrl-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .ctrl-label {
+        font-size: 0.74rem;
+        font-weight: 500;
+        color: var(--ink-dim);
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--well);
+        border: 1px solid var(--rail);
+        border-radius: 3px;
+        padding: 2px;
+      }
+
+      .segmented button {
+        background: transparent;
+        border: 0;
+        border-radius: 2px;
+        min-block-size: 30px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--ink-sec);
+        cursor: pointer;
+      }
+
+      .segmented button[aria-pressed='true'] {
+        background: var(--deck-raised);
+        color: var(--ink);
+      }
+
+      .patch-select {
+        width: 100%;
+        background: var(--well);
+        border: 1px solid var(--rail-strong);
+        border-radius: 3px;
+        padding: 6px 10px;
+        min-block-size: 34px;
+        font-size: 0.82rem;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .trigger-btn {
+        margin-top: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-block-size: 42px;
+        padding: 0 14px;
+        background: var(--signal);
+        border: 1px solid var(--signal);
+        border-radius: 3px;
+        color: var(--signal-ink);
+        font-family: var(--font-display);
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+
+      .trigger-btn:hover {
+        background: color-mix(in oklab, var(--signal), white 12%);
+      }
+
+      .trigger-btn.cancel {
+        background: transparent;
+        border-color: var(--err);
+        color: var(--err);
+      }
+
+      .kbd {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 500;
+        opacity: 0.8;
+      }
+
+      /* ── Live Output Bay (Docked under the Patchbay) ────────────────── */
+      .output-bay {
+        background: var(--well);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .output-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        background: var(--deck);
+        border-bottom: 1px solid var(--rail);
+        font-size: 0.82rem;
+      }
+
+      .output-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .stage-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-display);
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .copy-btn {
+        background: transparent;
+        border: 1px solid var(--rail-strong);
+        border-radius: 3px;
+        padding: 4px 10px;
+        font-size: 0.76rem;
+        color: var(--ink-sec);
+        cursor: pointer;
+      }
+
+      .copy-btn:hover {
+        color: var(--ink);
+        background: var(--deck-raised);
+      }
+
+      .output-code {
+        margin: 0;
+        padding: 18px 20px;
+        font-family: var(--font-mono);
+        font-size: 0.83rem;
+        line-height: 1.65;
+        color: var(--ink);
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+
+      .syn-kw { color: var(--syn-kw); }
+      .syn-ty { color: var(--syn-ty); }
+      .syn-str { color: var(--syn-str); }
+      .syn-ann { color: var(--syn-ann); }
+
+      .output-prose {
+        padding: 18px 22px;
+        max-inline-size: 74ch;
+        font-family: var(--font-sans);
+        font-size: 0.92rem;
+        line-height: 1.65;
+        color: var(--ink);
+      }
+
+      .output-prose h3 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .finding-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .finding-list li {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 3px;
+      }
+
+      .sev {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        padding: 1px 6px;
+        border-radius: 2px;
+        border: 1px solid var(--rail-strong);
+        color: var(--ink-sec);
+      }
+
+      .sev.ok { border-color: var(--ok); color: var(--ok); }
+      .sev.tip { border-color: var(--signal); color: var(--signal); }
+
+      .caret {
+        display: inline-block;
+        width: 8px;
+        height: 14px;
+        background: var(--signal);
+        vertical-align: -2px;
+        margin-left: 3px;
+        animation: blink 1s steps(2, start) infinite;
+      }
+
+      @keyframes blink {
+        to {
+          visibility: hidden;
+        }
+      }
+
+      /* ── Responsive ─────────────────────────────────────────────────── */
+      @media (max-width: 860px) {
+        .circuit {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+
+        .conduit {
+          transform: rotate(90deg);
+          height: 22px;
+        }
+
+        .command-deck {
+          grid-template-columns: 1fr;
+        }
+
+        .prompt-well {
+          border-right: 0;
+          border-bottom: 1px solid var(--rail);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .conduit line,
+        .caret {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#bench">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5.4 8.2 A7.6 7.6 0 0 1 18.6 8.2" stroke="#d8c27a" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M19.3 13.8 A7.6 7.6 0 0 1 12.8 19.5" stroke="#ecece6" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M9.6 19.2 A7.6 7.6 0 0 1 4.6 13.2" stroke="#969a90" stroke-width="2.3" stroke-linecap="round" />
+          <circle cx="12" cy="4.4" r="2.2" fill="#d8c27a" />
+          <circle cx="18.8" cy="15.8" r="2" fill="#ecece6" />
+          <circle cx="5.2" cy="15.8" r="2" fill="#969a90" />
+        </svg>
+        <span>Orkestra</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Principal">
+        <a href="01-mesa-de-senal.html" aria-current="page">Workbench</a>
+        <a href="02-historial.html">Historial</a>
+        <a href="04-observatorio.html">Observatorio</a>
+      </nav>
+
+      <div class="proto-bar" role="group" aria-label="Estado del prototipo">
+        <span>Vista previa:</span>
+        <button type="button" data-sim="idle" aria-pressed="false">Reposo</button>
+        <button type="button" data-sim="running" aria-pressed="true">Ejecutando</button>
+        <button type="button" data-sim="completed" aria-pressed="false">Completado</button>
+      </div>
+    </header>
+
+    <main id="bench" class="bench">
+      <!-- 1. SIGNATURE ELEMENT: Live Signal Patchbay -->
+      <section class="patchbay" aria-label="Circuito del pipeline">
+        <div class="patchbay-head">
+          <div class="patchbay-title">
+            <h1 id="patchbay-heading">Código → Tests → Review</h1>
+            <span class="runtime-badge">
+              <span class="led running" id="status-led" aria-hidden="true"></span>
+              <span id="status-text">Etapa 2 en curso · Ollama local</span>
+            </span>
+          </div>
+          <div class="run-telemetry mono">
+            <a class="saved-link" id="saved-link" href="03-detalle-corrida.html">Guardada · Ver replay ›</a>
+            <span>Modelo: <strong id="tel-model">llama3.2:3b</strong></span>
+            <span>Transcurrido: <strong id="tel-elapsed">118.4 s</strong></span>
+          </div>
+        </div>
+
+        <div class="circuit" id="circuit">
+          <div class="input-stub" id="input-stub">
+            <span>Entrada directa</span>
+            <strong>Especificación</strong>
+          </div>
+          <div class="conduit conduit-in" data-flow="done" aria-hidden="true">
+            <svg viewBox="0 0 34 20">
+              <line x1="0" y1="10" x2="27" y2="10" />
+              <path d="M25 6 L33 10 L25 14 Z" />
+            </svg>
+          </div>
+          <button type="button" class="node" data-idx="0" data-status="completed" data-selected="false">
+            <div class="node-top">
+              <span class="node-seq">01</span>
+              <span class="node-state">✓ Completado</span>
+            </div>
+            <div class="node-name">Generar código</div>
+            <div class="node-agent">Agente: code-generator</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~73.6 s</span>
+              <span class="val">68.2 s</span>
+            </div>
+          </button>
+
+          <div class="conduit" data-idx="0" data-flow="done" aria-hidden="true">
+            <svg viewBox="0 0 34 20">
+              <line x1="0" y1="10" x2="27" y2="10" />
+              <path d="M25 6 L33 10 L25 14 Z" />
+            </svg>
+          </div>
+
+          <button type="button" class="node" data-idx="1" data-status="running" data-selected="true">
+            <div class="node-top">
+              <span class="node-seq">02</span>
+              <span class="node-state">● En curso</span>
+            </div>
+            <div class="node-name">Generar tests JUnit</div>
+            <div class="node-agent">Agente: test-generator</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~84.1 s</span>
+              <span class="val">50.2 s</span>
+            </div>
+          </button>
+
+          <div class="conduit" data-idx="1" data-flow="active" aria-hidden="true">
+            <svg viewBox="0 0 34 20">
+              <line x1="0" y1="10" x2="27" y2="10" />
+              <path d="M25 6 L33 10 L25 14 Z" />
+            </svg>
+          </div>
+
+          <button type="button" class="node" data-idx="2" data-status="idle" data-selected="false">
+            <div class="node-top">
+              <span class="node-seq">03</span>
+              <span class="node-state">○ En espera</span>
+            </div>
+            <div class="node-name">Code review</div>
+            <div class="node-agent">Agente: code-reviewer</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~55.0 s</span>
+              <span class="val">—</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Integrated Command Deck -->
+      <section class="command-deck" aria-label="Especificación y controles">
+        <div class="prompt-well">
+          <div class="well-bar">
+            <span>Especificación de entrada</span>
+            <div class="presets" role="group" aria-label="Ejemplos rápidos">
+              <button type="button" aria-current="true">Clase Money inmutable</button>
+              <button type="button">Validador de CUIT</button>
+              <button type="button">RateLimiter en memoria</button>
+            </div>
+          </div>
+          <textarea id="prompt" rows="3">Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</textarea>
+        </div>
+
+        <div class="patch-controls">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Modo</span>
+            <div class="segmented" role="group" aria-label="Modo de ejecución">
+              <button type="button" data-exec-mode="pipeline" aria-pressed="true">Pipeline</button>
+              <button type="button" data-exec-mode="agent" aria-pressed="false">Agente</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="sel-model">Modelo local</label>
+            <select id="sel-model" class="patch-select mono">
+              <option value="llama3.2:3b" selected>llama3.2:3b</option>
+              <option value="qwen3:8b">qwen3:8b</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="sel-pipe">Secuencia</label>
+            <select id="sel-pipe" class="patch-select">
+              <option selected>Código → Tests → Review</option>
+              <option>Diagnóstico → Corrección → Test</option>
+              <option>Historias de usuario → Criterios</option>
+            </select>
+          </div>
+
+          <button type="button" class="trigger-btn" id="run-btn">
+            <span>Ejecutar</span>
+            <span class="kbd">Ctrl+Enter</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Docked Stage Output Bay -->
+      <section class="output-bay" aria-label="Salida de la etapa seleccionada">
+        <div class="output-head">
+          <div class="output-meta">
+            <span class="stage-tag" id="out-title">02 · Generar tests JUnit</span>
+            <span class="mono" style="color: var(--ink-sec); font-size: 0.76rem" id="out-sub">test-generator · transmitiendo…</span>
+          </div>
+          <button type="button" class="copy-btn" id="copy-btn">Copiar salida</button>
+        </div>
+        <div id="out-body"></div>
+      </section>
+    </main>
+
+    <script>
+      const outputs = [
+        {
+          kind: 'code',
+          title: '01 · Generar código',
+          sub: 'code-generator · 68.2 s · completado',
+          html: `<span class="syn-kw">public record</span> <span class="syn-ty">Money</span>(<span class="syn-ty">BigDecimal</span> amount, <span class="syn-ty">Currency</span> currency) {
+  <span class="syn-kw">public</span> <span class="syn-ty">Money</span> {
+    <span class="syn-ty">Objects</span>.requireNonNull(amount, <span class="syn-str">"amount is required"</span>);
+    <span class="syn-ty">Objects</span>.requireNonNull(currency, <span class="syn-str">"currency is required"</span>);
+  }
+
+  <span class="syn-kw">public</span> <span class="syn-ty">Money</span> add(<span class="syn-ty">Money</span> other) {
+    requireSameCurrency(other);
+    <span class="syn-kw">return new</span> <span class="syn-ty">Money</span>(amount.add(other.amount), currency);
+  }
+
+  <span class="syn-kw">public</span> <span class="syn-ty">Money</span> subtract(<span class="syn-ty">Money</span> other) {
+    requireSameCurrency(other);
+    <span class="syn-kw">return new</span> <span class="syn-ty">Money</span>(amount.subtract(other.amount), currency);
+  }
+
+  <span class="syn-kw">private void</span> requireSameCurrency(<span class="syn-ty">Money</span> other) {
+    <span class="syn-kw">if</span> (!currency.equals(other.currency)) {
+      <span class="syn-kw">throw new</span> <span class="syn-ty">IllegalArgumentException</span>(<span class="syn-str">"Currency mismatch: "</span> + currency + <span class="syn-str">" vs "</span> + other.currency);
+    }
+  }
+}`,
+        },
+        {
+          kind: 'code',
+          title: '02 · Generar tests JUnit',
+          sub: 'test-generator · transmitiendo…',
+          html: `<span class="syn-kw">class</span> <span class="syn-ty">MoneyTest</span> {
+
+  <span class="syn-kw">private static final</span> <span class="syn-ty">Currency</span> ARS = <span class="syn-ty">Currency</span>.getInstance(<span class="syn-str">"ARS"</span>);
+  <span class="syn-kw">private static final</span> <span class="syn-ty">Currency</span> USD = <span class="syn-ty">Currency</span>.getInstance(<span class="syn-str">"USD"</span>);
+
+  <span class="syn-ann">@Test</span>
+  <span class="syn-kw">void</span> addsAmountsWithSameCurrency() {
+    <span class="syn-kw">var</span> total = <span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"10.50"</span>), ARS)
+        .add(<span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"4.50"</span>), ARS));
+    assertEquals(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"15.00"</span>), total.amount());
+  }
+
+  <span class="syn-ann">@Test</span>
+  <span class="syn-kw">void</span> rejectsMixedCurrenciesOnSubtraction() {
+    <span class="syn-kw">var</span> ars = <span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-ty">BigDecimal</span>.TEN, ARS);
+    <span class="syn-kw">var</span> usd = <span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-ty">BigDecimal</span>.ONE, USD);
+    assertThrows(<span class="syn-ty">IllegalArgumentException</span>.<span class="syn-kw">class</span>, () -> ars.subtract(usd));
+  }`,
+        },
+        {
+          kind: 'prose',
+          title: '03 · Code review',
+          sub: 'code-reviewer · 51.8 s · completado',
+          html: `<div class="output-prose">
+  <h3>Hallazgos principales</h3>
+  <ul class="finding-list">
+    <li><span class="sev">Bajo</span><span>Normalizar la escala de <code class="mono">BigDecimal</code> en <code class="mono">equals()</code> o documentar que <code class="mono">10.0 != 10.00</code>.</span></li>
+    <li><span class="sev ok">OK</span><span>Inmutabilidad garantizada por <code class="mono">record</code> y validación nula en el constructor compacto.</span></li>
+    <li><span class="sev tip">Sugerencia</span><span>Agregar un caso de prueba para montos negativos y suma con cero.</span></li>
+  </ul>
+</div>`,
+        },
+      ];
+
+      const circuit = document.getElementById('circuit');
+      const patchHeading = document.getElementById('patchbay-heading');
+      const savedLink = document.getElementById('saved-link');
+      const nodes = [...document.querySelectorAll('.node')];
+      const conduits = [...document.querySelectorAll('.conduit:not(.conduit-in)')];
+      const conduitIn = document.querySelector('.conduit-in');
+      const simBtns = [...document.querySelectorAll('[data-sim]')];
+      const execBtns = [...document.querySelectorAll('[data-exec-mode]')];
+      const led = document.getElementById('status-led');
+      const statusText = document.getElementById('status-text');
+      const telElapsed = document.getElementById('tel-elapsed');
+      const outTitle = document.getElementById('out-title');
+      const outSub = document.getElementById('out-sub');
+      const outBody = document.getElementById('out-body');
+      const runBtn = document.getElementById('run-btn');
+
+      let mode = 'running';
+      let execMode = 'pipeline';
+
+      function selectNode(idx) {
+        nodes.forEach((n, i) => n.setAttribute('data-selected', String(i === idx)));
+        const item = outputs[idx];
+        outTitle.textContent = item.title;
+        outSub.textContent = mode === 'running' && idx === 1 ? 'test-generator · transmitiendo…' : item.sub;
+        if (item.kind === 'prose') {
+          outBody.innerHTML = item.html;
+        } else {
+          const caret = mode === 'running' && idx === 1 ? '<span class="caret" aria-hidden="true"></span>' : '';
+          outBody.innerHTML = `<pre class="output-code"><code>${item.html}${caret}</code></pre>`;
+        }
+      }
+
+      function applyExecMode(next) {
+        execMode = next;
+        execBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.execMode === next)));
+        const single = next === 'agent';
+        circuit.classList.toggle('single-agent', single);
+        patchHeading.textContent = single ? 'Agente único · Generador de código' : 'Código → Tests → Review';
+        nodes[1].style.display = single ? 'none' : '';
+        nodes[2].style.display = single ? 'none' : '';
+        conduits[0].style.display = single ? 'none' : '';
+        conduits[1].style.display = single ? 'none' : '';
+        if (single) {
+          selectNode(0);
+        }
+      }
+
+      function applyMode(next) {
+        mode = next;
+        simBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sim === next)));
+        savedLink.classList.toggle('show', next === 'completed');
+        if (next === 'idle') {
+          led.className = 'led';
+          statusText.textContent = 'Listo · Ollama local conectado';
+          telElapsed.textContent = '—';
+          runBtn.className = 'trigger-btn';
+          runBtn.innerHTML = '<span>Ejecutar</span><span class="kbd">Ctrl+Enter</span>';
+          nodes.forEach((n) => {
+            n.dataset.status = 'idle';
+            n.querySelector('.node-state').textContent = '○ En espera';
+            n.querySelector('.val').textContent = '—';
+          });
+          conduits.forEach((c) => (c.dataset.flow = 'idle'));
+          conduitIn.dataset.flow = 'idle';
+          selectNode(0);
+        } else if (next === 'running') {
+          led.className = 'led running';
+          statusText.textContent = 'Etapa 2 en curso · Ollama local';
+          telElapsed.textContent = '118.4 s';
+          runBtn.className = 'trigger-btn cancel';
+          runBtn.innerHTML = '<span>Cancelar</span><span class="kbd">Esc</span>';
+          nodes[0].dataset.status = 'completed';
+          nodes[0].querySelector('.node-state').textContent = '✓ Completado';
+          nodes[0].querySelector('.val').textContent = '68.2 s';
+          nodes[1].dataset.status = 'running';
+          nodes[1].querySelector('.node-state').textContent = '● En curso';
+          nodes[1].querySelector('.val').textContent = '50.2 s';
+          nodes[2].dataset.status = 'idle';
+          nodes[2].querySelector('.node-state').textContent = '○ En espera';
+          nodes[2].querySelector('.val').textContent = '—';
+          conduits[0].dataset.flow = 'done';
+          conduits[1].dataset.flow = 'active';
+          conduitIn.dataset.flow = 'active';
+          selectNode(execMode === 'agent' ? 0 : 1);
+        } else {
+          led.className = 'led';
+          statusText.textContent = 'Completado en 170.2 s';
+          telElapsed.textContent = '170.2 s';
+          runBtn.className = 'trigger-btn';
+          runBtn.innerHTML = '<span>Ejecutar</span><span class="kbd">Ctrl+Enter</span>';
+          const times = ['68.2 s', '50.2 s', '51.8 s'];
+          nodes.forEach((n, i) => {
+            n.dataset.status = 'completed';
+            n.querySelector('.node-state').textContent = '✓ Completado';
+            n.querySelector('.val').textContent = times[i];
+          });
+          conduits.forEach((c) => (c.dataset.flow = 'done'));
+          conduitIn.dataset.flow = 'done';
+          selectNode(execMode === 'agent' ? 0 : 2);
+        }
+      }
+
+      nodes.forEach((n, i) => n.addEventListener('click', () => selectNode(i)));
+      simBtns.forEach((b) => b.addEventListener('click', () => applyMode(b.dataset.sim)));
+      execBtns.forEach((b) => b.addEventListener('click', () => applyExecMode(b.dataset.execMode)));
+      document.getElementById('sel-model').addEventListener('change', (e) => {
+        document.getElementById('tel-model').textContent = e.target.value;
+      });
+      applyMode('running');
+    </script>
+  </body>
+</html>

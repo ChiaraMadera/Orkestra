@@ -1,24 +1,46 @@
-/* Prompt de la columna (artboard 01): campo grande y calmo, una sola línea de controles tranquilos debajo. */
+/* Mesa de mando (Patchbay Command Deck): pozo de especificación a la izquierda y columna de parcheo a la derecha. */
 :host {
-  display: block;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  grid-template-rows: 1fr auto;
+  margin-top: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.prompt-well {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-code);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.prompt-well:focus-within {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 textarea {
   display: block;
   width: 100%;
   height: auto;
-  min-height: 128px;
+  min-height: 148px;
   min-block-size: 4lh;
   max-block-size: 14lh;
   field-sizing: content;
   resize: vertical;
-  font: 400 1.25rem/1.55 var(--font-sans);
+  font: 400 1.0625rem/1.55 var(--font-sans);
   color: var(--text-primary);
-  background: var(--bg-surface);
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
+  background: transparent;
+  border: 0;
   padding: 18px 20px;
+}
+
+textarea:focus {
+  outline: none;
 }
 
 textarea::placeholder {
@@ -30,34 +52,50 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Columna derecha de parcheo: Modo, Modelo, Secuencia y disparador principal. */
 .controls {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin-top: 12px;
-  font-size: 0.875rem;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  font-size: 0.84rem;
   color: var(--text-secondary);
 }
 
-.dot {
-  color: var(--control-border);
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-/* Pipeline | Agente: pestañas con subrayado ámbar en la activa. */
+.ctrl-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Pipeline | Agente: selector segmentado mecanizado. */
 .mode {
-  display: inline-flex;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  padding: 2px;
 }
 
 .mode button {
-  background: none;
+  background: transparent;
   border: 0;
-  min-block-size: 36px;
+  border-radius: 2px;
+  min-block-size: 32px;
   padding: 0 8px;
   color: var(--text-secondary);
-  font-size: 0.875rem;
-  text-underline-offset: 7px;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .mode button:hover:not(:disabled) {
@@ -65,32 +103,47 @@ textarea:disabled {
 }
 
 .mode button[aria-pressed='true'] {
+  background: var(--bg-elevated);
   color: var(--text-primary);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .mode button:disabled {
   cursor: not-allowed;
 }
 
-/* Botón de la derecha: Ejecutar (relleno sólido ámbar) o Cancelar (quiet outlined). */
+.controls .quiet-select {
+  width: 100%;
+}
+
+.controls .quiet-select select {
+  width: 100%;
+  max-inline-size: 100%;
+  background: var(--bg-code);
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  padding: 6px 24px 6px 10px;
+  min-block-size: 34px;
+  font-size: 0.8125rem;
+}
+
+/* Disparador principal: latón sólido (#D8C27A) para Ejecutar, rojo delineado para Cancelar. */
 .go {
+  margin-top: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-left: auto;
-  min-width: 128px;
-  min-block-size: 40px;
-  padding: 0 16px;
+  gap: 6px;
+  width: 100%;
+  min-block-size: 42px;
+  padding: 0 14px;
   background: transparent;
   border: 1px solid var(--control-border);
   border-radius: 3px;
   color: var(--text-primary);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
@@ -100,15 +153,20 @@ textarea:disabled {
   color: var(--accent-ink);
 }
 
-.go:hover:not(:disabled) {
-  background: var(--border-subtle);
+.go.run:hover:not(:disabled) {
+  background: #e3d091;
+  background: color-mix(in oklab, var(--accent), white 14%);
+  border-color: #e3d091;
+  border-color: color-mix(in oklab, var(--accent), white 14%);
 }
 
-.go.run:hover:not(:disabled) {
-  background: #f0b954;
-  background: color-mix(in oklab, var(--accent), white 14%);
-  border-color: #f0b954;
-  border-color: color-mix(in oklab, var(--accent), white 14%);
+.go.cancel {
+  border-color: var(--status-err);
+  color: var(--status-err);
+}
+
+.go.cancel:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--status-err), transparent 88%);
 }
 
 .go:disabled {
@@ -118,77 +176,98 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
-/* Atajo dentro del botón: mismo color, más liviano. */
 .shortcut {
-  font-weight: 400;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.82;
 }
 
+/* Barra de ejemplos acoplada al pie del pozo de especificación. */
 .examples {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 14px;
-  margin-top: 6px;
-  font-size: 0.875rem;
+  gap: 6px 12px;
+  padding: 9px 16px;
+  background: var(--bg-deck-head);
+  border-top: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
 }
 
 .examples h3 {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .examples ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 6px;
+  gap: 4px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .examples li button {
-  background: none;
-  border: 0;
-  padding: 0 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  min-block-size: 28px;
+  padding: 2px 8px;
   color: var(--text-secondary);
-  font-size: 0.875rem;
-  text-underline-offset: 5px;
+  font-size: 0.78rem;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
 .examples li button:hover {
   color: var(--text-primary);
-  text-decoration: underline;
+  background: var(--bg-surface);
 }
 
 .examples li button[aria-current='true'] {
   color: var(--text-primary);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
+  background: var(--bg-surface);
+  border-color: var(--accent);
 }
 
 @media (max-width: 759px) {
+  :host {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .prompt-well,
+  .examples {
+    border-right: 0;
+  }
+
+  .controls {
+    grid-column: 1;
+    grid-row: auto;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .examples {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   textarea {
-    font-size: 1.125rem;
+    font-size: 1rem;
     padding: 14px 16px;
   }
 
   .go {
-    margin-left: 0;
-    width: 100%;
     min-block-size: 44px;
   }
 
-  .dot {
-    display: none;
-  }
-
-  .mode button {
-    min-block-size: 44px;
-  }
-
+  .mode button,
   .examples li button {
     min-block-size: 44px;
   }

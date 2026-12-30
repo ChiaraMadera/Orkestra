@@ -130,7 +130,7 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
       const page = new DOMParser().parseFromString(indexHtml, 'text/html');
       expect(page.querySelector('meta[name="color-scheme"]')!.getAttribute('content')).toBe('dark');
       const themeColors = Array.from(page.querySelectorAll('meta[name="theme-color"]'));
-      expect(themeColors.map((m) => m.getAttribute('content'))).toEqual(['#0D0D11']);
+      expect(themeColors.map((m) => m.getAttribute('content'))).toEqual(['#131513']);
       expect(page.querySelector('script')).toBeNull();
     });
 

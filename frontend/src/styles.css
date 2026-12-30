@@ -1,48 +1,52 @@
-/* Orkestra Design System — Studio Obsidian (solo oscuro) */
+/* Orkestra Design System — Mesa de Señal / Patchbay (solo oscuro) */
 :root {
   /*
-   * Paleta oscura (S2/S3/S8): base #0D0D11, paneles #16171D, bordes 1px #252525 (solo divisores),
-   * texto #E5E7EB / #9CA3AF, acento ámbar. "Elevado" y "código" no existen en el diseño: se derivan de
-   * base y panel con pasos pequeños de luminosidad, sin tono nuevo (elevado = panel +4 %, código = base -3 %).
+   * Paleta carbón-pizarra cálida estratificada: chasis #131513, bandejas #1C1F1B,
+   * cabezales #232722, pozos #101210, bordes 1px #323730, controles #5A6256,
+   * texto #EFEFE9 / #A0A59A, acento latón pálido #D8C27A.
    */
-  --bg-canvas-dark: #0d0d11;
-  --bg-chrome-dark: #0d0d11;
-  --bg-surface-dark: #16171d;
-  --bg-elevated-dark: #1e1f26;
-  --bg-code-dark: #08080b;
-  --border-subtle-dark: #252525;
-  --border-strong-dark: #252525;
-  /* Borde de controles (select, input, textarea, botón secundario): 3.70:1 sobre el panel, 4.01:1 sobre la base. */
-  --control-border-dark: #6b7280;
-  --text-primary-dark: #e5e7eb;
-  --text-secondary-dark: #9ca3af;
-  /* Tercer nivel del texto: 5.71:1 sobre el panel, 5.24:1 sobre el elevado. */
-  --text-muted-dark: #8b929e;
-  --accent-dark: #e5a93c;
-  --accent-tint-dark: rgba(229, 169, 60, 0.12);
-  --accent-ink-dark: #0d0d11;
-  /* Estado en curso = ámbar (ya no hay azul de "running"); cancelado = neutro con □ hueco. */
-  --status-run-dark: #e5a93c;
-  --status-ok-dark: #78be87;
-  --status-err-dark: #e5776e;
-  --status-cancel-dark: #9ca3af;
+  --bg-canvas-dark: #131513;
+  --bg-chrome-dark: #131513;
+  --bg-surface-dark: #1c1f1b;
+  --bg-deck-head-dark: #232722;
+  --bg-elevated-dark: #2a2f28;
+  --bg-code-dark: #101210;
+  --border-subtle-dark: #323730;
+  --border-strong-dark: #323730;
+  /* Borde de controles (select, input, textarea, botón secundario): contraste >= 3:1 sobre panel y base. */
+  --control-border-dark: #5a6256;
+  --text-primary-dark: #efefe9;
+  --text-secondary-dark: #a0a59a;
+  --text-muted-dark: #7b8075;
+  --accent-dark: #d8c27a;
+  --accent-tint-dark: rgba(216, 194, 122, 0.14);
+  --accent-ink-dark: #131513;
+  /* Estado en curso = latón; completado = verde salvia; error = rojo apagado; cancelado = neutro. */
+  --status-run-dark: #d8c27a;
+  --status-ok-dark: #6fbf86;
+  --status-err-dark: #e06b63;
+  --status-cancel-dark: #969a90;
   /* Identidad de modelo (Observatorio): cinco tonos apagados con contraste AA sobre canvas. */
   --model-1-dark: #6ea8e6;
   --model-2-dark: #a98bdb;
   --model-3-dark: #55bfc2;
   --model-4-dark: #d49b6a;
   --model-5-dark: #c984a0;
-  /* Rampa de verdes de la barra apilada del historial (clara, media, oscura). */
-  --ramp-1-dark: #a6d6af;
-  --ramp-2-dark: #78be87;
-  --ramp-3-dark: #4e9560;
-  --scroll-track-dark: #0d0d11;
-  --scroll-thumb-dark: #3a3b42;
+  /* Identidad de etapa (Workbench, Replay e Historial): azul, violeta, verde azulado bien diferenciados. */
+  --stage-1-dark: #6ea8e6;
+  --stage-2-dark: #a98bdb;
+  --stage-3-dark: #55bfc2;
+  --ramp-1-dark: var(--stage-1-dark);
+  --ramp-2-dark: var(--stage-2-dark);
+  --ramp-3-dark: var(--stage-3-dark);
+  --scroll-track-dark: #131513;
+  --scroll-thumb-dark: #40463d;
 
   color-scheme: dark;
   --bg-canvas: var(--bg-canvas-dark);
   --bg-chrome: var(--bg-chrome-dark);
   --bg-surface: var(--bg-surface-dark);
+  --bg-deck-head: var(--bg-deck-head-dark);
   --bg-elevated: var(--bg-elevated-dark);
   --bg-code: var(--bg-code-dark);
   --border-subtle: var(--border-subtle-dark);
@@ -63,24 +67,28 @@
   --model-3: var(--model-3-dark);
   --model-4: var(--model-4-dark);
   --model-5: var(--model-5-dark);
+  --stage-1: var(--stage-1-dark);
+  --stage-2: var(--stage-2-dark);
+  --stage-3: var(--stage-3-dark);
   --ramp-1: var(--ramp-1-dark);
   --ramp-2: var(--ramp-2-dark);
   --ramp-3: var(--ramp-3-dark);
   --scroll-track: var(--scroll-track-dark);
   --scroll-thumb: var(--scroll-thumb-dark);
 
+  --font-display: 'Space Grotesk', 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --radius-sm: 6px;
+  --radius-sm: 4px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  /* Ancho de la columna de lectura (Workbench y Observatorio): ver `.reading-column`. */
-  --column-width: 928px;
+  /* Ancho de la mesa de trabajo (Workbench, Historial, Replay y Observatorio): ver `.reading-column`. */
+  --column-width: 1040px;
 
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
@@ -113,6 +121,11 @@ body {
   padding: 0;
   min-height: 100%;
   background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 320px at 50% 0%, rgba(216, 194, 122, 0.075), transparent 72%),
+    radial-gradient(ellipse 45% 260px at 85% 20%, rgba(110, 168, 230, 0.055), transparent 70%),
+    radial-gradient(rgba(239, 239, 233, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 16px;

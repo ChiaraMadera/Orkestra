@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Orkestra — Propuesta A: Replay de Corrida</title>
+    <style>
+      :root {
+        --chassis: #131513;
+        --deck: #1c1f1b;
+        --deck-head: #232722;
+        --deck-raised: #2a2f28;
+        --well: #101210;
+        --rail: #323730;
+        --rail-strong: #5a6256;
+
+        --ink: #efefe9;
+        --ink-sec: #a0a59a;
+        --ink-dim: #7b8075;
+
+        --signal: #d8c27a;
+        --signal-ink: #131513;
+        --ok: #6fbf86;
+        --stage-1: #6ea8e6;
+        --stage-2: #a98bdb;
+        --stage-3: #55bfc2;
+        --syn-kw: #d8c27a;
+        --syn-ty: #6ea8e6;
+        --syn-str: #6fbf86;
+        --syn-ann: #a98bdb;
+
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        color-scheme: dark;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--chassis);
+        background-image:
+          radial-gradient(ellipse 75% 320px at 50% 0%, rgba(216, 194, 122, 0.075), transparent 72%),
+          radial-gradient(ellipse 45% 260px at 85% 20%, rgba(110, 168, 230, 0.055), transparent 70%),
+          radial-gradient(rgba(239, 239, 233, 0.055) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 20px 20px;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--signal);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      header.topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        min-height: 44px;
+        padding: 0 24px;
+        background: var(--chassis);
+        border-bottom: 1px solid var(--rail);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      nav.main-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      nav.main-nav a {
+        display: inline-flex;
+        align-items: center;
+        border-bottom: 2px solid transparent;
+        min-block-size: 43px;
+        padding: 0 12px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--ink-sec);
+        text-decoration: none;
+      }
+
+      nav.main-nav a:hover {
+        color: var(--ink);
+      }
+
+      nav.main-nav a[aria-current='page'] {
+        color: var(--ink);
+        border-bottom-color: var(--signal);
+      }
+
+      main.bench {
+        width: min(1040px, 100%);
+        margin: 0 auto;
+        padding: 28px 24px 88px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        font-size: 0.82rem;
+        color: var(--ink-sec);
+        text-decoration: none;
+      }
+
+      .back-link:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+
+      /* ── Replay Header Deck ─────────────────────────────────────────── */
+      .replay-head {
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        padding: 16px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .replay-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .replay-meta h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      dl.telemetry {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 28px;
+        margin: 0;
+      }
+
+      .t-item {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+
+      .t-item dt {
+        font-size: 0.72rem;
+        color: var(--ink-dim);
+      }
+
+      .t-item dd {
+        margin: 0;
+        font-size: 0.94rem;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .ok-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--ok);
+      }
+
+      .primary-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--signal);
+        border: 1px solid var(--signal);
+        border-radius: 3px;
+        min-block-size: 40px;
+        padding: 0 16px;
+        color: var(--signal-ink);
+        font-family: var(--font-display);
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .primary-btn:hover {
+        background: color-mix(in oklab, var(--signal), white 12%);
+      }
+
+      /* ── Original Spec Strip ────────────────────────────────────────── */
+      .spec-well {
+        background: var(--well);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        padding: 12px 16px;
+      }
+
+      .spec-well .label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ink-dim);
+        margin-bottom: 6px;
+      }
+
+      .spec-well p {
+        margin: 0;
+        max-inline-size: 75ch;
+        font-size: 0.95rem;
+        color: var(--ink);
+      }
+
+      /* ── Same Patchbay Circuit as Workbench (Replay Mode) ───────────── */
+      .patchbay {
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .patchbay-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--rail);
+        background: color-mix(in oklab, var(--deck), black 14%);
+        font-size: 0.78rem;
+        color: var(--ink-sec);
+      }
+
+      .circuit {
+        display: grid;
+        grid-template-columns: 1fr 34px 1fr 34px 1fr;
+        padding: 18px;
+      }
+
+      .node {
+        --stage-hue: var(--stage-1);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        background: linear-gradient(180deg, color-mix(in oklab, var(--stage-hue), transparent 90%) 0%, var(--well) 55%);
+        border: 1px solid color-mix(in oklab, var(--stage-hue), var(--rail) 50%);
+        border-top: 2px solid var(--stage-hue);
+        border-radius: 3px;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .node[data-idx='0'] { --stage-hue: var(--stage-1); }
+      .node[data-idx='1'] { --stage-hue: var(--stage-2); }
+      .node[data-idx='2'] { --stage-hue: var(--stage-3); }
+
+      .node[data-selected='true'] {
+        border-color: var(--signal);
+        border-top-color: var(--signal);
+        background: linear-gradient(180deg, rgba(216, 194, 122, 0.13) 0%, var(--well) 65%);
+      }
+
+      .node-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.74rem;
+      }
+
+      .node-seq {
+        color: var(--stage-hue);
+        font-weight: 600;
+      }
+
+      .node-state {
+        color: var(--ok);
+        font-weight: 500;
+      }
+
+      .node-name {
+        font-family: var(--font-display);
+        font-size: 0.96rem;
+        font-weight: 600;
+      }
+
+      .meter {
+        height: 4px;
+        background: var(--rail);
+        border-radius: 1px;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--stage-hue);
+      }
+
+      .node-foot {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+      }
+
+      .node-foot .val {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .conduit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .conduit svg {
+        width: 34px;
+        height: 20px;
+      }
+
+      .conduit line {
+        stroke: var(--ok);
+        stroke-width: 1.5;
+      }
+
+      .conduit path {
+        fill: var(--ok);
+      }
+
+      /* ── Output Bay ─────────────────────────────────────────────────── */
+      .output-bay {
+        background: var(--well);
+        border: 1px solid var(--rail);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .output-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: var(--deck);
+        border-bottom: 1px solid var(--rail);
+        font-size: 0.82rem;
+      }
+
+      .copy-btn {
+        background: transparent;
+        border: 1px solid var(--rail-strong);
+        border-radius: 3px;
+        padding: 4px 10px;
+        font-size: 0.76rem;
+        color: var(--ink-sec);
+        cursor: pointer;
+      }
+
+      .copy-btn:hover {
+        color: var(--ink);
+        background: var(--deck-raised);
+      }
+
+      pre.output-code {
+        margin: 0;
+        padding: 18px 20px;
+        font-family: var(--font-mono);
+        font-size: 0.83rem;
+        line-height: 1.65;
+        white-space: pre-wrap;
+      }
+
+      .syn-kw { color: var(--syn-kw); }
+      .syn-ty { color: var(--syn-ty); }
+      .syn-str { color: var(--syn-str); }
+      .syn-ann { color: var(--syn-ann); }
+
+      .output-prose {
+        padding: 18px 22px;
+        max-inline-size: 74ch;
+        font-family: var(--font-sans);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .finding-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .finding-list li {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--deck);
+        border: 1px solid var(--rail);
+        border-radius: 3px;
+      }
+
+      .sev {
+        flex: none;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        padding: 1px 6px;
+        border-radius: 2px;
+        border: 1px solid var(--rail-strong);
+        color: var(--ink-sec);
+      }
+
+      .sev.ok { border-color: var(--ok); color: var(--ok); }
+
+      @media (max-width: 860px) {
+        .circuit {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .conduit {
+          transform: rotate(90deg);
+          height: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="01-mesa-de-senal.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5.4 8.2 A7.6 7.6 0 0 1 18.6 8.2" stroke="#d8c27a" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M19.3 13.8 A7.6 7.6 0 0 1 12.8 19.5" stroke="#ecece6" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M9.6 19.2 A7.6 7.6 0 0 1 4.6 13.2" stroke="#969a90" stroke-width="2.3" stroke-linecap="round" />
+          <circle cx="12" cy="4.4" r="2.2" fill="#d8c27a" />
+          <circle cx="18.8" cy="15.8" r="2" fill="#ecece6" />
+          <circle cx="5.2" cy="15.8" r="2" fill="#969a90" />
+        </svg>
+        <span>Orkestra</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Principal">
+        <a href="01-mesa-de-senal.html">Workbench</a>
+        <a href="02-historial.html" aria-current="page">Historial</a>
+        <a href="04-observatorio.html">Observatorio</a>
+      </nav>
+    </header>
+
+    <main class="bench">
+      <a class="back-link" href="02-historial.html">‹ Volver al historial</a>
+
+      <section class="replay-head" aria-label="Resumen de ejecución guardada">
+        <div class="replay-meta">
+          <h1>Código → Tests → Review</h1>
+          <dl class="telemetry">
+            <div class="t-item">
+              <dt>Estado</dt>
+              <dd><span class="ok-dot" aria-hidden="true"></span> Completado</dd>
+            </div>
+            <div class="t-item">
+              <dt>Total</dt>
+              <dd class="mono">213.5 s</dd>
+            </div>
+            <div class="t-item">
+              <dt>Modelo</dt>
+              <dd>llama3.2:3b</dd>
+            </div>
+            <div class="t-item">
+              <dt>Fecha</dt>
+              <dd class="mono">29 dic, 19:05</dd>
+            </div>
+          </dl>
+        </div>
+
+        <a class="primary-btn" href="01-mesa-de-senal.html">Usar esta especificación</a>
+      </section>
+
+      <section class="spec-well" aria-label="Especificación original">
+        <div class="label">Especificación</div>
+        <p>Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.</p>
+      </section>
+
+      <section class="patchbay" aria-label="Replay del circuito">
+        <div class="patchbay-bar">
+          <span>Replay de etapas · Seleccioná un nodo para inspeccionar su salida</span>
+          <span class="mono">#c52a6277</span>
+        </div>
+
+        <div class="circuit">
+          <button type="button" class="node" data-idx="0" data-selected="true">
+            <div class="node-top">
+              <span class="node-seq mono">01</span>
+              <span class="node-state">✓ Completado</span>
+            </div>
+            <div class="node-name">Generar código</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~73.6 s</span>
+              <span class="val">68.2 s</span>
+            </div>
+          </button>
+
+          <div class="conduit" aria-hidden="true">
+            <svg viewBox="0 0 34 20">
+              <line x1="0" y1="10" x2="27" y2="10" />
+              <path d="M25 6 L33 10 L25 14 Z" />
+            </svg>
+          </div>
+
+          <button type="button" class="node" data-idx="1" data-selected="false">
+            <div class="node-top">
+              <span class="node-seq mono">02</span>
+              <span class="node-state">✓ Completado</span>
+            </div>
+            <div class="node-name">Generar tests JUnit</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~84.1 s</span>
+              <span class="val">89.4 s</span>
+            </div>
+          </button>
+
+          <div class="conduit" aria-hidden="true">
+            <svg viewBox="0 0 34 20">
+              <line x1="0" y1="10" x2="27" y2="10" />
+              <path d="M25 6 L33 10 L25 14 Z" />
+            </svg>
+          </div>
+
+          <button type="button" class="node" data-idx="2" data-selected="false">
+            <div class="node-top">
+              <span class="node-seq mono">03</span>
+              <span class="node-state">✓ Completado</span>
+            </div>
+            <div class="node-name">Code review</div>
+            <div class="meter"><div class="meter-fill"></div></div>
+            <div class="node-foot mono">
+              <span>Mediana ~55.0 s</span>
+              <span class="val">55.9 s</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <section class="output-bay" aria-label="Salida de la etapa">
+        <div class="output-head">
+          <strong id="out-title">01 · Generar código</strong>
+          <button type="button" class="copy-btn">Copiar salida</button>
+        </div>
+        <div id="out-body"></div>
+      </section>
+    </main>
+
+    <script>
+      const stageOut = [
+        {
+          kind: 'code',
+          title: '01 · Generar código',
+          html: `<span class="syn-kw">public record</span> <span class="syn-ty">Money</span>(<span class="syn-ty">BigDecimal</span> amount, <span class="syn-ty">Currency</span> currency) {\n  <span class="syn-kw">public</span> <span class="syn-ty">Money</span> {\n    <span class="syn-ty">Objects</span>.requireNonNull(amount, <span class="syn-str">"amount is required"</span>);\n    <span class="syn-ty">Objects</span>.requireNonNull(currency, <span class="syn-str">"currency is required"</span>);\n  }\n\n  <span class="syn-kw">public</span> <span class="syn-ty">Money</span> add(<span class="syn-ty">Money</span> other) {\n    requireSameCurrency(other);\n    <span class="syn-kw">return new</span> <span class="syn-ty">Money</span>(amount.add(other.amount), currency);\n  }\n}`,
+        },
+        {
+          kind: 'code',
+          title: '02 · Generar tests JUnit',
+          html: `<span class="syn-kw">class</span> <span class="syn-ty">MoneyTest</span> {\n  <span class="syn-ann">@Test</span>\n  <span class="syn-kw">void</span> addsAmountsWithSameCurrency() {\n    <span class="syn-kw">var</span> total = <span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"10.50"</span>), ARS)\n        .add(<span class="syn-kw">new</span> <span class="syn-ty">Money</span>(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"4.50"</span>), ARS));\n    assertEquals(<span class="syn-kw">new</span> <span class="syn-ty">BigDecimal</span>(<span class="syn-str">"15.00"</span>), total.amount());\n  }\n}`,
+        },
+        {
+          kind: 'prose',
+          title: '03 · Code review',
+          html: `<div class="output-prose"><ul class="finding-list"><li><span class="sev">Bajo</span><span>Considerar <code class="mono">BigDecimal.compareTo()</code> o normalización de escala para igualdad semántica.</span></li><li><span class="sev ok">OK</span><span>Inmutabilidad garantizada por <code class="mono">record</code> y validación en el constructor compacto.</span></li></ul></div>`,
+        },
+      ];
+      const nodes = [...document.querySelectorAll('.node')];
+      const outTitle = document.getElementById('out-title');
+      const outBody = document.getElementById('out-body');
+      function renderStage(i) {
+        nodes.forEach((el, j) => el.setAttribute('data-selected', String(i === j)));
+        outTitle.textContent = stageOut[i].title;
+        outBody.innerHTML = stageOut[i].kind === 'prose' ? stageOut[i].html : `<pre class="output-code"><code>${stageOut[i].html}</code></pre>`;
+      }
+      nodes.forEach((n, i) => n.addEventListener('click', () => renderStage(i)));
+      renderStage(0);
+    </script>
+  </body>
+</html>

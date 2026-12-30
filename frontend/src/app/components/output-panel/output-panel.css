@@ -1,8 +1,13 @@
-/* Panel secundario de salida, debajo del instrumento (el historial vive en /historial). */
+/* Panel de salida acoplado en Replay (/historial/:id). */
 :host {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin-top: var(--space-3);
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .panel-h {
@@ -10,8 +15,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-1) 0;
+  min-height: 46px;
+  padding: 8px 18px;
+  background: var(--bg-deck-head);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -28,7 +34,7 @@
 
 .output-empty {
   margin: 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) 18px;
   font-size: 0.84rem;
   color: var(--text-secondary);
 }

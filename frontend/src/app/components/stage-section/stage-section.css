@@ -1,25 +1,38 @@
-/* Una etapa de la columna (artboard 01): fila de despliegue + salida debajo. Solo tokens de styles.css. */
+/* Una etapa del Patchbay: módulo mecanizado con identidad cromática por etapa + salida acoplada debajo. */
 :host {
   display: block;
   container: stage-row / inline-size;
-  margin-bottom: 6px;
-  --tone: var(--text-secondary);
+  margin: 0;
+  --stage-hue: var(--stage-1);
+  --tone: var(--stage-hue);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--stage-hue), transparent 92%) 0%, var(--bg-surface) 75%);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid color-mix(in oklab, var(--stage-hue), var(--border-subtle) 25%);
+  border-radius: 3px;
+  padding: 4px 14px;
 }
 
 :host([data-tone='run']) {
   --tone: var(--status-run);
+  border-color: var(--status-run);
+  border-left-color: var(--status-run);
+  background: linear-gradient(180deg, rgba(216, 194, 122, 0.12) 0%, var(--bg-surface) 75%);
 }
 
 :host([data-tone='ok']) {
-  --tone: var(--status-ok);
+  --tone: var(--stage-hue);
+  border-left-color: var(--stage-hue);
 }
 
 :host([data-tone='err']) {
   --tone: var(--status-err);
+  border-color: color-mix(in oklab, var(--status-err), var(--border-subtle) 45%);
+  border-left-color: var(--status-err);
 }
 
 :host([data-tone='cancel']) {
   --tone: var(--status-cancel);
+  border-left-color: var(--status-cancel);
 }
 
 .sth {
