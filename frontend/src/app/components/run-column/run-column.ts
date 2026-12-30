@@ -67,7 +67,7 @@ export class RunColumn {
   readonly phase = computed(() => runPhase(this.store.isRunning(), this.store.runStatus(), this.store.steps()));
 
   readonly listLabel = computed(() =>
-    this.store.targetId().startsWith(agentTargetId('')) ? 'Etapa del agente' : 'Etapas del pipeline',
+    this.store.targetId().startsWith(agentTargetId('')) ? 'Agent stage' : 'Pipeline stages',
   );
 
   readonly medians = computed(() =>
@@ -148,15 +148,15 @@ export class RunColumn {
   readonly title = computed(() => {
     switch (this.phase()) {
       case 'running':
-        return this.#runningName() ? `Ejecutando ${this.#runningName()}` : 'Ejecutando';
+        return this.#runningName() ? `Running ${this.#runningName()}` : 'Running';
       case 'completed':
-        return `Completada en ${formatSeconds(this.#totalMs())}`;
+        return `Completed in ${formatSeconds(this.#totalMs())}`;
       case 'failed':
-        return this.#failedName() ? `Error en ${this.#failedName()}` : 'Error';
+        return this.#failedName() ? `Error in ${this.#failedName()}` : 'Error';
       case 'cancelled':
-        return 'Cancelada';
+        return 'Cancelled';
       case 'incomplete':
-        return 'Sin resultado final';
+        return 'No final result';
       default:
         return this.listLabel();
     }

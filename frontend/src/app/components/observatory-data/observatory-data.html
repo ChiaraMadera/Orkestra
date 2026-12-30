@@ -1,21 +1,21 @@
 <details class="data">
   <summary>
-    <span class="chev" aria-hidden="true"></span>Ver datos
+    <span class="chev" aria-hidden="true"></span>View data
   </summary>
   <div class="dbody">
     <div class="dgrid">
       @for (table of tables(); track table.name) {
-        <div class="tscroll" tabindex="0" role="region" [attr.aria-label]="'Datos de ' + table.stage + ', desplazable'">
+        <div class="tscroll" tabindex="0" role="region" [attr.aria-label]="'Data for ' + table.stage + ', scrollable'">
           <table>
             <caption>{{ table.name }}</caption>
             <thead>
               <tr>
-                <th scope="col">Modelo</th>
-                <th scope="col" class="r" title="Pasos completados / observados">n</th>
-                <th scope="col" class="r nw">Mediana (s)</th>
+                <th scope="col">Model</th>
+                <th scope="col" class="r" title="Completed / observed steps">n</th>
+                <th scope="col" class="r nw">Median (s)</th>
                 <th scope="col" class="r nw">p25–p75 (s)</th>
-                <th scope="col" class="r nw">mín–máx (s)</th>
-                <th scope="col" class="r">% completadas</th>
+                <th scope="col" class="r nw">min–max (s)</th>
+                <th scope="col" class="r">% completed</th>
               </tr>
             </thead>
             <tbody>
@@ -36,8 +36,8 @@
     </div>
     <section class="dbit">
       <div class="bh2">
-        <h2>Bitácora</h2>
-        <span class="sec count"><span class="num">{{ logRows().length }}</span> de <span class="num">{{ logTotal() }}</span></span>
+        <h2>Log</h2>
+        <span class="sec count"><span class="num">{{ logRows().length }}</span> of <span class="num">{{ logTotal() }}</span></span>
       </div>
       <app-observatory-log [rows]="logRows()" [models]="view().models" />
     </section>

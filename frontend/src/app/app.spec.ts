@@ -17,7 +17,7 @@ describe('App', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  it('crea Orkestra en modo oscuro con la columna de etapas y presets rápidos', async () => {
+  it('creates Orkestra in dark mode with the stage column and quick presets', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
@@ -25,17 +25,17 @@ describe('App', () => {
     httpMock.expectOne('/api/pipelines').flush([
       {
         id: 'code-dev-pipeline',
-        displayName: 'Pipeline de Desarrollo',
-        description: 'Código -> Tests -> Review',
+        displayName: 'Code → Tests → Review',
+        description: 'Code -> Tests -> Review',
         steps: [
-          { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-          { stepId: 'generate-tests', agentId: 'test-generator', displayName: 'Generar tests JUnit' },
+          { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' },
+          { stepId: 'generate-tests', agentId: 'test-generator', displayName: 'Generate JUnit tests' },
           { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
         ],
       },
     ]);
     httpMock.expectOne('/api/agents').flush([
-      { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación:' },
+      { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification:' },
     ]);
     httpMock.expectOne('/api/models').flush({
       defaultModel: 'llama3.2:3b',
@@ -48,14 +48,14 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Orquestador de pipelines');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Pipeline orchestrator');
     expect(compiled.querySelector('a.skip-link')).toBeTruthy();
     expect(compiled.querySelectorAll('main li.stage').length).toBe(3);
     // S10: idle, no stage has output to show, and a stage that has not started is not a disclosure.
     expect(compiled.querySelectorAll('.out').length).toBe(0);
     expect(compiled.querySelectorAll('main li.stage h3 button').length).toBe(0);
 
-    // Aplicar un ejemplo rápido carga el prompt automáticamente
+    // Applying a quick example loads the prompt automatically
     fixture.componentInstance.applyPreset(fixture.componentInstance.presets[0]);
     expect(fixture.componentInstance.promptInput()).toContain('Money');
     httpMock.verify();

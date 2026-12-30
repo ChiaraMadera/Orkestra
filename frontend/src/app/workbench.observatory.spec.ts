@@ -200,8 +200,8 @@ describe('Observatorio page', () => {
       await render();
 
       expect(router.url).toBe('/observatorio');
-      expect(document.title).toBe('Observatorio | Orkestra');
-      expect(text(heading())).toBe('Observatorio');
+      expect(document.title).toBe('Observatory | Orkestra');
+      expect(text(heading())).toBe('Observatory');
       expect(heading()!.classList.contains('sr-only')).toBe(true);
       expect(heading()!.classList.contains('visually-hidden')).toBe(false);
       expect(heading()!.getAttribute('tabindex')).toBe('-1');
@@ -209,20 +209,20 @@ describe('Observatorio page', () => {
       const skip = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
       expect(root.querySelector(skip.getAttribute('href')!)).toBe(heading());
       expect(heading()!.id).toBe('observatory-heading');
-      expect(skip.textContent?.trim()).toBe('Saltar al observatorio');
+      expect(skip.textContent?.trim()).toBe('Skip to observatory');
     });
 
     it('moves focus to the heading on in-app navigation, not on the first load', async () => {
       await render(RUNS, '/');
       await go('/observatorio');
-      expect(document.title).toBe('Observatorio | Orkestra');
+      expect(document.title).toBe('Observatory | Orkestra');
       expect(document.activeElement).toBe(heading());
     });
 
-    it('marks Observatorio as the current page in the top bar', async () => {
+    it('marks Observatory as the current page in the top bar', async () => {
       await render();
       const link = Array.from(root.querySelectorAll<HTMLAnchorElement>('header nav a')).find(
-        (a) => text(a) === 'Observatorio',
+        (a) => text(a) === 'Observatory',
       )!;
       expect(link.getAttribute('aria-current')).toBe('page');
     });
@@ -237,7 +237,7 @@ describe('Observatorio page', () => {
       expect(root.querySelector('[role="status"], [role="alert"]')).toBeNull();
     });
 
-    it('is one column: the filters, the stages and "Ver datos" inside the main, with no side panels, toolbar or status line', async () => {
+    it('is one column: the filters, the stages and "View data" inside the main, with no side panels, toolbar or status line', async () => {
       await render();
       expect(root.querySelectorAll('aside')).toHaveLength(0);
       const main = root.querySelector('main')!;
@@ -255,7 +255,7 @@ describe('Observatorio page', () => {
   describe('filter sentence', () => {
     it('is one form with two real selects: the stages of each pipeline as a path, and the period as words', async () => {
       await render();
-      expect(filters().getAttribute('aria-label')).toBe('Filtros');
+      expect(filters().getAttribute('aria-label')).toBe('Filters');
       expect(filters().querySelectorAll('select')).toHaveLength(2);
       expect(Array.from(pipelineSelect().options).map((o) => o.textContent!.trim())).toEqual([
         'Generar código → Code review',
@@ -266,9 +266,9 @@ describe('Observatorio page', () => {
       expect(pipelineSelect().value).toBe('dev');
       expect(periodSelect().value).toBe('30d');
       expect(Array.from(periodSelect().options).map((o) => [o.value, o.textContent!.trim()])).toEqual([
-        ['7d', 'últimos 7 días'],
-        ['30d', 'últimos 30 días'],
-        ['all', 'todo el historial'],
+        ['7d', 'last 7 days'],
+        ['30d', 'last 30 days'],
+        ['all', 'all history'],
       ]);
     });
 
@@ -282,7 +282,7 @@ describe('Observatorio page', () => {
     it('gives both selects an accessible name through visually hidden labels', async () => {
       await render();
       expect(text(pipelineSelect().labels![0])).toBe('Pipeline');
-      expect(text(periodSelect().labels![0])).toBe('Período');
+      expect(text(periodSelect().labels![0])).toBe('Period');
       expect(pipelineSelect().labels![0].classList.contains('sr-only')).toBe(true);
       expect(periodSelect().labels![0].classList.contains('sr-only')).toBe(true);
     });
@@ -297,7 +297,7 @@ describe('Observatorio page', () => {
       await choose(periodSelect(), 'all');
       expect(marks()).toHaveLength(16);
       // q0 gives qwen n=3 in the review stage, but 3 of its 4 steps completed (75 %): no winner.
-      expect(answer(1)).toBe('Sin ganador: ninguno llega a 80 % completadas');
+      expect(answer(1)).toBe('No winner: none reaches 80 % completed');
     });
 
     it('recomputes everything when the pipeline changes', async () => {
@@ -313,21 +313,21 @@ describe('Observatorio page', () => {
     it('announces the result of a filter through the existing live region', async () => {
       await render();
       await choose(periodSelect(), '7d');
-      expect(text(liveRegion())).toBe('Pipeline de Desarrollo, los últimos 7 días: 12 observaciones de 6 ejecuciones.');
+      expect(text(liveRegion())).toBe('Pipeline de Desarrollo, the last 7 days: 12 observations from 6 runs.');
       expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
 
       await choose(pipelineSelect(), 'bug');
       expect(text(liveRegion())).toContain('Corrección de bugs');
-      expect(text(liveRegion())).toContain('sin ejecuciones en los últimos 7 días');
+      expect(text(liveRegion())).toContain('no runs in the last 7 days');
     });
   });
 
   describe('answer sentence of a stage', () => {
-    it('reads "Mejor: <modelo> · <mediana> · n=<n>" per stage, or why there is no winner', async () => {
+    it('reads "Best: <model> · <median> · n=<n>" per stage, or why there is no winner', async () => {
       await render();
-      expect(answer(0)).toBe('Mejor: llama3.2:3b · 1.8 s · n=4');
-      expect(answer(1)).toBe('Sin ganador: pocas ejecuciones (n<3)');
-      expect(stages()[0].querySelector('.answer')!.textContent).not.toContain('Más rápido');
+      expect(answer(0)).toBe('Best: llama3.2:3b · 1.8 s · n=4');
+      expect(answer(1)).toBe('No winner: too few runs (n<3)');
+      expect(stages()[0].querySelector('.answer')!.textContent).not.toContain('Fastest');
     });
 
     it('shows each stage as its number and name, labelled by its h2', async () => {
@@ -336,10 +336,10 @@ describe('Observatorio page', () => {
       expect(stages().every((s) => s.getAttribute('aria-labelledby') === s.querySelector('h2')!.id)).toBe(true);
     });
 
-    it('says "Sin ganador: ninguno llega a 80 % completadas" when some model has n ≥ 3 but none completes 80 %', async () => {
+    it('says "No winner: none reaches 80 % completed" when some model has n ≥ 3 but none completes 80 %', async () => {
       await render();
       await choose(pipelineSelect(), 'bug');
-      expect(answer(0)).toBe('Sin ganador: ninguno llega a 80 % completadas');
+      expect(answer(0)).toBe('No winner: none reaches 80 % completed');
     });
 
     it('adds a gray clause when a faster model with n ≥ 3 was excluded for completing under 80 %', async () => {
@@ -352,20 +352,20 @@ describe('Observatorio page', () => {
         run('k2', 'dev', Q, 6, [['C', 2100], ['C', 600]]),
         run('k3', 'dev', Q, 7, [['C', 2200], ['C', 600]]),
       ]);
-      expect(answer(0)).toBe('Mejor: qwen3:8b · 2.1 s · n=3 · llama3.2:3b es más rápido, pero completa <80 %');
-      expect(text(stages()[0].querySelector('.answer .excl'))).toContain('llama3.2:3b es más rápido, pero completa <80 %');
+      expect(answer(0)).toBe('Best: qwen3:8b · 2.1 s · n=3 · llama3.2:3b is faster, but completes <80 %');
+      expect(text(stages()[0].querySelector('.answer .excl'))).toContain('llama3.2:3b is faster, but completes <80 %');
       // Review stage: llama is faster and eligible, so it simply wins, with no clause.
-      expect(answer(1)).toBe('Mejor: llama3.2:3b · 500 ms · n=4');
+      expect(answer(1)).toBe('Best: llama3.2:3b · 500 ms · n=4');
       expect(stages()[1].querySelector('.excl')).toBeNull();
     });
 
-    it('tags the winning row "mejor" (never "más rápido") and no other row', async () => {
+    it('tags the winning row "best" (never "fastest") and no other row', async () => {
       await render();
-      expect(Array.from(root.querySelectorAll('.win')).map(text)).toEqual(['mejor']);
+      expect(Array.from(root.querySelectorAll('.win')).map(text)).toEqual(['best']);
       expect(race(0, L).querySelector('.win')).not.toBeNull();
       expect(race(0, Q).querySelector('.win')).toBeNull();
-      expect(text(race(0, L).querySelector('.sub'))).toBe('n=4 · mejor');
-      expect(root.textContent).not.toContain('más rápido');
+      expect(text(race(0, L).querySelector('.sub'))).toBe('n=4 · best');
+      expect(root.textContent).not.toContain('fastest');
     });
 
     it('does not tag any row when there is no winner', async () => {
@@ -379,7 +379,7 @@ describe('Observatorio page', () => {
       await render();
       expect(races()).toHaveLength(4);
       expect(races(0).map((r) => [text(r.querySelector('.mn')), text(r.querySelector('.sub'))])).toEqual([
-        [L, 'n=4 · mejor'],
+        [L, 'n=4 · best'],
         [Q, 'n=3'],
       ]);
       expect(races(0)[0].getAttribute('data-m')).toBe('0');
@@ -399,8 +399,8 @@ describe('Observatorio page', () => {
 
     it('names each track with model, stage, count and median (or n<3)', async () => {
       await render();
-      expect(race(0, L).querySelector('.track')!.getAttribute('aria-label')).toBe('llama3.2:3b en Generar código: 4 ejecuciones, mediana 1.8 s');
-      expect(race(1, L).querySelector('.track')!.getAttribute('aria-label')).toBe('llama3.2:3b en Code review: 4 ejecuciones, n<3');
+      expect(race(0, L).querySelector('.track')!.getAttribute('aria-label')).toBe('llama3.2:3b in Generar código: 4 runs, median 1.8 s');
+      expect(race(1, L).querySelector('.track')!.getAttribute('aria-label')).toBe('llama3.2:3b in Code review: 4 runs, n<3');
     });
 
     it('draws a shared 0–N s axis per stage with the unit only on the last tick', async () => {
@@ -480,7 +480,7 @@ describe('Observatorio page', () => {
       expect(label).toContain('Code review');
       expect(label).toContain('100 ms');
       expect(label).toContain('error');
-      expect(label).toContain('ejecución l3');
+      expect(label).toContain('run l3');
       expect(mark('l1:generate-code').tagName).toBe('BUTTON');
     });
 
@@ -508,10 +508,10 @@ describe('Observatorio page', () => {
       // llama, Generar código: 1.5, 3.0 | 2.0, 1.0 s in time order → 1.5 − 2.25 = −0.75 s.
       const delta = race(0, L).querySelector('.dl')!;
       expect(text(delta)).toBe('−0.8 s');
-      expect(delta.getAttribute('title')).toBe('Cambio: mediana reciente menos mediana anterior');
+      expect(delta.getAttribute('title')).toBe('Change: recent median minus earlier median');
       expect(race(0, L).querySelector('app-observatory-sparkline polyline')).not.toBeNull();
       expect(race(0, L).querySelector('app-observatory-sparkline svg')!.getAttribute('aria-label')).toBe(
-        'Evolución de llama3.2:3b en Generar código: la mediana cambia −0.8 s',
+        'Trend of llama3.2:3b in Generar código: median changes −0.8 s',
       );
     });
 
@@ -520,8 +520,8 @@ describe('Observatorio page', () => {
       // qwen has exactly 3 completed steps in Generar código: just below the boundary.
       const delta = race(0, Q).querySelector('.dl')!;
       expect(text(delta)).toBe('—');
-      expect(delta.getAttribute('title')).toBe('Hacen falta al menos 4 pasos completados');
-      expect(race(0, Q).querySelector('app-observatory-sparkline svg')!.getAttribute('aria-label')).toContain('datos insuficientes');
+      expect(delta.getAttribute('title')).toBe('Requires at least 4 completed steps');
+      expect(race(0, Q).querySelector('app-observatory-sparkline svg')!.getAttribute('aria-label')).toContain('insufficient data');
     });
 
     it('shows the change for the 4th completed step: 3 gives "—", 4 gives a number', async () => {
@@ -582,7 +582,7 @@ describe('Observatorio page', () => {
 
       const box = tip()!;
       expect(box.getAttribute('role')).toBe('group');
-      expect(box.getAttribute('aria-label')).toBe('Detalle de la observación');
+      expect(box.getAttribute('aria-label')).toBe('Observation detail');
       const content = text(box);
       expect(content).toContain('llama3.2:3b');
       expect(content).toContain('Code review');
@@ -596,10 +596,10 @@ describe('Observatorio page', () => {
       // Completed and cancelled use ✓ and □ with the word.
       await hover('l1:generate-code');
       expect(text(tip())).toContain('✓');
-      expect(text(tip())).toContain('Completado');
+      expect(text(tip())).toContain('Completed');
       await hover('l0:review-code');
       expect(text(tip())).toContain('□');
-      expect(text(tip())).toContain('Cancelado');
+      expect(text(tip())).toContain('Cancelled');
     });
 
     it('opens on keyboard focus too, right after the races of its stage so Tab reaches its link', async () => {
@@ -776,16 +776,16 @@ describe('Observatorio page', () => {
       await render();
       const group = stages()[0].querySelector('.race')!;
       expect(group.getAttribute('role')).toBe('group');
-      expect(group.getAttribute('aria-label')).toContain('una fila por modelo');
-      expect(group.getAttribute('aria-label')).toContain('Flechas');
+      expect(group.getAttribute('aria-label')).toContain('one row per model');
+      expect(group.getAttribute('aria-label')).toContain('Arrow keys');
     });
   });
 
-  describe('"Ver datos"', () => {
+  describe('"View data"', () => {
     it('is a real <details>, closed by default, under the stages', async () => {
       await render();
       expect(details().open).toBe(false);
-      expect(text(details().querySelector('summary'))).toBe('Ver datos');
+      expect(text(details().querySelector('summary'))).toBe('View data');
       expect(root.querySelector('.stages')!.compareDocumentPosition(details())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
@@ -793,12 +793,12 @@ describe('Observatorio page', () => {
       await render();
       expect(dataTables().map((t) => text(t.querySelector('caption')))).toEqual(['1. Generar código', '2. Code review']);
       expect(Array.from(dataTables()[0].querySelectorAll('thead th')).map(text)).toEqual([
-        'Modelo',
+        'Model',
         'n',
-        'Mediana (s)',
+        'Median (s)',
         'p25–p75 (s)',
-        'mín–máx (s)',
-        '% completadas',
+        'min–max (s)',
+        '% completed',
       ]);
       const rows = (i: number) =>
         Array.from(dataTables()[i].querySelectorAll('tbody tr')).map((r) => Array.from((r as HTMLTableRowElement).cells).map(text));
@@ -813,7 +813,7 @@ describe('Observatorio page', () => {
       ]);
     });
 
-    it('lists the 7 latest observations in the Bitácora as links to their run, with a caption and the count', async () => {
+    it('lists the 7 latest observations in the Log as links to their run, with a caption and the count', async () => {
       await render();
 
       expect(logRows()).toHaveLength(7);
@@ -827,22 +827,22 @@ describe('Observatorio page', () => {
         '/historial/q1',
       ]);
       const table = root.querySelector('.dbit table')!;
-      expect(text(table.querySelector('caption'))).toContain('Últimas observaciones');
+      expect(text(table.querySelector('caption'))).toContain('Latest observations');
       expect(Array.from(table.querySelectorAll('thead th')).map(text)).toEqual([
-        'Fecha',
-        'Ejecución',
-        'Etapa',
-        'Modelo',
-        'Duración',
-        'Estado',
+        'Date',
+        'Run',
+        'Stage',
+        'Model',
+        'Duration',
+        'Status',
       ]);
-      expect(text(root.querySelector('.dbit h2'))).toBe('Bitácora');
-      expect(text(root.querySelector('.dbit .count'))).toBe('7 de 14');
+      expect(text(root.querySelector('.dbit h2'))).toBe('Log');
+      expect(text(root.querySelector('.dbit .count'))).toBe('7 of 14');
       // Newest first: the review stage of the newest run comes before its generation stage.
       expect(text(logRows()[0])).toContain('Code review');
       expect(text(logRows()[0])).toContain('800 ms');
-      expect(text(logRows()[0])).toContain('Completado');
-      expect(logLinks()[0].getAttribute('aria-label')).toContain('Ejecución l1, Code review, llama3.2:3b');
+      expect(text(logRows()[0])).toContain('Completed');
+      expect(logLinks()[0].getAttribute('aria-label')).toContain('Run l1, Code review, llama3.2:3b');
       expect(text(logRows()[4])).toContain('Error');
     });
 
@@ -861,7 +861,7 @@ describe('Observatorio page', () => {
   describe('states', () => {
     it('shows a loading state while the history is on its way', async () => {
       await render('pending');
-      expect(text(root.querySelector('.stages'))).toContain('Cargando ejecuciones…');
+      expect(text(root.querySelector('.stages'))).toContain('Loading runs…');
       expect(root.querySelector('.stages')!.getAttribute('aria-busy')).toBe('true');
       expect(stages()).toHaveLength(0);
       expect(root.querySelector('.skel')!.getAttribute('aria-hidden')).toBe('true');
@@ -873,29 +873,29 @@ describe('Observatorio page', () => {
 
     it('shows an error with a retry that asks the store to refresh again', async () => {
       await render('error');
-      expect(text(root.querySelector('.stages'))).toContain('No se pudieron cargar las ejecuciones');
-      expect(text(root.querySelector('.stages'))).toContain('No se modificó ningún dato.');
+      expect(text(root.querySelector('.stages'))).toContain('Could not load runs');
+      expect(text(root.querySelector('.stages'))).toContain('No data was modified.');
       expect(stages()).toHaveLength(0);
 
-      button('Reintentar')!.click();
+      button('Retry')!.click();
       await settle();
       http.expectOne('/api/runs').flush(RUNS);
       await settle();
 
-      expect(text(root.querySelector('.stages'))).not.toContain('No se pudieron');
+      expect(text(root.querySelector('.stages'))).not.toContain('Could not load');
       expect(marks()).toHaveLength(14);
     });
 
-    it('shows "Todavía no hay ejecuciones" with a link to the workbench when there are no runs at all', async () => {
+    it('shows "No runs yet" with a link to the workbench when there are no runs at all', async () => {
       await render([]);
-      expect(text(root.querySelector('.stages'))).toContain('Todavía no hay ejecuciones');
+      expect(text(root.querySelector('.stages'))).toContain('No runs yet');
       expect(root.querySelector<HTMLAnchorElement>('.stages a')!.getAttribute('href')).toBe('/');
       expect(stages()).toHaveLength(0);
     });
 
     it('treats runs without steps as having no observations', async () => {
       await render([{ ...RUNS[0], steps: undefined }]);
-      expect(text(root.querySelector('.stages'))).toContain('Todavía no hay ejecuciones');
+      expect(text(root.querySelector('.stages'))).toContain('No runs');
     });
 
     it('shows the empty period state with the date of the last run and a way to widen it', async () => {
@@ -905,10 +905,10 @@ describe('Observatorio page', () => {
 
       expect(stages()).toHaveLength(0);
       const plot = text(root.querySelector('.stages'));
-      expect(plot).toContain('Sin ejecuciones en los últimos 7 días');
-      expect(plot).toContain(`La última fue el ${formatDayYear(NOW - 10 * DAY)}`);
+      expect(plot).toContain('No runs in the last 7 days');
+      expect(plot).toContain(`The last one was on ${formatDayYear(NOW - 10 * DAY)}`);
 
-      button('Ver últimos 30 días')!.click();
+      button('View last 30 days')!.click();
       await wait(80);
       await settle();
       expect(periodSelect().value).toBe('30d');
@@ -916,20 +916,20 @@ describe('Observatorio page', () => {
       expect(document.activeElement).toBe(root.querySelector('main'));
     });
 
-    it('shows a pipeline without runs as "Todavía no hay ejecuciones de este pipeline"', async () => {
+    it('shows a pipeline without runs as "No runs for this pipeline yet"', async () => {
       await render(RUNS.filter((r) => r.pipelineId === 'dev'));
       await choose(pipelineSelect(), 'bug');
-      expect(text(root.querySelector('.stages'))).toContain('Todavía no hay ejecuciones de este pipeline');
+      expect(text(root.querySelector('.stages'))).toContain('No runs for this pipeline yet');
     });
 
-    it('handles the small-sample case: every model under n = 3 gets "Sin ganador" and hollow points', async () => {
+    it('handles the small-sample case: every model under n = 3 gets "No winner" and hollow points', async () => {
       await render([
         run('s1', 'dev', L, 1, [['C', 1000], ['C', 800]]),
         run('s2', 'dev', L, 2, [['C', 2000], ['C', 900]]),
         run('s3', 'dev', Q, 3, [['C', 4000], ['C', 1000]]),
       ]);
-      expect(answer(0)).toBe('Sin ganador: pocas ejecuciones (n<3)');
-      expect(answer(1)).toBe('Sin ganador: pocas ejecuciones (n<3)');
+      expect(answer(0)).toBe('No winner: too few runs (n<3)');
+      expect(answer(1)).toBe('No winner: too few runs (n<3)');
       expect(races(0).map((r) => text(r.querySelector('.mlab')))).toEqual(['n<3', 'n<3']);
       expect(marks().every((m) => m.classList.contains('hollow'))).toBe(true);
       expect(root.querySelectorAll('.bar')).toHaveLength(0);
@@ -943,8 +943,8 @@ describe('Observatorio page', () => {
       await refresh;
       await settle();
       expect(marks()).toHaveLength(14);
-      expect(text(root.querySelector('.stages'))).not.toContain('No se pudieron cargar');
-      expect(text(root.querySelector('main'))).toContain('No se pudo actualizar');
+      expect(text(root.querySelector('.stages'))).not.toContain('Could not load');
+      expect(text(root.querySelector('main'))).toContain('Could not refresh');
     });
   });
 });

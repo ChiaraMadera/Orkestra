@@ -16,14 +16,14 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
   imports: [FormsModule],
   templateUrl: './prompt-bar.html',
   styleUrl: './prompt-bar.css',
-  host: { class: 'prompt-bar', '[attr.aria-label]': "store.mode() === 'pipeline' ? 'Especificación' : 'Entrada'" },
+  host: { class: 'prompt-bar', '[attr.aria-label]': "store.mode() === 'pipeline' ? 'Specification' : 'Input'" },
   viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
 })
 export class PromptBar {
   readonly store = inject(WorkbenchStore);
 
   /** Tooltip of the locked controls while a run is active. */
-  readonly lockReason = computed(() => (this.store.isRunning() ? 'Bloqueado durante la corrida' : null));
+  readonly lockReason = computed(() => (this.store.isRunning() ? 'Locked while running' : null));
 
   onTextareaKeydown(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && this.store.canSubmit()) {

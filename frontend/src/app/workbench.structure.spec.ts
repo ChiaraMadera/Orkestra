@@ -154,11 +154,11 @@ describe('Workbench structure', () => {
     expectStructureIntact('idle');
 
     await typePrompt(PROMPT);
-    button('Ejecutar pipeline')!.click();
+    button('Run pipeline')!.click();
     await settle();
     expectStructureIntact('running');
 
-    server.send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+    server.send('step_started', { stepIndex: 0, displayName: 'Generate code', model: 'llama3.2:3b' });
     server.send('step_chunk', { stepIndex: 0, chunk: 'record Money() {}' });
     await settle();
     expect(root.querySelectorAll('figcaption[id]').length).toBe(1);
@@ -169,7 +169,7 @@ describe('Workbench structure', () => {
       result: {
         stepId: 'generate-code',
         agentId: 'code-generator',
-        displayName: 'Generar código',
+        displayName: 'Generate code',
         model: 'llama3.2:3b',
         output: 'record Money() {}',
         durationMs: 1200,
@@ -191,7 +191,7 @@ describe('Workbench structure', () => {
     await settle();
     expectStructureIntact('all stage outputs');
 
-    button('Agente')!.click();
+    button('Agent')!.click();
     await settle();
     expectStructureIntact('agent mode');
 
@@ -217,7 +217,7 @@ describe('Workbench structure', () => {
       await pressEnter('metaKey');
     }
     expect(server.calls).toHaveLength(0);
-    expect(button('Cancelar')).toBeNull();
+    expect(button('Cancel')).toBeNull();
 
     await typePrompt(PROMPT);
     expect(form.valid).toBe(true);
@@ -226,7 +226,7 @@ describe('Workbench structure', () => {
     expect(shortcut.defaultPrevented).toBe(true);
     expect(server.calls).toHaveLength(1);
     expect(JSON.parse(String(server.lastCall.init.body))).toEqual({ input: PROMPT, model: 'llama3.2:3b' });
-    expect(button('Cancelar')).not.toBeNull();
+    expect(button('Cancel')).not.toBeNull();
 
     // A repeated shortcut while the run is streaming does not start a second run.
     await pressEnter('metaKey');

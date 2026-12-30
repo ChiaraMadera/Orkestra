@@ -167,9 +167,9 @@ describe('Decluttered console (S6)', () => {
   }
 
   const outputPanel = () => root.querySelector('section[aria-labelledby="output-heading"]');
-  const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
+  const history = () => root.querySelector<HTMLElement>('[aria-label="Run history"]')!;
   /** Workbench column (S10): one section per stage. */
-  const rows = () => Array.from(root.querySelectorAll<HTMLElement>('main ol[aria-label="Etapas del pipeline"] > li.stage'));
+  const rows = () => Array.from(root.querySelectorAll<HTMLElement>('main ol[aria-label="Pipeline stages"] > li.stage'));
   const row = (name: string) => rows().find((r) => text(r.querySelector('h3')).includes(name))!;
   const outputBlock = () => root.querySelector('main li.stage .out');
 
@@ -178,7 +178,7 @@ describe('Decluttered console (S6)', () => {
     prompt.value = PROMPT;
     prompt.dispatchEvent(new Event('input'));
     await settle();
-    button('Ejecutar pipeline')!.click();
+    button('Run pipeline')!.click();
     await settle();
   }
 
@@ -202,7 +202,7 @@ describe('Decluttered console (S6)', () => {
       expect(outputBlock()).toBeNull();
       expect(text(root)).not.toContain('Etapa lista');
       // S1: the history moved to /historial; idle, the workbench is only the prompt and the run column.
-      expect(root.querySelector('[aria-label="Historial de ejecuciones"]')).toBeNull();
+      expect(root.querySelector('[aria-label="Run history"]')).toBeNull();
       const column = Array.from(root.querySelector('main')!.children).filter((el) => el.tagName !== 'H1' && el.tagName !== 'APP-ERROR-BANNER');
       expect(column).toEqual([root.querySelector('form'), root.querySelector('section')]);
       // S10: a stage that has not started is not a disclosure, so nothing is selectable or marked as open.
@@ -214,7 +214,7 @@ describe('Decluttered console (S6)', () => {
       await render([RUN_A]);
       await startRun();
       expect(outputBlock()).toBeNull();
-      expect(text(row('Generar código').querySelector('.st-word'))).toBe('en espera');
+      expect(text(row('Generar código').querySelector('.st-word'))).toBe('waiting');
 
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
       expect(row('Generar código').querySelector('.out')).not.toBeNull();
@@ -244,7 +244,7 @@ describe('Decluttered console (S6)', () => {
       http.expectOne('/api/runs/run-a').flush(DETAIL_A);
       await settle();
       expect(outputPanel()).not.toBeNull();
-      expect(text(root.querySelector('#output-heading'))).toBe('Salida · Generar código');
+      expect(text(root.querySelector('#output-heading'))).toBe('Output · Generar código');
 
       // Back in the workbench, nothing of the saved run is shown.
       await goTo('/');
@@ -264,7 +264,7 @@ describe('Decluttered console (S6)', () => {
       expect(rows()).toHaveLength(2);
       for (const r of rows()) {
         // S10 (artboard 01): every stage says its status in a quiet word, with a decorative glyph.
-        expect(text(r.querySelector('.st-word'))).toBe('en espera');
+        expect(text(r.querySelector('.st-word'))).toBe('waiting');
         expect(r.querySelector('.sg')!.getAttribute('aria-hidden')).toBe('true');
         expect(text(r.querySelector('.st-time'))).toBe('—');
       }
@@ -275,8 +275,8 @@ describe('Decluttered console (S6)', () => {
 
       const generate = row('Generar código');
       // Median of 8102 and 30000.
-      expect(generate.querySelector('.tbar')?.getAttribute('title')).toBe('mediana 19.1 s de 2 corridas anteriores');
-      expect(text(generate.querySelector('.tbar .visually-hidden'))).toContain('mediana 19.1 s de 2 corridas anteriores');
+      expect(generate.querySelector('.tbar')?.getAttribute('title')).toBe('median 19.1 s from 2 prior runs');
+      expect(text(generate.querySelector('.tbar .visually-hidden'))).toContain('median 19.1 s from 2 prior runs');
     });
 
     it('shows the status word and a decorative glyph on every stage: running, completed and failed', async () => {
@@ -285,7 +285,7 @@ describe('Decluttered console (S6)', () => {
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
 
       const running = row('Generar código');
-      expect(visibleText(running.querySelector('.st-word'))).toBe('ejecutando');
+      expect(visibleText(running.querySelector('.st-word'))).toBe('running');
       expect(running.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('●');
 
       await send('step_completed', {
@@ -296,7 +296,7 @@ describe('Decluttered console (S6)', () => {
         },
       });
       const done = row('Generar código');
-      expect(visibleText(done.querySelector('.st-word'))).toBe('completada');
+      expect(visibleText(done.querySelector('.st-word'))).toBe('completed');
       expect(done.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('✓');
       expect(text(done.querySelector('.st-time'))).toBe('1.2 s');
 
@@ -319,13 +319,13 @@ describe('Decluttered console (S6)', () => {
       await render(HISTORY);
       await startRun();
       await send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
-      button('Cancelar')!.click();
+      button('Cancel')!.click();
       await settle();
       http.expectOne('/api/runs').flush([RUN_A]);
       await settle();
 
       const cancelled = row('Generar código');
-      expect(visibleText(cancelled.querySelector('.st-word'))).toBe('cancelada');
+      expect(visibleText(cancelled.querySelector('.st-word'))).toBe('cancelled');
       expect(cancelled.querySelector('.sg[aria-hidden="true"]')!.textContent).toBe('■');
     });
   });
@@ -344,7 +344,7 @@ describe('Decluttered console (S6)', () => {
       await render([RUN_A, RUN_B, AGENT_RUN, LEGACY_RUN]);
       await goTo('/historial');
 
-      expect(headers()).toEqual(['Fecha', 'Estado', 'Etapas', 'Total']);
+      expect(headers()).toEqual(['Date', 'Status', 'Stages', 'Total']);
       // The target is named once per group (all its runs together), with the run count.
       expect(groupLabels()).toEqual([
         // The third run is stored as 'Pipeline antiguo', but its id is in the catalog: the current
@@ -356,12 +356,12 @@ describe('Decluttered console (S6)', () => {
       const [a, b, legacy, agent] = runRows().map(cells);
 
       // Each row shows only what differs: the target name is not repeated visibly.
-      expect(visibleText(a['Fecha'])).not.toContain('Pipeline de Desarrollo');
-      expect(text(a['Fecha'])).toContain('Pipeline de Desarrollo');
-      expect(a['Fecha'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
+      expect(visibleText(a['Date'])).not.toContain('Pipeline de Desarrollo');
+      expect(text(a['Date'])).toContain('Pipeline de Desarrollo');
+      expect(a['Date'].querySelector('time')?.getAttribute('datetime')).toBe('2026-01-11T12:00:00Z');
       // The model shows on every row (the group header carries only the name and the count).
-      expect(visibleText(a['Fecha'])).toContain('llama3.2:3b');
-      expect(visibleText(b['Fecha'])).toContain('qwen2.5:7b');
+      expect(visibleText(a['Date'])).toContain('llama3.2:3b');
+      expect(visibleText(b['Date'])).toContain('qwen2.5:7b');
 
       expect(text(a['Total'])).toBe('12.3 s');
       expect(text(b['Total'])).toBe('56.1 s');
@@ -369,7 +369,7 @@ describe('Decluttered console (S6)', () => {
       expect(text(legacy['Total'])).toBe('400 ms');
 
       // One segment per stage, proportional to the total, hidden from assistive technology.
-      const stack = a['Etapas'].querySelector('.stack')!;
+      const stack = a['Stages'].querySelector('.stack')!;
       expect(stack.getAttribute('aria-hidden')).toBe('true');
       const segments = Array.from(stack.querySelectorAll<HTMLElement>('.seg'));
       expect(segments).toHaveLength(2);
@@ -377,12 +377,12 @@ describe('Decluttered console (S6)', () => {
       expect(parseFloat(segments[1].style.width)).toBeCloseTo((4243 / 12345) * 100, 1);
       expect(segments[0].getAttribute('title')).toBe('Generar código · 8.1 s');
       // The per-stage detail lives in the row's accessible text.
-      expect(text(a['Etapas'].querySelector('.visually-hidden'))).toBe('Generar código 8.1 s; Code review 4.2 s');
-      expect(text(agent['Etapas'].querySelector('.visually-hidden'))).toBe('Generador de código 862 ms (Error)');
-      expect(agent['Etapas'].querySelector('.seg')?.getAttribute('data-status')).toBe('FAILED');
+      expect(text(a['Stages'].querySelector('.visually-hidden'))).toBe('Generar código 8.1 s; Code review 4.2 s');
+      expect(text(agent['Stages'].querySelector('.visually-hidden'))).toBe('Generador de código 862 ms (Error)');
+      expect(agent['Stages'].querySelector('.seg')?.getAttribute('data-status')).toBe('FAILED');
       // Without a breakdown: a marked "—", never a number.
-      expect(legacy['Etapas'].querySelector('.stack')).toBeNull();
-      expect(text(legacy['Etapas'])).toBe('— No disponible');
+      expect(legacy['Stages'].querySelector('.stack')).toBeNull();
+      expect(text(legacy['Stages'])).toBe('— Unavailable');
     });
 
     it('drops the horizontal-scroll sentence but keeps the labelled scroll region', async () => {
@@ -393,7 +393,7 @@ describe('Decluttered console (S6)', () => {
       const region = history().querySelector('[role="region"]')!;
       expect(region.getAttribute('tabindex')).toBe('0');
       // Named by the history page's single title.
-      expect(text(root.querySelector(`#${region.getAttribute('aria-labelledby')}`))).toBe('Historial de ejecuciones');
+      expect(text(root.querySelector(`#${region.getAttribute('aria-labelledby')}`))).toBe('Run history');
       expect(region.getAttribute('aria-describedby')).toBeNull();
     });
   });
@@ -402,9 +402,9 @@ describe('Decluttered console (S6)', () => {
     it('puts the shortcut in the run button and drops the description and the textarea hint', async () => {
       await render([RUN_A]);
 
-      const run = button('Ejecutar pipeline')!;
+      const run = button('Run pipeline')!;
       expect(run).not.toBeNull();
-      expect(text(run)).toBe('Ejecutar · Ctrl+Enter');
+      expect(text(run)).toBe('Run · Ctrl+Enter');
       expect(run.getAttribute('aria-keyshortcuts')).toBe('Control+Enter Meta+Enter');
       expect(root.querySelector('#prompt-hint')).toBeNull();
       expect(text(root)).not.toContain('Atajo de teclado');

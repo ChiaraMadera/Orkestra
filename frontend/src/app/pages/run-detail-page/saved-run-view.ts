@@ -82,7 +82,7 @@ export class SavedRunView implements RunView {
     try {
       await navigator.clipboard.writeText(step.output);
       this.#copiedStepId.set(step.stepId);
-      this.#store.announce(`Salida de ${step.displayName} copiada al portapapeles.`);
+      this.#store.announce(`Output from ${step.displayName} copied to clipboard.`);
       if (this.#copyTimer !== null) {
         clearTimeout(this.#copyTimer);
       }
@@ -93,7 +93,7 @@ export class SavedRunView implements RunView {
         }
       }, 2000);
     } catch {
-      this.#store.announce('El navegador bloqueó el acceso al portapapeles.');
+      this.#store.announce('The browser blocked clipboard access.');
     }
   }
 }

@@ -1,10 +1,10 @@
 <!--
-  Columna de lectura (diseño 02): los filtros como frase editable, un bloque por etapa con su frase y una
-  carrera por modelo, y "Ver datos" plegado debajo. Sin barra de herramientas ni leyenda.
+  Reading column (design 02): filters as an editable sentence, one block per stage with its answer
+  and one race per model, and "View data" folded below. No toolbar or legend.
 -->
 <main id="obs" #main class="reading-column" tabindex="-1" aria-labelledby="observatory-heading">
   <!-- The page's only h1, not visible. Target of the skip link and of focus on navigation (see App.mainHeadingId). -->
-  <h1 id="observatory-heading" class="sr-only" tabindex="-1">Observatorio</h1>
+  <h1 id="observatory-heading" class="sr-only" tabindex="-1">Observatory</h1>
 
   <app-observatory-filters
     [pipelines]="pipelineOptions()"
@@ -30,28 +30,28 @@
             <div class="w100"></div>
             <div class="w76"></div>
           </div>
-          <p class="sec">Cargando ejecuciones…</p>
+          <p class="sec">Loading runs…</p>
         } @else {
           <div class="state">
             @switch (state()) {
               @case ('error') {
-                <h2>No se pudieron cargar las ejecuciones</h2>
-                <p>No se modificó ningún dato.</p>
-                <button type="button" class="btn" [disabled]="store.loadingHistory()" (click)="retry()">Reintentar</button>
+                <h2>Could not load runs</h2>
+                <p>No data was modified.</p>
+                <button type="button" class="btn" [disabled]="store.loadingHistory()" (click)="retry()">Retry</button>
               }
               @case ('no-runs') {
-                <h2>Todavía no hay ejecuciones</h2>
-                <p>Cuando ejecutes un pipeline, sus ejecuciones aparecen acá.</p>
-                <a class="btn" routerLink="/">Ir al Workbench</a>
+                <h2>No runs yet</h2>
+                <p>When you run a pipeline, its runs appear here.</p>
+                <a class="btn" routerLink="/">Go to Workbench</a>
               }
               @case ('pipeline-empty') {
-                <h2>Todavía no hay ejecuciones de este pipeline</h2>
-                <p>Cuando lo ejecutes, aparecen acá.</p>
+                <h2>No runs for this pipeline yet</h2>
+                <p>When you run it, they appear here.</p>
               }
               @case ('period-empty') {
-                <h2>Sin ejecuciones en {{ periodText() }}</h2>
+                <h2>No runs in {{ periodText() }}</h2>
                 @if (lastRunText(); as last) {
-                  <p>La última fue el <span class="num">{{ last }}</span>.</p>
+                  <p>The last one was on <span class="num">{{ last }}</span>.</p>
                 }
                 <button type="button" class="btn" (click)="widen()">{{ widerPeriod().label }}</button>
               }
@@ -63,7 +63,7 @@
   </div>
 
   @if (store.historyError() && store.runs().length > 0) {
-    <p class="stale sec">No se pudo actualizar; se muestra la última lista cargada.</p>
+    <p class="stale sec">Could not refresh; showing the last loaded list.</p>
   }
 
   @if (ready()) {

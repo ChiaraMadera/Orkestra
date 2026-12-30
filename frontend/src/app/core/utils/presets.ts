@@ -18,30 +18,30 @@ export function targetKey(mode: 'pipeline' | 'agent', id: string): string {
   return mode === 'agent' ? `${AGENT_KEY_PREFIX}${id}` : id;
 }
 
-export const DEFAULT_PLACEHOLDER = 'Describí la clase, función o requerimiento a generar...';
+export const DEFAULT_PLACEHOLDER = 'Describe the class, function, or requirement to generate...';
 
 export const CODE_PRESETS: readonly PromptPreset[] = [
   {
-    label: 'Clase Money inmutable',
+    label: 'Immutable Money class',
     prompt:
-      'Crea un record Java Money(BigDecimal amount, Currency currency) inmutable con suma, resta y validación de misma moneda.',
+      'Create an immutable Java record Money(BigDecimal amount, Currency currency) with addition, subtraction, and same-currency validation.',
   },
   {
-    label: 'Validador de CUIT',
+    label: 'CUIT validator',
     prompt:
-      'Implementa una clase Java CuitValidator que valide formato y dígito verificador de un CUIT argentino.',
+      'Implement a Java class CuitValidator that validates the format and check digit of an Argentine CUIT.',
   },
   {
-    label: 'RateLimiter en memoria',
+    label: 'In-memory RateLimiter',
     prompt:
-      'Implementa un RateLimiter thread-safe en Java usando ventana fija por clave con límite configurable por minuto.',
+      'Implement a thread-safe RateLimiter in Java using a fixed window per key with a configurable limit per minute.',
   },
 ];
 
 export const BUGFIX_PRESETS: readonly PromptPreset[] = [
   {
-    label: 'NullPointerException en descuento',
-    prompt: `Falla al calcular el total de un pedido de un cliente sin categoría.
+    label: 'NullPointerException in discount',
+    prompt: `Fails when calculating the total of an order for a customer without a category.
 
 public class OrderService {
     private final Map<String, Customer> customers;
@@ -63,8 +63,8 @@ Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Catego
     at com.acme.orders.Main.main(Main.java:18)`,
   },
   {
-    label: 'IndexOutOfBounds en paginación',
-    prompt: `La última página del listado de productos explota cuando el total no es múltiplo del tamaño de página.
+    label: 'IndexOutOfBounds in pagination',
+    prompt: `The last page of the product list crashes when the total count is not a multiple of the page size.
 
 public class Paginator<T> {
     public List<T> page(List<T> items, int pageNumber, int pageSize) {
@@ -85,8 +85,8 @@ Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 10 out of 
     at com.acme.catalog.ProductController.list(ProductController.java:27)`,
   },
   {
-    label: 'ConcurrentModification al limpiar carrito',
-    prompt: `Al quitar los ítems sin stock del carrito se corta la operación.
+    label: 'ConcurrentModification clearing cart',
+    prompt: `Removing out-of-stock items from the cart aborts the operation.
 
 public class Cart {
     private final List<CartItem> items = new ArrayList<>();
@@ -110,39 +110,39 @@ Exception in thread "main" java.util.ConcurrentModificationException
 
 export const USER_STORIES_PRESETS: readonly PromptPreset[] = [
   {
-    label: 'Recuperar contraseña',
+    label: 'Password recovery',
     prompt:
-      'Los usuarios de la app de home banking tienen que poder recuperar su contraseña sin llamar al call center. ' +
-      'Deben validar su identidad con DNI y un código enviado por SMS al celular registrado, el código vence a los 5 minutos ' +
-      'y después de 3 intentos fallidos la cuenta queda bloqueada por 30 minutos. La nueva contraseña no puede repetir las últimas 3.',
+      'Home banking app users must be able to recover their password without calling the call center. ' +
+      'They must verify their identity with their national ID and an SMS code sent to their registered phone; the code expires after 5 minutes ' +
+      'and after 3 failed attempts the account is locked for 30 minutes. The new password cannot repeat the last 3.',
   },
   {
-    label: 'Turnos en consultorio',
+    label: 'Clinic appointments',
     prompt:
-      'Un consultorio médico quiere que los pacientes reserven turnos online. El paciente elige especialidad, profesional y ' +
-      'horario disponible; recibe un mail de confirmación y un recordatorio 24 horas antes. Puede cancelar hasta 12 horas antes ' +
-      'sin penalidad. La recepcionista necesita ver la agenda del día y marcar ausentes.',
+      'A medical clinic wants patients to book appointments online. The patient selects specialty, doctor, and ' +
+      'available time slot; receives a confirmation email and a reminder 24 hours in advance. They can cancel up to 12 hours before ' +
+      'without penalty. The receptionist needs to view the daily schedule and mark no-shows.',
   },
   {
-    label: 'Carrito con cupones',
+    label: 'Cart with coupons',
     prompt:
-      'En la tienda online queremos que el cliente pueda aplicar un cupón de descuento en el carrito. Cada cupón tiene fecha de ' +
-      'vencimiento, monto mínimo de compra y puede ser de porcentaje o de monto fijo. Solo se acepta un cupón por compra y ' +
-      'el administrador tiene que poder crear y desactivar cupones.',
+      'In the online store, customers should be able to apply a discount coupon in the cart. Each coupon has an ' +
+      'expiration date, a minimum purchase amount, and can be a percentage or a fixed amount. Only one coupon is accepted per purchase, and ' +
+      'the administrator must be able to create and deactivate coupons.',
   },
 ];
 
 const CODE: TargetPresets = { placeholder: DEFAULT_PLACEHOLDER, presets: CODE_PRESETS };
 const BUGFIX: TargetPresets = {
-  placeholder: 'Pegá el código Java con el error y su stack trace completo...',
+  placeholder: 'Paste the Java code with the error and its full stack trace...',
   presets: BUGFIX_PRESETS,
 };
 const USER_STORIES: TargetPresets = {
-  placeholder: 'Describí el requerimiento de producto: quién lo usa, qué necesita y qué reglas aplica...',
+  placeholder: 'Describe the product requirement: who uses it, what they need, and which rules apply...',
   presets: USER_STORIES_PRESETS,
 };
 const CODE_INPUT: TargetPresets = {
-  placeholder: 'Pegá el código Java a procesar...',
+  placeholder: 'Paste the Java code to process...',
   presets: [],
 };
 
@@ -158,7 +158,7 @@ export const PRESETS_BY_TARGET: Readonly<Record<string, TargetPresets>> = {
   'agent:test-generator': CODE_INPUT,
   'agent:code-reviewer': CODE_INPUT,
   'agent:gherkin-writer': {
-    placeholder: 'Pegá el requerimiento y las historias de usuario para escribir los escenarios Gherkin...',
+    placeholder: 'Paste the requirement and user stories to write the Gherkin scenarios...',
     presets: [],
   },
 };

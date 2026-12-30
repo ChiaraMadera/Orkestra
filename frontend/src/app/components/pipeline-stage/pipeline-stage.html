@@ -1,10 +1,10 @@
-<h2 id="steps-heading" class="section-label">Latencia por etapa</h2>
+<h2 id="steps-heading" class="section-label">Latency by stage</h2>
 
 @if (!domain()) {
-  <p class="wf-note">Todavía no hay latencias.</p>
+  <p class="wf-note">No latencies yet.</p>
 }
 @if (view.steps().length > 0 && !hasMedian()) {
-  <p class="wf-note">Sin corridas anteriores para comparar.</p>
+  <p class="wf-note">No prior runs to compare.</p>
 }
 
 @if (view.steps().length > 0) {
@@ -21,8 +21,8 @@
           >
         }
         @if (nowMs() !== null) {
-          <!-- Solo la palabra: el tiempo transcurrido se lee una vez, en la columna de valor de la fila. -->
-          <span class="now-label" [style.left.%]="percentOf(nowMs()!, d)">ahora</span>
+          <!-- Word only: elapsed time is read once, in the row's value column. -->
+          <span class="now-label" [style.left.%]="percentOf(nowMs()!, d)">now</span>
         }
       </div>
     }
@@ -103,7 +103,7 @@
                 <span class="wf-dash" aria-hidden="true">–</span>
               }
               @if (row.median.medianMs !== null) {
-                <small class="wf-median tabular" aria-hidden="true">mediana {{ formatSeconds(row.median.medianMs) }}</small>
+                <small class="wf-median tabular" aria-hidden="true">median {{ formatSeconds(row.median.medianMs) }}</small>
               }
             </span>
           </button>

@@ -15,18 +15,18 @@ import { CLOCK } from './core/utils/clock';
  * an older name read the same as new ones. An id no longer in the catalog keeps its stored name.
  */
 
-const NEW_NAME = 'Código → Tests → Review';
-const OLD_NAME = 'Pipeline de Desarrollo (Código → Tests → Review)';
+const NEW_NAME = 'Code → Tests → Review';
+const OLD_NAME = 'Development Pipeline (Code → Tests → Review)';
 
 const PIPELINES = [
   {
     id: 'code-dev-pipeline',
     displayName: NEW_NAME,
-    description: 'Genera código, tests y review.',
-    steps: [{ stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' }],
+    description: 'Generates code, tests, and review.',
+    steps: [{ stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' }],
   },
 ];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
+const AGENTS = [{ id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' }];
 const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
 function run(id: string, pipelineId: string, pipelineName: string, createdAt: string) {
@@ -39,13 +39,13 @@ function run(id: string, pipelineId: string, pipelineName: string, createdAt: st
     totalDurationMs: 2000,
     stepCount: 1,
     createdAt,
-    steps: [{ stepIndex: 0, stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código', status: 'COMPLETED', durationMs: 2000 }],
+    steps: [{ stepIndex: 0, stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code', status: 'COMPLETED', durationMs: 2000 }],
   };
 }
 const NEW_RUN = run('run-new', 'code-dev-pipeline', NEW_NAME, '2026-01-11T12:00:00Z');
 const OLD_RUN = run('run-old', 'code-dev-pipeline', OLD_NAME, '2026-01-10T12:00:00Z');
-const OLD_AGENT_RUN = run('run-agent', 'agent:code-generator', 'Generador (nombre viejo)', '2026-01-09T12:00:00Z');
-const UNKNOWN_RUN = run('run-gone', 'removed-pipeline', 'Pipeline retirado', '2026-01-08T12:00:00Z');
+const OLD_AGENT_RUN = run('run-agent', 'agent:code-generator', 'Generator (old name)', '2026-01-09T12:00:00Z');
+const UNKNOWN_RUN = run('run-gone', 'removed-pipeline', 'Retired pipeline', '2026-01-08T12:00:00Z');
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -106,7 +106,7 @@ describe('Catalog display names (S6, L14)', () => {
     await goTo('/historial');
   }
 
-  const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]')!;
+  const history = () => root.querySelector<HTMLElement>('[aria-label="Run history"]')!;
   const groupLabels = () => Array.from(history().querySelectorAll('tbody th[scope="rowgroup"]')).map(text);
   // S2: the row headers are links to each run's page.
   const openers = () => Array.from(history().querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a'));
@@ -130,10 +130,10 @@ describe('Catalog display names (S6, L14)', () => {
   it('resolves agent runs by agent id and keeps the stored name for an id not in the catalog', async () => {
     await renderHistory([OLD_AGENT_RUN, UNKNOWN_RUN]);
 
-    expect(groupLabels()).toEqual(['Generador de código · 1', 'Pipeline retirado · 1']);
+    expect(groupLabels()).toEqual(['Code generator · 1', 'Retired pipeline · 1']);
     const [agent, unknown] = openers().map(text);
-    expect(agent.startsWith('Generador de código · ')).toBe(true);
-    expect(unknown.startsWith('Pipeline retirado · ')).toBe(true);
+    expect(agent.startsWith('Code generator · ')).toBe(true);
+    expect(unknown.startsWith('Retired pipeline · ')).toBe(true);
   });
 
   it('names an opened old run with the current catalog name in the title and the announcement', async () => {
@@ -145,7 +145,7 @@ describe('Catalog display names (S6, L14)', () => {
       id: 'run-old',
       pipelineId: 'code-dev-pipeline',
       pipelineName: OLD_NAME,
-      originalInput: 'Implementa un CuitValidator',
+      originalInput: 'Implement a CuitValidator',
       model: 'llama3.2:3b',
       status: 'COMPLETED',
       totalDurationMs: 2000,
@@ -156,7 +156,7 @@ describe('Catalog display names (S6, L14)', () => {
           stepIndex: 0,
           stepId: 'generate-code',
           agentId: 'code-generator',
-          displayName: 'Generar código',
+          displayName: 'Generate code',
           model: 'llama3.2:3b',
           output: 'class A {}',
           durationMs: 2000,
@@ -169,7 +169,7 @@ describe('Catalog display names (S6, L14)', () => {
     await wait(60); // the live region is cleared, then filled 40 ms later
     fixture.detectChanges();
 
-    expect(TestBed.inject(Title).getTitle()).toBe(`${NEW_NAME} — Historial | Orkestra`);
-    expect(text(root.querySelector('[aria-live="polite"]'))).toBe(`Corrida cargada: ${NEW_NAME}.`);
+    expect(TestBed.inject(Title).getTitle()).toBe(`${NEW_NAME} — History | Orkestra`);
+    expect(text(root.querySelector('[aria-live="polite"]'))).toBe(`Run loaded: ${NEW_NAME}.`);
   });
 });

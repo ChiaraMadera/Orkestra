@@ -1,10 +1,10 @@
 <!--
-  Columna de lectura (diseño 01): el prompt arriba, una línea de controles tranquila y la corrida debajo,
-  una sección por etapa. El historial vive en /historial.
+  Reading column (design 01): prompt on top, quiet controls line, and the run below,
+  one section per stage. History lives at /historial.
 -->
 <main class="reading-column">
   <h1 id="workbench-heading" class="sr-only" tabindex="-1">
-    {{ store.mode() === 'pipeline' ? 'Orquestador de pipelines' : 'Ejecución de agente' }}
+    {{ store.mode() === 'pipeline' ? 'Pipeline orchestrator' : 'Agent execution' }}
   </h1>
 
   <form app-prompt-bar (ngSubmit)="store.execute()"></form>

@@ -1,4 +1,4 @@
-<form class="ask" aria-label="Filtros" (submit)="$event.preventDefault()">
+<form class="ask" aria-label="Filters" (submit)="$event.preventDefault()">
   <label for="obs-pipeline" class="sr-only">Pipeline</label>
   <span class="quiet-select">
     <select id="obs-pipeline" (change)="onPipeline($event)">
@@ -8,7 +8,7 @@
     </select>
   </span>
   <span class="sep" aria-hidden="true">·</span>
-  <label for="obs-period" class="sr-only">Período</label>
+  <label for="obs-period" class="sr-only">Period</label>
   <span class="quiet-select">
     <select id="obs-period" (change)="onPeriod($event)">
       @for (option of periods; track option.value) {

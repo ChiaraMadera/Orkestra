@@ -101,8 +101,8 @@ export class ObservatoryStage {
 
   readonly groupLabel = computed(
     () =>
-      `Etapa ${this.row().stage.name}: una fila por modelo, cada ejecución un punto. ` +
-      'Flechas: izquierda y derecha entre ejecuciones, arriba y abajo entre modelos.',
+      `Stage ${this.row().stage.name}: one row per model, each run a point. ` +
+      'Arrow keys: left and right between runs, up and down between models.',
   );
 
   constructor() {

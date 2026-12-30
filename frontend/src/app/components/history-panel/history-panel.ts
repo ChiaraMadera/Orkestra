@@ -51,7 +51,7 @@ export interface HistoryGroup {
   styleUrl: './history-panel.css',
   host: {
     class: 'history-panel',
-    'aria-label': 'Historial de ejecuciones',
+    'aria-label': 'Run history',
     '[attr.aria-busy]': 'store.loadingHistory() ? "true" : null',
     '(window:resize)': 'onResize()',
   },

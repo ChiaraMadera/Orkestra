@@ -12,8 +12,8 @@ import { WorkbenchPage } from './pages/workbench-page/workbench-page';
  */
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: WorkbenchPage },
-  { path: 'historial', component: HistoryPage, title: 'Historial | Orkestra' },
+  { path: 'historial', component: HistoryPage, title: 'History | Orkestra' },
   { path: 'historial/:id', component: RunDetailPage },
-  { path: 'observatorio', component: ObservatoryPage, title: 'Observatorio | Orkestra' },
+  { path: 'observatorio', component: ObservatoryPage, title: 'Observatory | Orkestra' },
   { path: '**', redirectTo: '' },
 ];

@@ -37,7 +37,7 @@ import { StatusMark } from '../observatory-log/status-mark';
     class: 'tip',
     popover: 'hint',
     role: 'group',
-    'aria-label': 'Detalle de la observación',
+    'aria-label': 'Observation detail',
     '[class.above]': "place()?.placement === 'above'",
     '[class.below]': "place()?.placement === 'below'",
     '[class.placed]': 'place() !== null',

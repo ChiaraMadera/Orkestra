@@ -115,10 +115,10 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
       expect(bar.querySelectorAll('button')).toHaveLength(0);
       expect(Array.from(bar.querySelectorAll('a')).map((a) => a.textContent?.trim())).toEqual([
         'Workbench',
-        'Historial',
-        'Observatorio',
+        'History',
+        'Observatory',
       ]);
-      expect(bar.textContent).not.toMatch(/claro|oscuro|tema/i);
+      expect(bar.textContent).not.toMatch(/light|dark|theme/i);
     });
   });
 
@@ -180,7 +180,7 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
     it('/historial', async () => {
       await render('/historial');
 
-      expect(h1().textContent).toMatch(/^\s*Historial/);
+      expect(h1().textContent).toMatch(/^\s*Run history/);
       expect(h1().classList.contains('sr-only')).toBe(false);
       expect(h1().classList.contains('visually-hidden')).toBe(false);
       expect(isClipped(h1())).toBe(false);

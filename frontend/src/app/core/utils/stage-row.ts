@@ -21,12 +21,12 @@ export const STAGE_GLYPH: Readonly<Record<StageTone, string>> = {
 };
 
 export const STAGE_WORD: Readonly<Record<StageTone, string>> = {
-  run: 'ejecutando',
-  ok: 'completada',
+  run: 'running',
+  ok: 'completed',
   err: 'error',
-  cancel: 'cancelada',
-  pend: 'en espera',
-  skip: 'no se ejecutó',
+  cancel: 'cancelled',
+  pend: 'waiting',
+  skip: 'not run',
 };
 
 /** Tone of a stage; a pending stage waits only while the run can still reach it (`projectPending`). */
@@ -91,10 +91,10 @@ export function runPhase(
 /** Median of previous runs worded for hover and assistive technology. */
 export function medianText(median: StageMedian): string {
   if (median.medianMs === null) {
-    return 'sin mediana previa';
+    return 'no prior median';
   }
-  const runs = median.samples === 1 ? 'corrida anterior' : 'corridas anteriores';
-  return `mediana ${formatSeconds(median.medianMs)} de ${median.samples} ${runs}`;
+  const runs = median.samples === 1 ? 'prior run' : 'prior runs';
+  return `median ${formatSeconds(median.medianMs)} from ${median.samples} ${runs}`;
 }
 
 /** Text equivalent of a stage's bar (the bar itself is hidden from assistive technology). */
@@ -106,17 +106,17 @@ export function describeBar(
 ): string {
   let bar: string;
   if (layout.live) {
-    bar = `Desde ${formatSeconds(layout.startMs)}, en curso hace ${formatSeconds(layout.barMs)}`;
+    bar = `From ${formatSeconds(layout.startMs)}, running for ${formatSeconds(layout.barMs)}`;
   } else if (layout.barMs !== null) {
-    bar = `De ${formatSeconds(layout.startMs)} a ${formatSeconds(layout.startMs + layout.barMs)}`;
+    bar = `From ${formatSeconds(layout.startMs)} to ${formatSeconds(layout.startMs + layout.barMs)}`;
   } else if (layout.ghostMs !== null) {
-    bar = `Prevista desde ${formatSeconds(layout.startMs)} hasta ${formatSeconds(layout.startMs + layout.ghostMs)}`;
+    bar = `Expected from ${formatSeconds(layout.startMs)} to ${formatSeconds(layout.startMs + layout.ghostMs)}`;
   } else if (status === 'CANCELLED') {
-    bar = 'Cancelada sin duración registrada';
+    bar = 'Cancelled with no recorded duration';
   } else if (projectPending) {
-    bar = 'Sin duración';
+    bar = 'No duration';
   } else {
-    bar = 'No ejecutada';
+    bar = 'Not run';
   }
   return `${bar}; ${medianText(median)}`;
 }

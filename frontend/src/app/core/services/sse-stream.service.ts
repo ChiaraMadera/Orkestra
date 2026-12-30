@@ -79,7 +79,7 @@ export class SseStreamService {
     }
 
     if (!response.body) {
-      throw new Error('El servidor no devolvió un stream de eventos válido.');
+      throw new Error('The server did not return a valid event stream.');
     }
 
     const reader = response.body.getReader();
@@ -124,6 +124,6 @@ export class SseStreamService {
     } catch {
       // Fallback al código HTTP si no es JSON.
     }
-    return `Error HTTP ${response.status} al iniciar el streaming.`;
+    return `HTTP error ${response.status} while starting the stream.`;
   }
 }

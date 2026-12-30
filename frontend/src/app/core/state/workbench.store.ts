@@ -27,7 +27,7 @@ export type { PromptPreset } from '../utils/presets';
 export const PROMPT_PRESETS: readonly PromptPreset[] = CODE_PRESETS;
 
 const CATALOG_ERROR =
-  'No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
+  'Could not connect to the API at /api. Verify that the Spring Boot backend is running on port 8080.';
 
 /**
  * Single source of truth for the workbench: catalog, editor, run streaming and history.
@@ -197,9 +197,9 @@ export class WorkbenchStore implements RunView {
 
   readonly inputLabel = computed(() => {
     if (this.mode() === 'pipeline') {
-      return 'Especificación para el pipeline';
+      return 'Specification for the pipeline';
     }
-    return this.selectedAgent()?.inputLabel ?? 'Entrada para el agente';
+    return this.selectedAgent()?.inputLabel ?? 'Input for the agent';
   });
 
   readonly canSubmit = computed(
@@ -339,11 +339,11 @@ export class WorkbenchStore implements RunView {
     }
     this.#activeRunId.set(null);
     this.#promptInput.set(preset.prompt);
-    this.announce(`Ejemplo cargado: ${preset.label}.`);
+    this.announce(`Example loaded: ${preset.label}.`);
   }
 
   /**
-   * "Usar esta especificación": puts a saved run's prompt into the editor and selects its target
+   * "Use this specification": puts a saved run's prompt into the editor and selects its target
    * (mode and pipeline or agent, when still in the catalog). Never runs; ignored during a run.
    */
   useSpecification(run: { pipelineId: string; originalInput: string }): boolean {
@@ -362,7 +362,7 @@ export class WorkbenchStore implements RunView {
       this.onTargetChange(id);
     }
     this.#promptInput.set(run.originalInput);
-    this.announce('Especificación cargada en el área de trabajo.');
+    this.announce('Specification loaded into the workbench.');
     return true;
   }
 
@@ -402,7 +402,7 @@ export class WorkbenchStore implements RunView {
     this.resetStepsFromSelection();
     this.#activeStepIndex.set(0);
     this.#isRunning.set(true);
-    this.announce('Ejecución iniciada.');
+    this.announce('Run started.');
 
     const controller = new AbortController();
     this.abortController = controller;
@@ -421,9 +421,9 @@ export class WorkbenchStore implements RunView {
       if (controller.signal.aborted) {
         this.#runStatus.set('CANCELLED');
         this.markRunningStepsCancelled();
-        this.announce('Ejecución cancelada.');
+        this.announce('Run cancelled.');
       } else {
-        const message = err instanceof Error ? err.message : 'Error durante el streaming SSE.';
+        const message = err instanceof Error ? err.message : 'Error during SSE streaming.';
         this.#errorMessage.set(message);
         this.#runStatus.set('FAILED');
       }
@@ -458,7 +458,7 @@ export class WorkbenchStore implements RunView {
         return;
       }
       this.#copiedStepId.set(step.stepId);
-      this.announce(`Salida de ${step.displayName} copiada al portapapeles.`);
+      this.announce(`Output from ${step.displayName} copied to clipboard.`);
       this.schedule(() => {
         if (this.copiedStepId() === step.stepId) {
           this.#copiedStepId.set(null);
@@ -466,7 +466,7 @@ export class WorkbenchStore implements RunView {
       }, 2000);
     } catch {
       if (!this.#destroyed) {
-        this.#errorMessage.set('El navegador bloqueó el acceso al portapapeles.');
+        this.#errorMessage.set('The browser blocked clipboard access.');
       }
     }
   }
@@ -490,7 +490,7 @@ export class WorkbenchStore implements RunView {
               : step,
           ),
         );
-        this.announce(`Iniciando paso ${index + 1}: ${displayName}.`);
+        this.announce(`Starting step ${index + 1}: ${displayName}.`);
         break;
       }
       case 'step_chunk': {
@@ -519,7 +519,7 @@ export class WorkbenchStore implements RunView {
           ),
         );
         if (result.status === 'FAILED' && result.errorMessage) {
-          this.#errorMessage.set(`Falló "${result.displayName}": ${result.errorMessage}`);
+          this.#errorMessage.set(`"${result.displayName}" failed: ${result.errorMessage}`);
         }
         break;
       }
@@ -530,7 +530,7 @@ export class WorkbenchStore implements RunView {
         this.#totalDurationMs.set(result.totalDurationMs);
         this.#runStatus.set(result.status);
         if (result.status === 'COMPLETED') {
-          this.#completionAnnouncement = `Ejecución completada en ${formatSeconds(result.totalDurationMs)}.`;
+          this.#completionAnnouncement = `Run completed in ${formatSeconds(result.totalDurationMs)}.`;
           this.announce(this.#completionAnnouncement);
         } else if (result.errorMessage) {
           this.#errorMessage.set(result.errorMessage);
@@ -545,8 +545,8 @@ export class WorkbenchStore implements RunView {
           // One message for completion and save; the visual notice appears once the history is refreshed.
           this.announce(
             this.#completionAnnouncement
-              ? `${this.#completionAnnouncement} Guardada en el historial.`
-              : 'Ejecución guardada en el historial.',
+              ? `${this.#completionAnnouncement} Saved to history.`
+              : 'Run saved to history.',
           );
         }
         break;

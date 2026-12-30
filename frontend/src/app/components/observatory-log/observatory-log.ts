@@ -28,6 +28,6 @@ export class ObservatoryLog {
   }
 
   rowLabel(o: Observation): string {
-    return `Ejecución ${o.runId}, ${o.displayName}, ${o.model}, ${formatDuration(o.durationMs)}, ${statusLabel(o.status).toLowerCase()}`;
+    return `Run ${o.runId}, ${o.displayName}, ${o.model}, ${formatDuration(o.durationMs)}, ${statusLabel(o.status).toLowerCase()}`;
   }
 }

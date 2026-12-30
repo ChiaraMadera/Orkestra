@@ -99,12 +99,12 @@ export class ObservatoryRace {
   readonly deltaTitle = computed(() => (this.delta() === null ? TREND_MIN_TITLE : TREND_TITLE));
   readonly trendLabel = computed(() => {
     const d = this.delta();
-    return `Evolución de ${this.cell().model} en ${this.stageName()}${d === null ? ': datos insuficientes' : `: la mediana cambia ${formatDelta(d)}`}`;
+    return `Trend of ${this.cell().model} in ${this.stageName()}${d === null ? ': insufficient data' : `: median changes ${formatDelta(d)}`}`;
   });
 
   readonly label = computed(() => {
     const c = this.cell();
-    return `${c.model} en ${this.stageName()}: ${c.observed} ejecuciones${this.enough() ? `, mediana ${formatDuration(c.median)}` : ', n<3'}`;
+    return `${c.model} in ${this.stageName()}: ${c.observed} runs${this.enough() ? `, median ${formatDuration(c.median)}` : ', n<3'}`;
   });
 
   private pct(ms: number): number {
@@ -141,7 +141,7 @@ export class ObservatoryRace {
       status: o.status === 'COMPLETED' ? 'C' : o.status === 'FAILED' ? 'F' : 'X',
       label:
         `${o.model}, ${o.displayName}, ${formatDateTime(o.createdAt)}, ${formatDuration(o.durationMs)}, ` +
-        `${statusLabel(o.status).toLowerCase()}, ejecución ${o.runId}`,
+        `${statusLabel(o.status).toLowerCase()}, run ${o.runId}`,
       current: observationKey(o) === current,
       pressed: observationKey(o) === pinned,
     }));

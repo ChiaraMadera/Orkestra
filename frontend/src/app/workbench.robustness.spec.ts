@@ -18,22 +18,22 @@ import { WorkbenchStore } from './core/state/workbench.store';
 const PIPELINES = [
   {
     id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
+    displayName: 'Code → Tests → Review',
+    description: 'Code -> Review',
     steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
+      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generate code' },
       { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
     ],
   },
 ];
 const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
+  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
 ];
 const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 const OLD_RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Corrida anterior',
+  pipelineName: 'Prior run',
   model: 'qwen2.5:7b',
   status: 'FAILED',
   totalDurationMs: 800,
@@ -43,17 +43,17 @@ const OLD_RUN = {
 const NEW_RUN = {
   id: 'run-42',
   pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Pipeline de Desarrollo',
+  pipelineName: 'Code → Tests → Review',
   model: 'llama3.2:3b',
   status: 'COMPLETED',
   totalDurationMs: 2500,
   stepCount: 2,
   createdAt: '2026-01-11T12:00:00Z',
 };
-const PROMPT = 'Crea un record Money inmutable';
+const PROMPT = 'Create an immutable Money record';
 const CATALOG_ERROR =
-  'Error: No se pudo conectar con la API en /api. Verificá que el backend Spring Boot esté corriendo en el puerto 8080.';
-const RETRY = 'Reintentar carga del catálogo';
+  'Error: Could not connect to the API at /api. Verify that the Spring Boot backend is running on port 8080.';
+const RETRY = 'Retry loading catalog';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -139,11 +139,11 @@ describe('Workbench robustness', () => {
     return control;
   }
 
-  const prompt = () => byLabel<HTMLTextAreaElement>('Especificación para el pipeline');
+  const prompt = () => byLabel<HTMLTextAreaElement>('Specification for the pipeline');
   const alerts = () => Array.from(root.querySelectorAll('[role="alert"]')).map(text);
 
   function historyEntries(): HTMLAnchorElement[] {
-    const panel = root.querySelector('[aria-label="Historial de ejecuciones"]');
+    const panel = root.querySelector('[aria-label="Run history"]');
     // S2: the row headers are links to each run's page.
     return panel ? Array.from(panel.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a')) : [];
   }
@@ -181,7 +181,7 @@ describe('Workbench robustness', () => {
   it('keeps the prompt and the model picker driving the run request through store methods', async () => {
     await render();
     await typePrompt(PROMPT);
-    const model = byLabel<HTMLSelectElement>('Modelo');
+    const model = byLabel<HTMLSelectElement>('Model');
     model.value = 'qwen2.5:7b';
     model.dispatchEvent(new Event('change'));
     await settle();
@@ -189,7 +189,7 @@ describe('Workbench robustness', () => {
     expect(store().promptInput()).toBe(PROMPT);
     expect(store().selectedModel()).toBe('qwen2.5:7b');
 
-    await clickAndSettle(button('Ejecutar pipeline'));
+    await clickAndSettle(button('Run pipeline'));
     expect(JSON.parse(String(server.lastCall.init.body))).toEqual({ input: PROMPT, model: 'qwen2.5:7b' });
     server.close();
     await settle();
@@ -203,11 +203,11 @@ describe('Workbench robustness', () => {
     const consoleError = vi.spyOn(console, 'error');
     await render();
     await typePrompt(PROMPT);
-    await clickAndSettle(button('Ejecutar pipeline'));
+    await clickAndSettle(button('Run pipeline'));
     server.send('step_started', {
       stepIndex: 0,
       stepId: 'generate-code',
-      displayName: 'Generar código',
+      displayName: 'Generate code',
       model: 'llama3.2:3b',
     });
     await settle();
@@ -254,9 +254,9 @@ describe('Workbench robustness', () => {
     expect(retry).not.toBeNull();
     expect(retry?.type).toBe('button');
     expect(retry?.disabled).toBe(false);
-    expect(text(retry)).toBe('Reintentar');
+    expect(text(retry)).toBe('Retry');
     await typePrompt(PROMPT);
-    expect(button('Ejecutar pipeline')?.disabled).toBe(true);
+    expect(button('Run pipeline')?.disabled).toBe(true);
 
     // First retry fails again: the alert and the retry action stay.
     await clickAndSettle(retry);
@@ -264,7 +264,7 @@ describe('Workbench robustness', () => {
     await failCatalog();
     expect(alerts()).toEqual([CATALOG_ERROR]);
     expect(button(RETRY)?.disabled).toBe(false);
-    expect(button('Ejecutar pipeline')?.disabled).toBe(true);
+    expect(button('Run pipeline')?.disabled).toBe(true);
 
     // Second retry succeeds: alert and retry disappear, the pipeline loads and Run is available.
     await clickAndSettle(button(RETRY));
@@ -274,7 +274,7 @@ describe('Workbench robustness', () => {
     expect(button(RETRY)).toBeNull();
     expect(byLabel<HTMLSelectElement>('Pipeline').options).toHaveLength(1);
     expect(prompt().value).toBe(PROMPT);
-    expect(button('Ejecutar pipeline')?.disabled).toBe(false);
+    expect(button('Run pipeline')?.disabled).toBe(false);
     expect(server.calls).toHaveLength(0);
 
     // A successful retry also refreshes the history (listed on /historial, S1).
@@ -306,7 +306,7 @@ describe('Workbench robustness', () => {
     expect(button(RETRY)).toBeNull();
     const entries = historyEntries();
     expect(entries).toHaveLength(2);
-    expect(text(entries[0])).toContain('Pipeline de Desarrollo');
+    expect(text(entries[0])).toContain('Code → Tests → Review');
     expect(text(entries[1])).toContain('qwen2.5:7b');
     expect(entries.every((a) => /^\/historial\/[^/]+$/.test(a.getAttribute('href') ?? ''))).toBe(true);
   });
@@ -316,13 +316,13 @@ describe('Workbench robustness', () => {
     await goTo('/historial');
     expect(historyEntries()).toHaveLength(1);
 
-    await clickAndSettle(button('Actualizar historial de ejecuciones'));
+    await clickAndSettle(button('Refresh run history'));
     http
       .expectOne('/api/runs')
       .flush({ message: 'down' }, { status: 503, statusText: 'Service Unavailable' });
     await settle();
 
     expect(historyEntries()).toHaveLength(1);
-    expect(button('Actualizar historial de ejecuciones')?.disabled).toBe(false);
+    expect(button('Refresh run history')?.disabled).toBe(false);
   });
 });

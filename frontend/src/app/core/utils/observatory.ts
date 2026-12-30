@@ -265,7 +265,7 @@ export function formatDuration(ms: number | null): string {
   return formatSeconds(ms);
 }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 /** `"14 may"` (viewer's time zone; fixed abbreviations, like the artboard, whatever the ICU data). */
@@ -295,9 +295,9 @@ export function observationKey(o: Pick<Observation, 'runId' | 'stepId'>): string
   return `${o.runId}:${o.stepId}`;
 }
 
-/** Why a stage has no "Mejor", as the artboard words it. */
+/** Why a stage has no "Best", as the artboard words it. */
 export function noBestText(reason: 'insufficient' | 'low-completion' | 'no-data'): string {
-  return reason === 'insufficient' ? 'n<3: insuficiente' : reason === 'low-completion' ? 'Ninguno llega a 80 %' : 'Sin datos';
+  return reason === 'insufficient' ? 'n<3: insufficient' : reason === 'low-completion' ? 'None reaches 80 %' : 'No data';
 }
 
 /** Run id as the tables show it: ids longer than 8 characters are cut (the full id stays in a `title`). */
@@ -338,23 +338,23 @@ export type BestSentence =
   | { kind: 'none'; text: string };
 
 /**
- * The answer of a stage as one short sentence: `Mejor: <modelo> · <mediana> · n=<n>`, plus a gray
+ * The answer of a stage as one short sentence: `Best: <model> · <median> · n=<n>`, plus a gray
  * clause when a faster model was excluded by the 80 % rule; or why there is no winner.
  */
 export function bestSentence(best: BestResult, cells: readonly CellStats[]): BestSentence {
   if (best.kind === 'none') {
     const text =
       best.reason === 'insufficient'
-        ? 'Sin ganador: pocas ejecuciones (n<3)'
+        ? 'No winner: too few runs (n<3)'
         : best.reason === 'low-completion'
-          ? 'Sin ganador: ninguno llega a 80 % completadas'
-          : 'Sin datos';
+          ? 'No winner: none reaches 80 % completed'
+          : 'No data';
     return { kind: 'none', text };
   }
   const median = formatDuration(best.cell.median);
   const faster = fasterExcluded(cells, best.cell);
-  const excluded = faster ? { model: faster.model, text: `${faster.model} es más rápido, pero completa <80 %` } : null;
-  const base = `Mejor: ${best.model} · ${median} · n=${best.cell.n}`;
+  const excluded = faster ? { model: faster.model, text: `${faster.model} is faster, but completes <80 %` } : null;
+  const base = `Best: ${best.model} · ${median} · n=${best.cell.n}`;
   return { kind: 'best', model: best.model, median, n: best.cell.n, excluded, text: excluded ? `${base} · ${excluded.text}` : base };
 }
 
@@ -371,9 +371,9 @@ export function formatSecondsRange(from: number | null, to: number | null): stri
 /** Minimum COMPLETED steps a model needs in a stage for its trend to be drawn (S12). */
 export const MIN_TREND_SAMPLES = 4;
 /** `title` of the change shown next to the trend line. */
-export const TREND_TITLE = 'Cambio: mediana reciente menos mediana anterior';
+export const TREND_TITLE = 'Change: recent median minus earlier median';
 /** `title` of the change when there are too few completed steps. */
-export const TREND_MIN_TITLE = `Hacen falta al menos ${MIN_TREND_SAMPLES} pasos completados`;
+export const TREND_MIN_TITLE = `Requires at least ${MIN_TREND_SAMPLES} completed steps`;
 
 /** Every step of the cell `stageId` × `model` (any status), oldest first (ties by run id). */
 export function cellSeries(obs: readonly Observation[], stageId: string, model: string): Observation[] {

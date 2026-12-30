@@ -137,7 +137,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
     return links.find((a) => (a.getAttribute('aria-label') ?? text(a)) === name) ?? null;
   }
 
-  const history = () => root.querySelector<HTMLElement>('[aria-label="Historial de ejecuciones"]');
+  const history = () => root.querySelector<HTMLElement>('[aria-label="Run history"]');
   // S2: the row headers are links to each run's page.
   const openers = () => Array.from(history()?.querySelectorAll<HTMLAnchorElement>('tbody th[scope="row"] a') ?? []);
   const prompt = () => root.querySelector<HTMLTextAreaElement>('#prompt-input');
@@ -154,12 +154,12 @@ describe('Routes: workbench and history page (S1, S3)', () => {
 
   async function completeSavedRun(): Promise<void> {
     await typePrompt(PROMPT);
-    await clickAndSettle(button('Ejecutar pipeline'));
-    server.send('step_started', { stepIndex: 0, displayName: 'Generar código', model: 'llama3.2:3b' });
+    await clickAndSettle(button('Run pipeline'));
+    server.send('step_started', { stepIndex: 0, displayName: 'Generate code', model: 'llama3.2:3b' });
     server.send('pipeline_completed', {
       result: {
         pipelineId: 'code-dev-pipeline',
-        pipelineName: 'Pipeline de Desarrollo',
+        pipelineName: 'Code → Tests → Review',
         status: 'COMPLETED',
         totalDurationMs: 2500,
         steps: [],
@@ -178,9 +178,9 @@ describe('Routes: workbench and history page (S1, S3)', () => {
 
       expect(router.url).toBe('/');
       expect(heading()?.id).toBe('workbench-heading');
-      expect(text(heading())).toBe('Orquestador de pipelines');
+      expect(text(heading())).toBe('Pipeline orchestrator');
       expect(root.querySelector('form #prompt-input')).not.toBeNull();
-      expect(root.querySelector('ol[aria-label="Etapas del pipeline"]')).not.toBeNull();
+      expect(root.querySelector('ol[aria-label="Pipeline stages"]')).not.toBeNull();
       expect(history()).toBeNull();
       expect(root.querySelector('table')).toBeNull();
     });
@@ -188,16 +188,16 @@ describe('Routes: workbench and history page (S1, S3)', () => {
     it('renders the history page at /historial with the table, its heading and a way back', async () => {
       await render([NEW_RUN, OLD_RUN], '/historial');
 
-      expect(text(heading())).toBe('Historial de ejecuciones');
+      expect(text(heading())).toBe('Run history');
       expect(heading()?.getAttribute('tabindex')).toBe('-1');
       expect(root.querySelector('main')!.contains(history())).toBe(true);
       expect(openers()).toHaveLength(2);
-      expect(button('Actualizar historial de ejecuciones')).not.toBeNull();
+      expect(button('Refresh run history')).not.toBeNull();
       // The workbench is not on this page.
       expect(prompt()).toBeNull();
-      expect(root.querySelector('ol[aria-label="Etapas del pipeline"]')).toBeNull();
+      expect(root.querySelector('ol[aria-label="Pipeline stages"]')).toBeNull();
 
-      const back = link('Volver al área de trabajo')!;
+      const back = link('Back to workbench')!;
       expect(back).not.toBeNull();
       expect(back.getAttribute('href')).toBe('/');
       await clickAndSettle(back);
@@ -205,28 +205,28 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(heading()?.id).toBe('workbench-heading');
     });
 
-    it('shows a single visible "Historial…" heading on /historial, with the toolbar in its row and a named table region', async () => {
+    it('shows a single visible "Run history" heading on /historial, with the toolbar in its row and a named table region', async () => {
       await render([NEW_RUN, OLD_RUN], '/historial');
 
       const hidden = (el: Element) => !!el.closest('.visually-hidden');
       const headings = Array.from(root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6'));
       const visible = headings.filter((h) => !hidden(h));
       expect(visible).toHaveLength(1);
-      expect(text(visible[0])).toMatch(/^Historial/);
+      expect(text(visible[0])).toMatch(/^Run history/);
       expect(visible[0]).toBe(heading());
       // A valid outline: the page's only heading is its h1 (no orphan or skipped levels).
       expect(headings.map((h) => h.tagName)).toEqual(['H1']);
 
-      // The run count and "Actualizar" sit in the title's row.
+      // The run count and "Refresh" sit in the title's row.
       const titleRow = heading()!.parentElement!;
-      expect(titleRow.contains(button('Actualizar historial de ejecuciones'))).toBe(true);
+      expect(titleRow.contains(button('Refresh run history'))).toBe(true);
       expect(text(titleRow.querySelector('.run-count'))).toBe('2');
 
       // The table's scroll region keeps an accessible name.
       const region = root.querySelector('table')!.closest('[role="region"]')!;
       const labelIds = (region.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
       const name = labelIds.map((id) => text(root.querySelector(`#${id}`))).join(' ') || region.getAttribute('aria-label') || '';
-      expect(name).toMatch(/^Historial/);
+      expect(name).toMatch(/^Run history/);
     });
 
     it('redirects an unknown path to the workbench', async () => {
@@ -245,7 +245,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
 
       const access = topbarLink()!;
       expect(access).not.toBeNull();
-      expect(text(access)).toBe('Historial');
+      expect(text(access)).toBe('History');
       expect(access.getAttribute('aria-current')).toBeNull();
 
       await clickAndSettle(access);
@@ -253,7 +253,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(topbarLink()!.getAttribute('aria-current')).toBe('page');
       expect(topbarLink()!.classList.contains('active')).toBe(true);
       expect(text(root.querySelector('.run-count'))).toBe('2');
-      expect(lastStatus()).toBe('Completado');
+      expect(lastStatus()).toBe('Completed');
       expect(root.querySelector('tbody tr.run-row td:nth-child(2) svg[aria-hidden="true"]')).not.toBeNull();
 
       await go('/');
@@ -262,14 +262,14 @@ describe('Routes: workbench and history page (S1, S3)', () => {
 
     it('shows the count as a bare number for one run, with its status', async () => {
       await render([OLD_RUN], '/historial');
-      expect(text(topbarLink())).toBe('Historial');
+      expect(text(topbarLink())).toBe('History');
       expect(text(root.querySelector('.run-count'))).toBe('1');
       expect(lastStatus()).toBe('Error');
     });
 
     it('shows no count and no status for an empty history', async () => {
       await render([], '/historial');
-      expect(text(topbarLink())).toBe('Historial');
+      expect(text(topbarLink())).toBe('History');
       expect(root.querySelector('.run-count')).toBeNull();
       expect(root.querySelector('tbody tr.run-row')).toBeNull();
       expect(root.querySelector('.history-state[data-state="empty"]')).not.toBeNull();
@@ -290,14 +290,14 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       fixture.detectChanges();
 
       expect(notice()).not.toBeNull();
-      expect(text(notice())).toContain('Guardada · Ver en historial');
+      expect(text(notice())).toContain('Saved · View in history');
       expect(notice()!.getAttribute('aria-live')).toBeNull();
       expect(notice()!.getAttribute('role')).toBeNull();
       expect(root.querySelectorAll('[aria-live]').length).toBe(1);
-      expect(announcement()).toBe('Ejecución completada en 2.5 s. Guardada en el historial.');
-      expect(text(topbarLink())).toBe('Historial');
+      expect(announcement()).toBe('Run completed in 2.5 s. Saved to history.');
+      expect(text(topbarLink())).toBe('History');
 
-      const toHistory = link('Ver en historial')!;
+      const toHistory = link('View in history')!;
       expect(notice()!.contains(toHistory)).toBe(true);
       expect(toHistory.getAttribute('href')).toBe('/historial');
       await clickAndSettle(toHistory);
@@ -311,12 +311,12 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
       await settle();
 
-      await clickAndSettle(button('Cerrar aviso de ejecución guardada'));
+      await clickAndSettle(button('Dismiss saved run notice'));
       expect(notice()).toBeNull();
 
       // A run that fails before being saved shows no notice.
-      server.respondWithHttpError(500, { message: 'Ollama no está disponible' });
-      await clickAndSettle(button('Ejecutar pipeline'));
+      server.respondWithHttpError(500, { message: 'Ollama is unavailable' });
+      await clickAndSettle(button('Run pipeline'));
       http.expectOne('/api/runs').flush([NEW_RUN, OLD_RUN]);
       await settle();
       expect(notice()).toBeNull();
@@ -329,7 +329,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(document.title).toBe('Orkestra');
 
       await go('/historial');
-      expect(document.title).toBe('Historial | Orkestra');
+      expect(document.title).toBe('History | Orkestra');
 
       await go('/');
       expect(document.title).toBe('Orkestra');
@@ -341,7 +341,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       expect(document.activeElement).not.toBe(heading());
 
       await go('/historial');
-      expect(text(heading())).toBe('Historial de ejecuciones');
+      expect(text(heading())).toBe('Run history');
       expect(document.activeElement).toBe(heading());
 
       await go('/');
@@ -403,7 +403,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
       await settle();
 
       expect(router.url).toBe('/historial/run-1');
-      expect(text(heading())).toBe('Ejecución no encontrada');
+      expect(text(heading())).toBe('Run not found');
       expect(Array.from(root.querySelectorAll('[role="alert"]')).map(text)).toEqual([]);
     });
   });

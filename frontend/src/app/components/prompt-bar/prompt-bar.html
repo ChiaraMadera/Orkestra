@@ -16,8 +16,8 @@
 
 <div class="controls">
   <div class="ctrl-group">
-    <span class="ctrl-label" aria-hidden="true">Modo</span>
-    <div class="mode" role="group" aria-label="Modo de ejecución">
+    <span class="ctrl-label" aria-hidden="true">Mode</span>
+    <div class="mode" role="group" aria-label="Execution mode">
       <button
         type="button"
         [attr.aria-pressed]="store.mode() === 'pipeline'"
@@ -34,15 +34,15 @@
         [attr.title]="lockReason()"
         (click)="store.setMode('agent')"
       >
-        Agente
+        Agent
       </button>
     </div>
   </div>
 
   <div class="ctrl-group">
-    <span class="ctrl-label" aria-hidden="true">Modelo local</span>
+    <span class="ctrl-label" aria-hidden="true">Local model</span>
     <span class="quiet-select">
-      <label for="model-select" class="visually-hidden">Modelo</label>
+      <label for="model-select" class="visually-hidden">Model</label>
       <select
         id="model-select"
         name="model"
@@ -53,7 +53,7 @@
         [attr.title]="lockReason()"
       >
         @if (store.models().length === 0) {
-          <option value="">Sin modelos detectados</option>
+          <option value="">No models detected</option>
         }
         @for (m of store.models(); track m) {
           <option [value]="m">{{ m }}</option>
@@ -63,10 +63,10 @@
   </div>
 
   <div class="ctrl-group">
-    <span class="ctrl-label" aria-hidden="true">{{ store.mode() === 'pipeline' ? 'Secuencia' : 'Agente' }}</span>
+    <span class="ctrl-label" aria-hidden="true">{{ store.mode() === 'pipeline' ? 'Sequence' : 'Agent' }}</span>
     <span class="quiet-select">
       <label for="target-select" class="visually-hidden">
-        {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agente' }}
+        {{ store.mode() === 'pipeline' ? 'Pipeline' : 'Agent' }}
       </label>
       <select
         id="target-select"
@@ -90,24 +90,24 @@
   </div>
 
   @if (!store.isRunning()) {
-    <!-- El nombre accesible conserva el objetivo; el atajo visible se anuncia con aria-keyshortcuts. -->
+    <!-- Accessible name preserves the target; the visible shortcut is announced via aria-keyshortcuts. -->
     <button
       type="submit"
       class="go run"
       aria-keyshortcuts="Control+Enter Meta+Enter"
-      [attr.aria-label]="store.mode() === 'pipeline' ? 'Ejecutar pipeline' : 'Ejecutar agente'"
+      [attr.aria-label]="store.mode() === 'pipeline' ? 'Run pipeline' : 'Run agent'"
       [disabled]="!store.canSubmit()"
     >
-      <span>Ejecutar</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
+      <span>Run</span>&ngsp;<span class="shortcut" aria-hidden="true">· Ctrl+Enter</span>
     </button>
   } @else {
-    <button type="button" class="go cancel" (click)="store.cancel()">Cancelar</button>
+    <button type="button" class="go cancel" (click)="store.cancel()">Cancel</button>
   }
 </div>
 
 @if (!store.isRunning() && store.presets().length > 0) {
   <div class="examples">
-    <h3 id="presets-heading">Ejemplos</h3>
+    <h3 id="presets-heading">Examples</h3>
     <ul aria-labelledby="presets-heading">
       @for (preset of store.presets(); track preset.label) {
         <li>

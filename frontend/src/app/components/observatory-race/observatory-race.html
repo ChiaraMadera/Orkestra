@@ -4,7 +4,7 @@
     <app-model-glyph [index]="index()" [size]="14" [hollow]="!enough()" />
     <span class="mn">{{ c.model }}</span>
   </span>
-  <span class="sub num">{{ nText() }}@if (best()) { · <span class="win">mejor</span>}</span>
+  <span class="sub num">{{ nText() }}@if (best()) { · <span class="win">best</span>}</span>
 </div>
 
 <div class="track" role="group" [attr.aria-label]="label()">
@@ -61,11 +61,11 @@
 </div>
 
 <div class="trendc">
-  <span class="lbl">Evolución</span>
+  <span class="lbl">Trend</span>
   <app-observatory-sparkline [series]="series()" [index]="index()" [time]="time()" [maxMs]="domain()?.maxMs ?? 1" [enough]="enough()" [label]="trendLabel()" />
   <span class="dl num" [class.sec]="delta() === null" [title]="deltaTitle()">{{ deltaText() }}</span>
 </div>
 
 <div class="ratec num" [class.low]="low()">
-  <span class="lbl">Completadas</span><span class="rv">@if (low()) {<span aria-hidden="true">✕ </span>}{{ rateText() }}</span>
+  <span class="lbl">Completed</span><span class="rv">@if (low()) {<span aria-hidden="true">✕ </span>}{{ rateText() }}</span>
 </div>
