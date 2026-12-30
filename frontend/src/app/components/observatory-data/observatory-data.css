@@ -116,7 +116,6 @@ tbody tr {
 
 .tscroll {
   overflow-x: auto;
-  scrollbar-gutter: stable;
   overscroll-behavior-x: contain;
 }
 

@@ -47,7 +47,6 @@
 
 .table-scroll {
   overflow-x: auto;
-  scrollbar-gutter: stable;
   overscroll-behavior-x: contain;
   min-width: 0;
 }
