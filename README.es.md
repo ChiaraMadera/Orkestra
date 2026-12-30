@@ -176,6 +176,8 @@ pnpm --dir frontend build
 
 GitHub Actions (`.github/workflows/ci.yml`) corre los tests del backend, el lint, la auditoría de dependencias, los tests y el build del frontend, y un build de las imágenes Docker en cada push y pull request.
 
+Los smoke tests end-to-end (Playwright, en `e2e/`) corren contra el stack real de docker compose con un Ollama falso, por lo que no necesitan GPU ni descargar modelos; el job `e2e` de CI los ejecuta en cada push y pull request. Consulta [`e2e/README.md`](e2e/README.md) para correrlos en local.
+
 ---
 
 ## Origen y evolución
