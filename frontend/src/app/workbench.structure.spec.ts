@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture } from './testing/dom-helpers';
+import { MODELS_TWO, OLD_RUN } from './testing/fixtures';
 
 /**
  * Structural regression guard for the component split (S3): DOM id references and the single
@@ -15,34 +17,7 @@ import { routes } from './app.routes';
  * registering on the host `<form>`'s NgForm so validation and the keyboard shortcut behave as before.
  */
 
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
-const OLD_RUN = {
-  id: 'run-1',
-  pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Corrida anterior',
-  model: 'qwen2.5:7b',
-  status: 'FAILED',
-  totalDurationMs: 800,
-  stepCount: 2,
-  createdAt: '2026-01-10T12:00:00Z',
-};
 const PROMPT = 'Crea un record Money inmutable';
-
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Workbench structure', () => {
   let http: HttpTestingController;
@@ -65,37 +40,23 @@ describe('Workbench structure', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS_TWO);
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   /** Duplicate ids and id references (for, aria-labelledby, aria-describedby, href="#…") that do not resolve. */
   function idProblems(): string[] {

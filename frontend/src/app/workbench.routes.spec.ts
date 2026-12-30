@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, settle as settleFixture, text, wait } from './testing/dom-helpers';
+import { makeRun, NEW_RUN } from './testing/fixtures';
 
 /**
  * History on its own page (S1) and navigation accessibility (S3): `/` is the workbench without the
@@ -14,40 +16,7 @@ import { routes } from './app.routes';
  * document title and moves focus to its heading, and the workbench state survives navigation.
  */
 
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
-
-const OLD_RUN = {
-  id: 'run-1',
-  pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Pipeline de Desarrollo',
-  model: 'qwen2.5:7b',
-  status: 'FAILED',
-  totalDurationMs: 800,
-  stepCount: 2,
-  createdAt: '2026-01-10T12:00:00Z',
-};
-const NEW_RUN = {
-  id: 'run-42',
-  pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Pipeline de Desarrollo',
-  model: 'llama3.2:3b',
-  status: 'COMPLETED',
-  totalDurationMs: 2500,
-  stepCount: 2,
-  createdAt: '2026-01-11T12:00:00Z',
-};
+const OLD_RUN = makeRun({ id: 'run-1', model: 'qwen2.5:7b', status: 'FAILED', totalDurationMs: 800, createdAt: '2026-01-10T12:00:00Z' });
 const OLD_DETAIL = {
   ...OLD_RUN,
   originalInput: 'Implementa un CuitValidator',
@@ -67,9 +36,6 @@ const OLD_DETAIL = {
   ],
 };
 const PROMPT = 'Crea un record Money inmutable';
-
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Routes: workbench and history page (S1, S3)', () => {
   let http: HttpTestingController;
@@ -94,21 +60,14 @@ describe('Routes: workbench and history page (S1, S3)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   async function render(runs: unknown[] = [OLD_RUN], url = '/'): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();
@@ -127,10 +86,7 @@ describe('Routes: workbench and history page (S1, S3)', () => {
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   function link(name: string): HTMLAnchorElement | null {
     const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('a'));

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text, wait } from './testing/dom-helpers';
 import { CLOCK } from './core/utils/clock';
 
 /**
@@ -15,22 +16,6 @@ import { CLOCK } from './core/utils/clock';
  * stage (medians of previous COMPLETED runs of the same target), and the saved run's own waterfall and
  * output panel on `/historial/:id`, which keep their structure.
  */
-
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
 function summary(id: string, pipelineId: string, steps: [string, string, string, number][] | undefined) {
   return {
@@ -113,8 +98,6 @@ const SAVED_SUMMARY = {
 const PROMPT = 'Crea un record Money inmutable';
 const DURATION = /\d+(\.\d+)? (ms|s)\b/;
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Text assistive technology reads: without aria-hidden parts. */
 function accessibleText(el: Element | null | undefined): string {
   if (!el) {
@@ -149,36 +132,23 @@ describe('Workbench latency waterfall', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   /** The saved run page's waterfall (`/historial/:id`). */
   const waterfall = () => root.querySelector('main section[aria-labelledby="steps-heading"]')!;

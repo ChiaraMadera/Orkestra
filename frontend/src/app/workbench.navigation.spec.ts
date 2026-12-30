@@ -6,26 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, settle as settleFixture, text } from './testing/dom-helpers';
+import { MODELS_TWO } from './testing/fixtures';
 
 /**
  * T6 (S7, S8): the top bar is navigation only and identical on every page; the mode switch and the
  * model picker live in the "Especificación" column (disabled with a `title` while a run is active);
  * the text diet removes helper copy while every accessible name, state and behavior stays.
  */
-
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 
 function summary(id: string, createdAt: string) {
   return {
@@ -71,9 +59,6 @@ const FAILED_DETAIL = {
 };
 const PROMPT = 'Crea un record Money inmutable';
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('T6: navigation bar, specification column and text diet (S7, S8)', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -97,21 +82,14 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   async function render(url = '/', detail?: object): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS_TWO);
     await settle();
     http.expectOne('/api/runs').flush(HISTORY);
     await settle();
@@ -136,10 +114,7 @@ describe('T6: navigation bar, specification column and text diet (S7, S8)', () =
   const targetSelect = () => form().querySelector<HTMLSelectElement>('#target-select')!;
   const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   async function startRun(): Promise<void> {
     prompt().value = PROMPT;

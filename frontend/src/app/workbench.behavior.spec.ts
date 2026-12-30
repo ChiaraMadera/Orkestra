@@ -6,49 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text, wait } from './testing/dom-helpers';
+import { AGENTS, MODELS_TWO, NEW_RUN, OLD_RUN, PIPELINES } from './testing/fixtures';
 
 /**
  * Behavior tests for the critical workbench flows (S2): streaming, mid-run cancel,
  * history persistence and error states. They drive the rendered DOM only, with
  * `fetch` (SSE) and HttpClient mocked, so they survive a component split.
  */
-
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
-
-const OLD_RUN = {
-  id: 'run-1',
-  pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Corrida anterior',
-  model: 'qwen2.5:7b',
-  status: 'FAILED',
-  totalDurationMs: 800,
-  stepCount: 2,
-  createdAt: '2026-01-10T12:00:00Z',
-};
-const NEW_RUN = {
-  id: 'run-42',
-  pipelineId: 'code-dev-pipeline',
-  pipelineName: 'Pipeline de Desarrollo',
-  model: 'llama3.2:3b',
-  status: 'COMPLETED',
-  totalDurationMs: 2500,
-  stepCount: 2,
-  createdAt: '2026-01-11T12:00:00Z',
-};
 
 const PROMPT = 'Crea un record Money inmutable';
 
@@ -86,9 +51,6 @@ function pipelineResult(
   };
 }
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Workbench behavior', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -112,36 +74,23 @@ describe('Workbench behavior', () => {
 
   // ---- rendering & interaction helpers (DOM only) ----
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(initialRuns: unknown[] = [OLD_RUN]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS_TWO);
     await settle();
     http.expectOne('/api/runs').flush(initialRuns);
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   function byLabel<T extends HTMLElement>(label: string): T {
     const labelEl = Array.from(root.querySelectorAll('label')).find((l) => text(l) === label);
@@ -625,7 +574,7 @@ describe('Workbench behavior', () => {
       .expectOne('/api/pipelines')
       .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
     http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    http.expectOne('/api/models').flush(MODELS_TWO);
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
