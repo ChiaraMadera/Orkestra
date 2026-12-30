@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HistoryStore } from '../../core/state/history.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { formatSeconds } from '../../core/utils/formatters';
@@ -36,6 +37,7 @@ const AXIS_INTERVALS = 5;
 })
 export class RunColumn {
   readonly store = inject(WorkbenchStore);
+  readonly history = inject(HistoryStore);
   readonly #clock = inject(CLOCK);
   readonly #now = signal(0);
   /** Stages the user opened (`true`) or folded (`false`) by hand, by `stepId`. */
@@ -71,7 +73,7 @@ export class RunColumn {
   );
 
   readonly medians = computed(() =>
-    stageMedians(this.store.runs(), this.store.targetId(), this.store.steps(), this.store.activeRunId()),
+    stageMedians(this.history.runs(), this.store.targetId(), this.store.steps(), this.store.activeRunId()),
   );
 
   readonly hasMedian = computed(() => this.medians().some((m) => m.medianMs !== null));

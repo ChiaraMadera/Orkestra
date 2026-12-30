@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { StepViewState } from '../../core/models/api.models';
+import { HistoryStore } from '../../core/state/history.store';
 import { RUN_VIEW } from '../../core/state/run-view';
 import { CLOCK } from '../../core/utils/clock';
 import { formatSeconds, statusLabel } from '../../core/utils/formatters';
@@ -45,6 +46,7 @@ const TICK_MS = 250;
 })
 export class PipelineStage {
   readonly view = inject(RUN_VIEW);
+  readonly #history = inject(HistoryStore);
   readonly #clock = inject(CLOCK);
   readonly #now = signal(0);
 
@@ -72,7 +74,7 @@ export class PipelineStage {
   );
 
   readonly medians = computed(() =>
-    stageMedians(this.view.runs(), this.targetId(), this.view.steps(), this.view.activeRunId()),
+    stageMedians(this.#history.runs(), this.targetId(), this.view.steps(), this.view.activeRunId()),
   );
 
   readonly hasMedian = computed(() => this.medians().some((m) => m.medianMs !== null));

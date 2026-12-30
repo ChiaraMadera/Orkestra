@@ -37,7 +37,7 @@
               @case ('error') {
                 <h2>Could not load runs</h2>
                 <p>No data was modified.</p>
-                <button type="button" class="btn" [disabled]="store.loadingHistory()" (click)="retry()">Retry</button>
+                <button type="button" class="btn" [disabled]="history.loadingHistory()" (click)="retry()">Retry</button>
               }
               @case ('no-runs') {
                 <h2>No runs yet</h2>
@@ -62,7 +62,7 @@
     }
   </div>
 
-  @if (store.historyError() && store.runs().length > 0) {
+  @if (history.historyError() && history.runs().length > 0) {
     <p class="stale sec">Could not refresh; showing the last loaded list.</p>
   }
 

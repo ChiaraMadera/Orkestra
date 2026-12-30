@@ -1,5 +1,5 @@
 import { InjectionToken, Signal } from '@angular/core';
-import { ExecutionStatus, RunSummaryDto, StepViewState } from '../models/api.models';
+import { ExecutionStatus, StepViewState } from '../models/api.models';
 
 /** A stage with its position in the run. */
 export interface IndexedStep {
@@ -25,8 +25,6 @@ export interface RunView {
   readonly copiedStepId: Signal<string | null>;
   /** Model named while a stage is waiting for its first output. */
   readonly selectedModel: Signal<string>;
-  /** Saved runs the medians are computed from. */
-  readonly runs: Signal<RunSummaryDto[]>;
   /** Run target (`pipelineId`) the history is matched against. */
   readonly targetId: Signal<string>;
   /** Run excluded from the medians (the run being shown). */
