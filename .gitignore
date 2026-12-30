@@ -22,3 +22,9 @@ Thumbs.db
 # Local H2 database
 /data/
 /backend/data/
+
+# e2e (Playwright)
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/fake-ollama.log

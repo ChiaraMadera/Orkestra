@@ -1,0 +1,18 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright end-to-end tests for Orkestra against the real docker compose stack with a fake Ollama",
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "test": "playwright test",
+    "fake-ollama": "node --experimental-strip-types fake-ollama/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.0",
+    "@types/node": "^22.0.0",
+    "typescript": "~6.0.2"
+  }
+}
