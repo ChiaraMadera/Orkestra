@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { byRole, flushCatalog, settle as settleFixture, wait } from './testing/dom-helpers';
+import { MODELS } from './testing/fixtures';
 
 /**
  * T11 (S11): the app is dark only (no theme toggle, no `data-theme`, `color-scheme` is "dark") and the
@@ -22,8 +24,6 @@ const PIPELINES = [
     steps: [{ stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' }],
   },
 ];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 const RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
@@ -45,10 +45,10 @@ const DETAIL = {
 };
 
 // `ng test` runs from the frontend directory; the real files are read so the tests cannot drift from them.
+/** Accessible name of the skip link, which varies per route. */
+const SKIP = /^Skip to /;
 const indexHtml = readFileSync('src/index.html', 'utf8');
 const globalStyles = readFileSync('src/styles.css', 'utf8');
-
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('T11: dark only and a Workbench without a visible title (S11)', () => {
   let http: HttpTestingController;
@@ -77,21 +77,14 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   async function render(url: string, detail?: object): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS, PIPELINES);
     await settle();
     http.expectOne('/api/runs').flush([RUN]);
     await settle();
@@ -147,7 +140,7 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
       expect(h1().id).toBe('workbench-heading');
       expect(h1().classList.contains('sr-only')).toBe(true);
       expect(h1().classList.contains('visually-hidden')).toBe(false);
-      expect(root.querySelector<HTMLAnchorElement>('a.skip-link')!.getAttribute('href')).toBe('#workbench-heading');
+      expect(byRole<HTMLAnchorElement>(root, 'link', SKIP)[0].getAttribute('href')).toBe('#workbench-heading');
       expect(isClipped(h1())).toBe(true);
 
       h1().focus();
@@ -169,7 +162,7 @@ describe('T11: dark only and a Workbench without a visible title (S11)', () => {
     it('.visually-hidden keeps revealing on focus (skip link) while .sr-only does not', async () => {
       await render('/');
 
-      const skip = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
+      const skip = byRole<HTMLAnchorElement>(root, 'link', SKIP)[0];
       expect(isClipped(skip)).toBe(true);
       skip.focus();
       expect(isClipped(skip)).toBe(false);

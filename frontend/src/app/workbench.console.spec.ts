@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text } from './testing/dom-helpers';
+import { AGENTS_EN, MODELS_TWO } from './testing/fixtures';
 
 /**
  * Instrument-console shell (S1, design 03): the specification column precedes the run instrument
@@ -24,10 +26,6 @@ const PIPELINES = [
     ],
   },
 ];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 const OLD_RUN = {
   id: 'run-1',
   pipelineId: 'code-dev-pipeline',
@@ -69,9 +67,6 @@ const OLD_RUN_DETAIL = {
 };
 const LOCK_NOTE = 'Selectors locked while running';
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Workbench instrument console', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -93,36 +88,22 @@ describe('Workbench instrument console', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
-  /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS_TWO, PIPELINES, AGENTS_EN);
     await settle();
     http.expectOne('/api/runs').flush([OLD_RUN]);
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   /** Text of the element(s) referenced by `aria-labelledby`. */
   function labelledByText(el: Element | null): string {

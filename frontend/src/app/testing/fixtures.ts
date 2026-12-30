@@ -22,6 +22,11 @@ export const AGENTS: AgentDto[] = [
   { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
 ];
 
+/** A single English-copy agent, shared by the specs that use English catalog names. */
+export const AGENTS_EN: AgentDto[] = [
+  { id: 'code-generator', displayName: 'Code generator', inputLabel: 'Specification' },
+];
+
 /** A single installed model. */
 export const MODELS: ModelsResponse = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
