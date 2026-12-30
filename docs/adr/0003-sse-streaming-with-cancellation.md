@@ -8,7 +8,7 @@ sources:
   - backend/src/main/java/org/example/pipeline/PipelineEvent.java
   - backend/src/main/java/org/example/client/OllamaClient.java
   - frontend/src/app/core/services/sse-stream.service.ts
-  - frontend/src/app/core/state/workbench.store.ts
+  - frontend/src/app/core/state/run.store.ts
   - frontend/nginx.conf
 verified: e7a13ae
 status: current
@@ -33,7 +33,7 @@ We will stream each run as Server-Sent Events with named events and cancel it en
 
 - **Backend:** `PipelineExecutionController.startStream` returns an `SseEmitter` and submits the run to `streamingExecutor` (`Executors.newVirtualThreadPerTaskExecutor()` in `CoreConfig`). Each `PipelineEvent` is sent with `event.type()` as the SSE event name, then `run_saved` with the run id.
 - **Cancellation:** `onCompletion`, `onTimeout` and `onError` set the `cancelled` flag and call `Future.cancel(true)`, which interrupts the virtual thread; `OllamaClient` checks `Thread.currentThread().isInterrupted()` per chunk and `AgentPipelineExecutor` returns a `CANCELLED` result. `Thread.interrupted()` clears the flag before `runHistoryService.save(result)` so the cancelled run is persisted.
-- **Frontend:** `SseStreamService.stream` uses `fetch` with a `ReadableStream` reader and `parseSseBuffer`, and an `AbortSignal`; `WorkbenchStore` owns the `AbortController` and aborts on cancel and on destroy.
+- **Frontend:** `SseStreamService.stream` uses `fetch` with a `ReadableStream` reader and `parseSseBuffer`, and an `AbortSignal`; `RunStore` owns the `AbortController` and aborts on cancel and on destroy.
 - **Proxy:** `frontend/nginx.conf` disables buffering for `/api/` (`proxy_buffering off`, `proxy_http_version 1.1`, `Connection ""`, `proxy_read_timeout 900s`).
 
 ## Alternatives considered
