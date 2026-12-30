@@ -7,7 +7,6 @@ import org.example.client.LlmRequest;
 import org.example.pipeline.ExecutionStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,13 +16,18 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the server must cancel the running task instead of letting the LLM calls run to completion.
  * MockMvc cannot simulate a socket close, so this uses a real server and the JDK HttpClient.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "app.sse.heartbeat-seconds=1")
 @ActiveProfiles("test")
 class SseDisconnectCancelsRunTest {
 
@@ -150,12 +154,9 @@ class SseDisconnectCancelsRunTest {
     }
 
     /**
-     * Desired behavior flagged by the architecture review: the blocked LLM call is interrupted as soon as the
-     * client leaves. Disabled because the production code only notices the disconnect on its next write, so the
-     * thread stays blocked (verified: never interrupted within 10 s, 2/2 runs).
+     * The blocked LLM call is interrupted shortly after the client leaves: the SSE heartbeat (1 s here) fails to
+     * write to the dead socket and cancels the run.
      */
-    @Disabled("Production gap: SSE disconnect is only detected on the next emitter write, so an in-flight "
-            + "LLM call is not interrupted (no heartbeat/keep-alive write while a step is running)")
     @Test
     void pipelineStreamDisconnectInterruptsInFlightLlmCall() throws Exception {
         String pipelineId = "code-dev-pipeline";
@@ -168,8 +169,6 @@ class SseDisconnectCancelsRunTest {
         assertEquals(1, LLM.calls.get());
     }
 
-    @Disabled("Production gap: same as pipelineStreamDisconnectInterruptsInFlightLlmCall; additionally a "
-            + "single-step agent run whose call returns late is persisted as COMPLETED, not CANCELLED")
     @Test
     void agentStreamDisconnectInterruptsInFlightLlmCall() throws Exception {
         String pipelineId = "agent:code-generator";
@@ -179,6 +178,50 @@ class SseDisconnectCancelsRunTest {
                 "blocked LLM call was not interrupted after the client disconnected");
         assertTrue(waitUntil(() -> hasStatus(pipelineId, ExecutionStatus.CANCELLED), WAIT_SECONDS * 1000),
                 "no CANCELLED run persisted: " + statuses(pipelineId));
+    }
+
+    /**
+     * A connected client of a slow run receives keep-alive comments while the step is blocked, and the real
+     * events plus run_saved still arrive unchanged.
+     */
+    @Test
+    void connectedClientReceivesKeepAliveCommentsAndAllRealEvents() throws Exception {
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/agents/code-generator/stream"))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .header("Accept", "text/event-stream")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"input\":\"hello\"}"))
+                .build();
+        HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200, response.statusCode());
+
+        CompletableFuture<List<String>> lines = CompletableFuture.supplyAsync(() -> {
+            List<String> read = new ArrayList<>();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    read.add(line);
+                    if (line.startsWith(":") && line.contains("keep-alive")) {
+                        LLM.release.countDown(); // the step was still blocked when the heartbeat arrived
+                    }
+                }
+            } catch (java.io.IOException e) {
+                read.add("IO error: " + e);
+            }
+            return read;
+        });
+        List<String> received = lines.get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+        assertTrue(received.stream().anyMatch(l -> l.startsWith(":") && l.contains("keep-alive")),
+                "no keep-alive comment received: " + received);
+        assertTrue(received.contains("event:step_started"), "missing step_started: " + received);
+        assertTrue(received.contains("event:step_completed"), "missing step_completed: " + received);
+        assertTrue(received.contains("event:pipeline_completed"), "missing pipeline_completed: " + received);
+        assertTrue(received.contains("event:run_saved"), "missing run_saved: " + received);
+        assertTrue(waitUntil(() -> hasStatus("agent:code-generator", ExecutionStatus.COMPLETED), WAIT_SECONDS * 1000),
+                "run not persisted as COMPLETED: " + statuses("agent:code-generator"));
     }
 
     private void disconnectWhileFirstCallIsBlocked(String path) throws Exception {

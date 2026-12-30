@@ -13,6 +13,7 @@ import org.example.pipeline.PipelineResult;
 import org.example.pipeline.PipelineStep;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,6 +28,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -46,18 +50,24 @@ public class PipelineExecutionController {
     private final AgentPipelineExecutor pipelineExecutor;
     private final RunHistoryService runHistoryService;
     private final ExecutorService streamingExecutor;
+    private final ScheduledExecutorService sseHeartbeatScheduler;
+    private final long heartbeatSeconds;
 
     public PipelineExecutionController(
             PipelineRegistry pipelineRegistry,
             AgentRegistry agentRegistry,
             AgentPipelineExecutor pipelineExecutor,
             RunHistoryService runHistoryService,
-            ExecutorService streamingExecutor) {
+            ExecutorService streamingExecutor,
+            ScheduledExecutorService sseHeartbeatScheduler,
+            @Value("${app.sse.heartbeat-seconds:15}") long heartbeatSeconds) {
         this.pipelineRegistry = pipelineRegistry;
         this.agentRegistry = agentRegistry;
         this.pipelineExecutor = pipelineExecutor;
         this.runHistoryService = runHistoryService;
         this.streamingExecutor = streamingExecutor;
+        this.sseHeartbeatScheduler = sseHeartbeatScheduler;
+        this.heartbeatSeconds = heartbeatSeconds;
     }
 
     /** Upper bound for the prompt, so a single request cannot send an unbounded body to the model. */
@@ -103,12 +113,31 @@ public class PipelineExecutionController {
             }
         };
 
-        emitter.onCompletion(cancelTask);
+        // While a step is blocked in an LLM call nothing is written, so a dead client would go unnoticed.
+        // The heartbeat writes an SSE comment; a failed write means the client is gone, so cancel the run.
+        // SseEmitter serializes writes with its own write lock, so heartbeat and event writes never interleave.
+        ScheduledFuture<?> heartbeat = sseHeartbeatScheduler.scheduleWithFixedDelay(() -> {
+            try {
+                emitter.send(SseEmitter.event().comment("keep-alive"));
+            } catch (IOException | IllegalStateException ex) {
+                cancelTask.run();
+                throw new IllegalStateException("Client disconnected; stopping heartbeat", ex);
+            }
+        }, heartbeatSeconds, heartbeatSeconds, TimeUnit.SECONDS);
+
+        emitter.onCompletion(() -> {
+            heartbeat.cancel(false);
+            cancelTask.run();
+        });
         emitter.onTimeout(() -> {
+            heartbeat.cancel(false);
             cancelTask.run();
             emitter.complete();
         });
-        emitter.onError(ex -> cancelTask.run());
+        emitter.onError(ex -> {
+            heartbeat.cancel(false);
+            cancelTask.run();
+        });
 
         Future<?> future = streamingExecutor.submit(() -> {
             try {
@@ -124,12 +153,14 @@ public class PipelineExecutionController {
                 Thread.interrupted();
                 String runId = runHistoryService.save(result);
                 finished.set(true);
+                heartbeat.cancel(false);
                 if (!cancelled.get()) {
                     sendRaw(emitter, "run_saved", new RunSavedEvent(runId), cancelled);
                     emitter.complete();
                 }
             } catch (Exception ex) {
                 finished.set(true);
+                heartbeat.cancel(false);
                 log.error("Unexpected error executing pipeline {}", pipeline.id(), ex);
                 if (!cancelled.get()) {
                     emitter.completeWithError(ex);
