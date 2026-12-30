@@ -235,6 +235,46 @@ class PipelineApiIntegrationTest {
     }
 
     @Test
+    void listaHistorialConLimiteDevuelveSoloLasMasRecientesConSusPasos() throws Exception {
+        Instant base = Instant.parse("2999-01-01T00:00:00Z");
+        List<String> ids = List.of("limit-run-0", "limit-run-1", "limit-run-2");
+        try {
+            for (int i = 0; i < 3; i++) {
+                PipelineRunEntity run = new PipelineRunEntity(
+                        ids.get(i), "limit-pipeline", "Limit pipeline", "input", "llama3.2:3b",
+                        ExecutionStatus.COMPLETED, 10L + i, null, base.plusSeconds(i));
+                run.addStep(new StepRunEntity(0, "s1", "code-generator", "Generador", "llama3.2:3b", "out", 5L, ExecutionStatus.COMPLETED, null));
+                run.addStep(new StepRunEntity(1, "s2", "code-reviewer", "Revisor", "llama3.2:3b", "out", 6L, ExecutionStatus.COMPLETED, null));
+                runRepository.save(run);
+            }
+
+            mockMvc.perform(get("/api/runs").param("limit", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(2)))
+                    .andExpect(jsonPath("$[0].id", is("limit-run-2")))
+                    .andExpect(jsonPath("$[1].id", is("limit-run-1")))
+                    .andExpect(jsonPath("$[0].steps[*].stepIndex", contains(0, 1)))
+                    .andExpect(jsonPath("$[1].steps[*].stepIndex", contains(0, 1)));
+
+            mockMvc.perform(get("/api/runs"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].id", is("limit-run-2")));
+        } finally {
+            runRepository.deleteAllById(ids);
+        }
+    }
+
+    @Test
+    void listaHistorialRechazaLimiteFueraDeRangoONoNumerico() throws Exception {
+        for (String invalid : List.of("0", "-1", "1001", "abc")) {
+            mockMvc.perform(get("/api/runs").param("limit", invalid))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get("/api/runs").param("limit", "1000")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/runs").param("limit", "1")).andExpect(status().isOk());
+    }
+
+    @Test
     void listaHistorialConDesglosePorPasoSinConsultasNMasUno() throws Exception {
         // createdAt explícitos (en el pasado) para un orden determinista sin depender del reloj.
         Instant base = Instant.parse("2000-01-01T00:00:00Z");
@@ -281,7 +321,9 @@ class PipelineApiIntegrationTest {
                 .toList();
         assertEquals(2, selects.size(), "Se esperaban 2 SELECT: " + selects);
         for (String sql : selects) {
-            assertFalse(sql.contains("?"), "La consulta del historial no debe usar parámetros (límite de binds): " + sql);
+            // Binds constantes (límite de página y cota createdAt): no crecen con el historial.
+            long binds = sql.chars().filter(c -> c == '?').count();
+            assertTrue(binds <= 2, "Los binds de la consulta del historial deben ser constantes (<= 2): " + sql);
         }
 
         // Orden relativo más reciente primero, sin depender de índices absolutos.

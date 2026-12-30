@@ -148,7 +148,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 | `GET` | `/api/models` | Returns the configured default model and local Ollama models discovered via `/api/tags` |
 | `POST` | `/api/pipelines/{id}/stream` | Runs a chained pipeline streaming named SSE events (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Runs a single agent via SSE reusing the same pipeline engine and persistence |
-| `GET` | `/api/runs` | Returns persisted execution history ordered by newest first, including a per-step breakdown (`steps`: `stepIndex`, `stepId`, `agentId`, `displayName`, `status`, `durationMs`) without outputs |
+| `GET` | `/api/runs` | Returns persisted execution history ordered by newest first, including a per-step breakdown (`steps`: `stepIndex`, `stepId`, `agentId`, `displayName`, `status`, `durationMs`) without outputs. Optional `limit` query parameter (default 500, range 1..1000; otherwise HTTP 400) |
 | `GET` | `/api/runs/{id}` | Returns full run details including per-step outputs, status, and duration metrics |
 
 ---
@@ -157,7 +157,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 
 - **Mid-stream SSE cancellation without corrupting JPA persistence:** Simply toggling an `AtomicBoolean` on client disconnect only stopped execution *between* pipeline stages, leaving active Ollama HTTP streams running. Capturing the Virtual Thread's `Future<?>` and calling `future.cancel(true)` on `SseEmitter` timeout/error/disconnect aborts `OllamaClient` immediately, while clearing the thread interrupt flag (`Thread.interrupted()`) right before `runHistoryService.save(result)` ensures the `CANCELLED` run persists cleanly to H2.
 - **Unbuffered SSE through Docker Nginx:** Default Nginx reverse-proxy buffering holds SSE chunks until the buffer fills, breaking token-by-token streaming. Configuring `proxy_buffering off`, `proxy_http_version 1.1`, and `proxy_set_header Connection ""` in `frontend/nginx.conf` preserves real-time delivery in containers.
-- **Per-step history without N+1 queries:** `GET /api/runs` returns a per-step breakdown for every run in exactly 2 SELECTs: the runs, plus one parameter-free join over all steps without LOB columns, grouped in memory. This avoids both N+1 detail fetches and an `IN` clause that grows with history size.
+- **Per-step history without N+1 queries:** `GET /api/runs` returns a per-step breakdown for every run in exactly 2 SELECTs: the runs, plus one parameter-free join over all steps without LOB columns, grouped in memory. With `limit` (default cap 500) the join is bounded by `createdAt >= ?`: one constant bind. This avoids both N+1 detail fetches and an `IN` clause that grows with history size.
 - **Honest median waterfall:** the frontend computes each stage's median only from previous `COMPLETED` steps of the same pipeline, matched by step and agent; stages with no samples show no ghost bar instead of an invented number.
 - **Container-to-host Ollama connectivity:** `Config.load()` was extended with optional 12-Factor environment overrides (`OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`) paired with `host.docker.internal:host-gateway` in `docker-compose.yml`, keeping local development and deterministic unit tests untouched.
 

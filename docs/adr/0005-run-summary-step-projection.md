@@ -45,9 +45,9 @@ We will build run summaries with exactly two SELECTs, independent of history siz
 ## Consequences
 
 - **Good:** a constant number of queries and binds; no output text is loaded for the list (README "Per-step history without N+1 queries").
-- **Bad:** the step query reads the steps of all runs, because `listRecent` has no limit; the projection must be kept in sync with `RunStepSummaryDto`.
+- **Bad:** the step query reads the steps of the runs in the requested window (`createdAt >= oldest returned run`), so runs that share the boundary timestamp may be read and then ignored; the projection must be kept in sync with `RunStepSummaryDto`.
 - **Follow-ups:** none recorded.
 
 ## Open questions
 
-- Should `GET /api/runs` be paginated or limited? The name `listRecent` suggests a window, but the code returns all runs (owner: TBD).
+- Resolved: `GET /api/runs` takes an optional `limit` (default 500, range 1 to 1000). Cursor pagination is still not implemented (owner: TBD).

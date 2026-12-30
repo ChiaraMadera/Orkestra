@@ -148,7 +148,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 | `GET` | `/api/models` | Devuelve el modelo por defecto y los modelos locales instalados en Ollama (`/api/tags`) |
 | `POST` | `/api/pipelines/{id}/stream` | Ejecuta un pipeline encadenado emitiendo eventos SSE (`step_started`, `step_chunk`, `step_completed`, `pipeline_completed`, `run_saved`) |
 | `POST` | `/api/agents/{id}/stream` | Ejecuta un agente individual por SSE reutilizando el mismo motor y persistencia |
-| `GET` | `/api/runs` | Devuelve el historial de ejecuciones ordenado por fecha descendente, con desglose por paso (`steps`: `stepIndex`, `stepId`, `agentId`, `displayName`, `status`, `durationMs`) sin las salidas |
+| `GET` | `/api/runs` | Devuelve el historial de ejecuciones ordenado por fecha descendente, con desglose por paso (`steps`: `stepIndex`, `stepId`, `agentId`, `displayName`, `status`, `durationMs`) sin las salidas. Parámetro opcional `limit` (por defecto 500, rango 1..1000; fuera de rango responde HTTP 400) |
 | `GET` | `/api/runs/{id}` | Devuelve el detalle completo de una ejecución con salida, estado y latencia de cada paso |
 
 ---
@@ -157,7 +157,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 
 - **Cancelación SSE en medio de un stream sin romper JPA:** marcar solo un `AtomicBoolean` al desconectarse el cliente únicamente frenaba el pipeline *entre* etapas, dejando colgado el stream HTTP activo hacia Ollama. Capturando el `Future<?>` del Virtual Thread y llamando a `future.cancel(true)` ante timeout/error/desconexión del `SseEmitter`, se aborta `OllamaClient` al instante; luego se limpia el flag de interrupción (`Thread.interrupted()`) antes de persistir el estado `CANCELLED` en H2.
 - **Streaming SSE sin buffering en Nginx dentro de Docker:** el buffering por defecto de Nginx retiene los fragmentos SSE hasta llenar el buffer. Configurar `proxy_buffering off`, `proxy_http_version 1.1` y `proxy_set_header Connection ""` en `frontend/nginx.conf` garantiza entrega token por token en contenedores.
-- **Historial por paso sin N+1:** `GET /api/runs` devuelve el desglose por paso de cada corrida en exactamente 2 SELECT: las corridas y un único join sin parámetros sobre todos los pasos, sin columnas LOB, agrupado en memoria. Así se evitan tanto las N+1 consultas de detalle como un `IN` que crece con el historial.
+- **Historial por paso sin N+1:** `GET /api/runs` devuelve el desglose por paso de cada corrida en exactamente 2 SELECT: las corridas y un único join sin parámetros sobre todos los pasos, sin columnas LOB, agrupado en memoria. Con `limit` (y el tope por defecto de 500) el join se acota con `createdAt >= ?`: un solo bind constante. Así se evitan tanto las N+1 consultas de detalle como un `IN` que crece con el historial.
 - **Cascada con medianas honestas:** el frontend calcula la mediana de cada etapa solo con pasos `COMPLETED` previos del mismo pipeline, emparejados por paso y agente; una etapa sin muestras no muestra barra fantasma en lugar de inventar un número.
 - **Conectividad contenedor → Ollama del host:** `Config.load()` incorpora sobreescritura opcional por variables de entorno (`OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`) combinada con `host.docker.internal:host-gateway` en `docker-compose.yml`, sin afectar el desarrollo local ni los tests determinísticos.
 
