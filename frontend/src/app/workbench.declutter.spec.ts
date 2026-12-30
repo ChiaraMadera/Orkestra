@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text } from './testing/dom-helpers';
 import { CLOCK } from './core/utils/clock';
 
 /**
@@ -16,21 +17,6 @@ import { CLOCK } from './core/utils/clock';
  * button carries the keyboard shortcut.
  */
 
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 const PROMPT = 'Crea un record Money inmutable';
 
 const AGENT_OF: Record<string, string> = { 'generate-code': 'code-generator', 'review-code': 'code-reviewer' };
@@ -97,7 +83,6 @@ const DETAIL_A = {
   ],
 };
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 /** Text a sighted user sees: the element's text without its visually hidden parts. */
 function visibleText(el: Element | null | undefined): string {
   if (!el) {
@@ -107,7 +92,6 @@ function visibleText(el: Element | null | undefined): string {
   clone.querySelectorAll('.visually-hidden').forEach((n) => n.remove());
   return text(clone);
 }
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Decluttered console (S6)', () => {
   let http: HttpTestingController;
@@ -135,36 +119,23 @@ describe('Decluttered console (S6)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function render(runs: unknown[]): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   const outputPanel = () => root.querySelector('section[aria-labelledby="output-heading"]');
   const history = () => root.querySelector<HTMLElement>('[aria-label="Run history"]')!;

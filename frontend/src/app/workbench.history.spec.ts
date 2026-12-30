@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, goTo as goToUrl, settle as settleFixture, text } from './testing/dom-helpers';
 
 /**
  * History as a table (S1, S2, design 03; decluttered in S6): a captioned table with column headers,
@@ -15,22 +16,6 @@ import { routes } from './app.routes';
  * and error states. The table lives on its own page, `/historial` (S1); an opened run shows on
  * `/historial/:id` (S2).
  */
-
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [
-  { id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' },
-];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b'] };
 
 const PIPELINE_RUN = {
   id: 'run-2',
@@ -97,9 +82,6 @@ const DETAIL = {
   ],
 };
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Workbench history table', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -121,27 +103,17 @@ describe('Workbench history table', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   /** Navigates within the app (S1: the history table lives on `/historial`, the workbench on `/`). */
-  async function goTo(url: string): Promise<void> {
-    await TestBed.inject(Router).navigateByUrl(url);
-    await settle();
-  }
+  const goTo = (url: string) => goToUrl(fixture, url);
 
   async function renderCatalog(): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/');
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http);
     await settle();
     await goTo('/historial');
   }
@@ -157,10 +129,7 @@ describe('Workbench history table', () => {
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   const panel = () => root.querySelector<HTMLElement>('[aria-label="Run history"]')!;
   const table = () => panel().querySelector('table');

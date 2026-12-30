@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SseServerStub } from '../testing/sse-server-stub';
 import { App } from './app';
 import { routes } from './app.routes';
+import { findButton, flushCatalog, settle as settleFixture, text, wait } from './testing/dom-helpers';
+import { MODELS_TWO } from './testing/fixtures';
 
 /**
  * Run detail with its own URL (S2) and its navigation accessibility (S3): `/historial/:id` loads a
@@ -13,20 +15,6 @@ import { routes } from './app.routes';
  * exclude the run, stage outputs), deep-linkable, with a back link, title and focus; the table rows
  * link to it; 404 and error states; and the workbench (prompt, an in-progress run) is never touched.
  */
-
-const PIPELINES = [
-  {
-    id: 'code-dev-pipeline',
-    displayName: 'Pipeline de Desarrollo',
-    description: 'Código -> Review',
-    steps: [
-      { stepId: 'generate-code', agentId: 'code-generator', displayName: 'Generar código' },
-      { stepId: 'review-code', agentId: 'code-reviewer', displayName: 'Code review' },
-    ],
-  },
-];
-const AGENTS = [{ id: 'code-generator', displayName: 'Generador de código', inputLabel: 'Especificación' }];
-const MODELS = { defaultModel: 'llama3.2:3b', models: ['llama3.2:3b', 'qwen2.5:7b'] };
 
 function summary(id: string, generateMs: number, reviewMs: number, createdAt: string) {
   return {
@@ -90,9 +78,6 @@ const AGENT_DETAIL = {
 const PROMPT = 'Prompt en curso que no se debe perder';
 const NAME = 'Pipeline de Desarrollo';
 
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 describe('Run detail route (S2, S3)', () => {
   let http: HttpTestingController;
   let server: SseServerStub;
@@ -116,21 +101,14 @@ describe('Run detail route (S2, S3)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function settle(): Promise<void> {
-    for (let i = 0; i < 3; i++) {
-      await wait();
-      fixture.detectChanges();
-    }
-  }
+  const settle = () => settleFixture(fixture);
 
   async function render(runs: unknown[] = HISTORY, url = '/'): Promise<void> {
     fixture = TestBed.createComponent(App);
     root = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await router.navigateByUrl(url);
-    http.expectOne('/api/pipelines').flush(PIPELINES);
-    http.expectOne('/api/agents').flush(AGENTS);
-    http.expectOne('/api/models').flush(MODELS);
+    flushCatalog(http, MODELS_TWO);
     await settle();
     http.expectOne('/api/runs').flush(runs);
     await settle();
@@ -154,10 +132,7 @@ describe('Run detail route (S2, S3)', () => {
     await settle();
   }
 
-  function button(name: string): HTMLButtonElement | null {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    return buttons.find((b) => (b.getAttribute('aria-label') ?? text(b)) === name) ?? null;
-  }
+  const button = (name: string) => findButton(root, name);
 
   function link(name: string): HTMLAnchorElement | null {
     const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('a'));
