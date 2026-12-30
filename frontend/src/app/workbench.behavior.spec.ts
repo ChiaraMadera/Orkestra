@@ -221,6 +221,8 @@ describe('Workbench behavior', () => {
       throw new Error('Element to click not found');
     }
     el.click();
+    // Lazy route chunks resolve asynchronously: let any triggered navigation finish first.
+    await fixture.whenStable();
     await settle();
   }
 
