@@ -6,7 +6,6 @@ sources:
   - backend/src/main/java/org/example/pipeline/PipelineRegistry.java
   - backend/src/main/java/org/example/agents/AgentRegistry.java
   - backend/src/main/java/org/example/Main.java
-  - backend/src/main/java/org/example/ui/AgentUI.java
   - backend/src/main/java/org/example/ui/Console.java
   - backend/src/main/java/org/example/api/web/CatalogController.java
   - backend/src/main/java/org/example/api/web/PipelineExecutionController.java
@@ -22,7 +21,7 @@ sources:
   - frontend/src/app/components/observatory-race/**
   - frontend/src/styles.css
   - frontend/src/app/core/utils/observatory.ts
-verified: bea759a
+verified: 40d6304
 status: current
 ---
 
@@ -42,7 +41,7 @@ Orkestra is a local-first multi-agent pipeline workbench. A user picks a [pipeli
 - Stream every stage live and let the user cancel mid-stream (see [NFR: cancellation](nfr.md#cancellation-and-timeouts)).
 - Persist every run with per-step status, model and duration, and show each stage on a shared time axis against the [median](../glossary.md#median) of previous runs (`RunHistoryService`, `frontend/src/app/core/utils/latency.ts`, `stage-row.ts`).
 - Compare models per pipeline stage by latency and completion rate in the [Observatorio](../glossary.md#observatorio) (`frontend/src/app/core/utils/observatory.ts`; [ADR 0009](../adr/0009-observatory-compares-models-by-latency-and-completion.md)).
-- Keep the domain core framework-free so several interfaces can share it (`CoreConfig` wires the pure core into Spring; `Main` wires it into Swing and CLI).
+- Keep the domain core framework-free so several interfaces can share it (`CoreConfig` wires the pure core into Spring; `Main` wires it into the text console).
 
 ## Non-goals
 
@@ -100,12 +99,11 @@ From `AgentRegistry.defaultRegistry()` (temperature is the value passed to `Agen
 | Interface | Status | Can run | Persists history | Entry point |
 |---|---|---|---|---|
 | Web UI: Workbench, Historial, Observatorio (Angular SPA + Spring Boot API) | Primary | Pipelines and single agents | Yes, H2 | `ApiApplication` (`spring-boot-maven-plugin` `mainClass`), `frontend/src/main.ts` |
-| Swing desktop (`AgentUI`) | Legacy | Single agents only | No; can export a result to a text file (`ResultExporter`, `exports/`) | `Main` without arguments (`mvn -f backend/pom.xml exec:java`) |
-| CLI (`Console`) | Legacy | Single agents only | No | `Main --console` |
+| Text console (`Console`) | Second adapter | Single agents only | No | `Main` (`mvn -f backend/pom.xml exec:java`; the historic `--console` argument is accepted and ignored) |
 
-`AgentUI` and `Console` receive only an `AgentRegistry` and an `LlmClient` (`Main.main`), so they cannot run pipelines. See [containers](c4-containers.md) for how they share the core.
+The web UI is the only graphical interface: the Swing window was removed ([ADR 0013](../adr/0013-remove-the-swing-window.md)). `Console` receives only an `AgentRegistry` and an `LlmClient` (`Main.main`), so it cannot run pipelines. See [containers](c4-containers.md) for how it shares the core.
 
 ## Open questions
 
 - Is the single-user, local-only scope a deliberate product decision or a current limitation? (owner: TBD)
-- Should the Swing and CLI adapters be kept, frozen or removed? The README calls the Swing UI legacy. (owner: TBD)
+- Should the text console be kept as the second adapter or removed too? ([ADR 0013](../adr/0013-remove-the-swing-window.md) kept it because it has tests.) (owner: TBD)

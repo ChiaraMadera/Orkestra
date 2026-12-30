@@ -23,7 +23,7 @@ Architecture docs: [docs/README.md](docs/README.md) (12 architecture decision re
 
 ## Key Engineering Highlights
 
-- **Hexagonal Architecture (Ports & Adapters):** The entire agent, prompt, pipeline, and LLM client core is framework-free Java 21. The same domain powers the Spring Boot REST/SSE API, a Swing desktop UI, and a CLI mode without duplicating business logic.
+- **Hexagonal Architecture (Ports & Adapters):** The entire agent, prompt, pipeline, and LLM client core is framework-free Java 21. The same domain powers the Spring Boot REST/SSE API and a text console without duplicating business logic.
 - **Typed Multi-Agent Orchestration:** 8 agents and 3 linear pipelines, *Código → Tests → Review* (`code-dev-pipeline`), *Diagnóstico → Corrección → Test de regresión* (`bugfix-pipeline`) and *Historias → Criterios → Gherkin* (`user-stories-pipeline`), built on Java 21 `sealed interface` events (`PipelineEvent`) and immutable `record` contracts. Each step can read the original input and every previous output (`PipelineContext`).
 - **Real-Time SSE Streaming & Cooperative Cancellation:** Requests execute on Java 21 **Virtual Threads** (`Executors.newVirtualThreadPerTaskExecutor()`). Clicking **Cancel** in Angular aborts the `fetch` stream, triggering `Future.cancel(true)` on the backend to immediately interrupt the Ollama HTTP stream.
 - **Persisted Run History & Metrics:** Every pipeline and single-agent run is stored via Spring Data JPA + H2 with per-step outputs, status, model, and execution duration (`ms`).
@@ -63,10 +63,9 @@ pnpm --dir frontend start
 
 Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pipeline, pick one of its examples (or write your own input), and press **Ejecutar** (Ctrl/Cmd+Enter). Each stage streams live into its section of the column and the run is saved; browse it in **Historial** and compare models in **Observatorio** from the top bar.
 
-> **Legacy desktop & CLI adapters** run single agents on the same Java core (no pipelines or console features):
+> **The text console** is the second adapter over the same Java core: it runs single agents (no pipelines or history). The web UI is the only graphical interface.
 > ```bash
 > mvn -f backend/pom.xml exec:java
-> mvn -f backend/pom.xml exec:java -Dexec.args="--console"
 > ```
 
 ---
@@ -74,17 +73,17 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 ## Architecture
 
 ```text
-           ┌───────────────────────┐   ┌──────────────┐   ┌──────────────┐
-           │  Angular 22 Frontend  │   │   AgentUI    │   │   Console    │
-           │ (Standalone + Signals)│   │   (Swing)    │   │  (--console) │
-           └──────────┬────────────┘   └──────┬───────┘   └──────┬───────┘
-                      │ HTTP REST + SSE       │                  │
-                      ▼                       │                  │
-           ┌───────────────────────┐          │                  │
-           │ Spring Boot 3.3.5 API │          │                  │
-           │ Controllers + H2/JPA  │          │                  │
-           └──────────┬────────────┘          │                  │
-                      └───────────────────────┴──────────────────┘
+           ┌───────────────────────┐   ┌──────────────┐
+           │  Angular 22 Frontend  │   │   Console    │
+           │ (Standalone + Signals)│   │    (text)    │
+           └──────────┬────────────┘   └──────┬───────┘
+                      │ HTTP REST + SSE       │
+                      ▼                       │
+           ┌───────────────────────┐          │
+           │ Spring Boot 3.3.5 API │          │
+           │ Controllers + H2/JPA  │          │
+           └──────────┬────────────┘          │
+                      └───────────────────────┤
                                               │
                                               ▼
                      ┌────────────────────────────────────────┐
@@ -112,7 +111,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 │       │   ├── client/       # LlmClient (port), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Strict config validation + 12-Factor env overrides
 │       │   ├── api/          # Spring Boot adapter: REST, SSE, CORS, JPA/H2
-│       │   └── ui/           # Swing desktop & CLI adapters
+│       │   └── ui/           # Text console adapter
 │       └── test/             # Unit & Spring Boot MockMvc/H2 integration tests
 ├── frontend/
 │   ├── Dockerfile            # Multi-stage Node 22 + pnpm + Nginx
@@ -157,7 +156,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 ## Testing
 
 ```bash
-# Backend — 66 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
+# Backend — 63 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
 # Frontend — 305 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
@@ -184,7 +183,7 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio.
 9. A reading column for the Workbench and the Observatorio, and a dark-only app.
 
-It started as a Swing desktop app; the same hexagonal core now powers the web UI, the Swing UI and the CLI. The Swing UI is legacy and lacks the new console features.
+It started as a Swing desktop app in the UPC workshop; the web UI replaced it and the Swing window was later removed from the code (see [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). The same hexagonal core now powers the web UI and the text console.
 
 ---
 
