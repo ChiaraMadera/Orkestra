@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { CatalogStore } from '../../core/state/catalog.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 
 /** Run/action or catalog error with the catalog retry; shown on every page that can raise one. Its host has `active` while shown. */
@@ -10,4 +11,5 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
 })
 export class ErrorBanner {
   readonly store = inject(WorkbenchStore);
+  readonly catalog = inject(CatalogStore);
 }

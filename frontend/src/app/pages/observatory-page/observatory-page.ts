@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ObservatoryChart } from '../../components/observatory-chart/observatory-chart';
 import { ObservatoryData } from '../../components/observatory-data/observatory-data';
 import { ObservatoryFilters, PipelineOption } from '../../components/observatory-filters/observatory-filters';
+import { CatalogStore } from '../../core/state/catalog.store';
 import { HistoryStore } from '../../core/state/history.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
@@ -34,6 +35,7 @@ type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-em
 export class ObservatoryPage {
   readonly store = inject(WorkbenchStore);
   readonly history = inject(HistoryStore);
+  private readonly catalog = inject(CatalogStore);
   private readonly clock = inject(CLOCK);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
@@ -42,7 +44,7 @@ export class ObservatoryPage {
 
   /** Pipelines of the catalog plus any other (non-agent) target found in the history. */
   readonly pipelineOptions = computed<PipelineOption[]>(() => {
-    const options = this.store.pipelines().map((p) => ({
+    const options = this.catalog.pipelines().map((p) => ({
       id: p.id,
       name: p.displayName,
       label: p.steps.length > 0 ? p.steps.map((s) => s.displayName).join(' → ') : p.displayName,

@@ -1,21 +1,18 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import {
-  AgentDto,
   ExecutionStatus,
-  PipelineDto,
   PipelineResultDto,
   SseMessage,
   StepResultDto,
   StepViewState,
   WorkbenchMode,
 } from '../models/api.models';
-import { ApiService } from '../services/api.service';
 import { SseStreamService } from '../services/sse-stream.service';
 import { CLOCK } from '../utils/clock';
 import { formatSeconds } from '../utils/formatters';
 import { agentTargetId } from '../utils/latency';
 import { targetName } from '../utils/target-name';
+import { CatalogStore } from './catalog.store';
 import { HistoryStore } from './history.store';
 import { RunView, visibleStepsOf } from './run-view';
 
@@ -26,11 +23,9 @@ export type { PromptPreset } from '../utils/presets';
 /** Examples of the code pipeline (kept for compatibility; per-target presets live in `utils/presets`). */
 export const PROMPT_PRESETS: readonly PromptPreset[] = CODE_PRESETS;
 
-const CATALOG_ERROR =
-  'Could not connect to the API at /api. Verify that the Spring Boot backend is running on port 8080.';
-
 /**
- * Single source of truth for the workbench: catalog, editor, run streaming and history.
+ * Single source of truth for the workbench: selection, editor and run streaming (the catalog and
+ * the history live in `CatalogStore` and `HistoryStore`).
  * Provided by the root `App` component so every view component shares one instance, and the
  * workbench state (prompt, mode, target, model, a run in progress) survives route changes.
  * Saved runs are viewed on their own page (`RunDetailPage`) and never loaded into this store.
@@ -43,16 +38,12 @@ const CATALOG_ERROR =
  */
 @Injectable()
 export class WorkbenchStore implements RunView {
-  private readonly api = inject(ApiService);
+  private readonly catalog = inject(CatalogStore);
   private readonly history = inject(HistoryStore);
   private readonly sse = inject(SseStreamService);
   private readonly clock = inject(CLOCK);
 
   readonly #mode = signal<WorkbenchMode>('pipeline');
-  readonly #agents = signal<AgentDto[]>([]);
-  readonly #pipelines = signal<PipelineDto[]>([]);
-  readonly #models = signal<string[]>([]);
-  readonly #defaultModel = signal<string>('');
   readonly #selectedModel = signal<string>('');
   readonly #selectedPipelineId = signal<string>('');
   readonly #selectedAgentId = signal<string>('');
@@ -75,14 +66,7 @@ export class WorkbenchStore implements RunView {
   readonly #documentTitle = signal<string>(workbenchTitle());
   readonly #savedNotice = signal<boolean>(false);
 
-  readonly #catalogError = signal<string | null>(null);
-  readonly #loadingCatalog = signal<boolean>(false);
-
   readonly mode = this.#mode.asReadonly();
-  readonly agents = this.#agents.asReadonly();
-  readonly pipelines = this.#pipelines.asReadonly();
-  readonly models = this.#models.asReadonly();
-  readonly defaultModel = this.#defaultModel.asReadonly();
   readonly selectedModel = this.#selectedModel.asReadonly();
   readonly selectedPipelineId = this.#selectedPipelineId.asReadonly();
   readonly selectedAgentId = this.#selectedAgentId.asReadonly();
@@ -106,9 +90,7 @@ export class WorkbenchStore implements RunView {
   readonly savedNotice = this.#savedNotice.asReadonly();
 
   /** Run/action error, falling back to the catalog load error while the catalog is unavailable. */
-  readonly errorMessage = computed(() => this.#errorMessage() ?? this.#catalogError());
-  readonly catalogFailed = computed(() => this.#catalogError() !== null);
-  readonly loadingCatalog = this.#loadingCatalog.asReadonly();
+  readonly errorMessage = computed(() => this.#errorMessage() ?? this.catalog.catalogError());
 
   private abortController: AbortController | null = null;
   #destroyed = false;
@@ -131,7 +113,7 @@ export class WorkbenchStore implements RunView {
   }
 
   readonly selectedPipeline = computed(
-    () => this.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
+    () => this.catalog.pipelines().find((p) => p.id === this.selectedPipelineId()) ?? null,
   );
 
   /** Run target of the current selection, as the backend stores it (`agent:<id>` for an agent). */
@@ -156,11 +138,11 @@ export class WorkbenchStore implements RunView {
    * back to the stored name when the id is not in the catalog. Reactive: reads the catalog signals.
    */
   runName(run: { pipelineId: string; pipelineName: string }): string {
-    return targetName(run, this.pipelines(), this.agents());
+    return targetName(run, this.catalog.pipelines(), this.catalog.agents());
   }
 
   readonly selectedAgent = computed(
-    () => this.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
+    () => this.catalog.agents().find((a) => a.id === this.selectedAgentId()) ?? null,
   );
 
   /** Composer copy (placeholder and examples) of the selected pipeline or agent. */
@@ -217,7 +199,7 @@ export class WorkbenchStore implements RunView {
    * A successful retry also refreshes the history, which likely failed alongside the catalog.
    */
   async reloadCatalog(): Promise<void> {
-    if (this.#loadingCatalog()) {
+    if (this.catalog.loadingCatalog()) {
       return;
     }
     const loaded = await this.loadCatalog();
@@ -234,51 +216,28 @@ export class WorkbenchStore implements RunView {
     this.#selectedModel.set(model);
   }
 
-  /** Loads the catalog; resolves `true` only when it was applied (not failed, not destroyed). */
+  /**
+   * Loads the catalog and, once applied, picks the default selection: the default model and the
+   * first pipeline and agent when none is selected. Resolves `true` only when it was applied.
+   */
   private async loadCatalog(): Promise<boolean> {
-    this.#loadingCatalog.set(true);
-    try {
-      const [pipelines, agents, modelsResp] = await Promise.all([
-        firstValueFrom(this.api.listPipelines()),
-        firstValueFrom(this.api.listAgents()),
-        firstValueFrom(this.api.listModels()),
-      ]);
-      if (this.#destroyed) {
-        return false;
-      }
-
-      this.#catalogError.set(null);
-      this.#pipelines.set(pipelines);
-      this.#agents.set(agents);
-      this.#defaultModel.set(modelsResp.defaultModel);
-
-      const availableModels =
-        modelsResp.models.length > 0
-          ? modelsResp.models
-          : modelsResp.defaultModel
-            ? [modelsResp.defaultModel]
-            : [];
-      this.#models.set(availableModels);
-      this.#selectedModel.set(modelsResp.defaultModel || availableModels[0] || '');
-
-      if (pipelines.length > 0 && !this.selectedPipelineId()) {
-        this.#selectedPipelineId.set(pipelines[0].id);
-        this.resetStepsFromSelection();
-      }
-      if (agents.length > 0 && !this.selectedAgentId()) {
-        this.#selectedAgentId.set(agents[0].id);
-      }
-      return true;
-    } catch {
-      if (!this.#destroyed) {
-        this.#catalogError.set(CATALOG_ERROR);
-      }
+    const loaded = await this.catalog.load();
+    if (!loaded || this.#destroyed) {
       return false;
-    } finally {
-      if (!this.#destroyed) {
-        this.#loadingCatalog.set(false);
-      }
     }
+
+    this.#selectedModel.set(this.catalog.defaultModel() || this.catalog.models()[0] || '');
+
+    const pipelines = this.catalog.pipelines();
+    const agents = this.catalog.agents();
+    if (pipelines.length > 0 && !this.selectedPipelineId()) {
+      this.#selectedPipelineId.set(pipelines[0].id);
+      this.resetStepsFromSelection();
+    }
+    if (agents.length > 0 && !this.selectedAgentId()) {
+      this.#selectedAgentId.set(agents[0].id);
+    }
+    return true;
   }
 
   setMode(nextMode: WorkbenchMode): void {
@@ -323,8 +282,8 @@ export class WorkbenchStore implements RunView {
     const id = isAgent ? run.pipelineId.slice(agentPrefix.length) : run.pipelineId;
     this.setMode(isAgent ? 'agent' : 'pipeline');
     const known = isAgent
-      ? this.agents().some((agent) => agent.id === id)
-      : this.pipelines().some((pipeline) => pipeline.id === id);
+      ? this.catalog.agents().some((agent) => agent.id === id)
+      : this.catalog.pipelines().some((pipeline) => pipeline.id === id);
     const current = isAgent ? this.selectedAgentId() : this.selectedPipelineId();
     if (known && id !== current) {
       this.onTargetChange(id);
