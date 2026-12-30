@@ -65,8 +65,7 @@ Every value below is read from code or config, cited next to it. Where the repos
 - **The browser makes no third-party calls.** IBM Plex Sans (400, 500, 600, 700) and JetBrains Mono (400, 500) come from the `@fontsource/ibm-plex-sans` and `@fontsource/jetbrains-mono` packages (`frontend/package.json`), imported through the `styles` array in `frontend/angular.json`; the build emits the `.woff2` files with hashed names and serves them from the app's own origin. `frontend/src/index.html` loads no external stylesheet.
 - **Prompts and outputs are stored in plain text** in the local H2 file (`PipelineRunEntity.originalInput`, `StepRunEntity.output`).
 - **No authentication.** Any client that reaches port 8080 can read every run (`RunController`). CORS restricts browser origins to `app.cors.allowed-origins` (`WebCorsConfig`), which is not an access control for non-browser clients.
-- **H2 web console is enabled** in the default profile with user `sa` and an empty password (`application.properties`: `spring.h2.console.enabled=true`, `spring.datasource.password=`); tests disable it (`application-test.properties`).
-  > Inferred: it is served at Spring Boot's default path `/h2-console` on port 8080, which `docker-compose.yml` publishes.
+- **H2 web console is off by default** (`application.properties`: `spring.h2.console.enabled=false`). It is opt-in for local development with `--spring.profiles.active=dev` (`application-dev.properties`), where it is served at `/h2-console` with user `sa` and an empty password. The datasource password itself is still empty, so do not run the `dev` profile on a reachable host.
 
 ## Cancellation and timeouts
 

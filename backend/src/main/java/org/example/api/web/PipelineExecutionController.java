@@ -60,6 +60,10 @@ public class PipelineExecutionController {
         this.streamingExecutor = streamingExecutor;
     }
 
+    /** Upper bound for the prompt, so a single request cannot send an unbounded body to the model. */
+    static final int MAX_INPUT_CHARS = 20_000;
+    static final int MAX_MODEL_CHARS = 200;
+
     @PostMapping(value = "/pipelines/{id}/stream", produces = TEXT_EVENT_STREAM_UTF8)
     public SseEmitter streamPipeline(@PathVariable String id, @RequestBody(required = false) ExecuteRequest request) {
         PipelineDefinition pipeline = pipelineRegistry.findById(id)
@@ -159,6 +163,14 @@ public class PipelineExecutionController {
     private static void validateRequest(ExecuteRequest request) {
         if (request == null || request.input() == null || request.input().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The 'input' field is required");
+        }
+        if (request.input().length() > MAX_INPUT_CHARS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The 'input' field must not exceed " + MAX_INPUT_CHARS + " characters");
+        }
+        if (request.model() != null && request.model().length() > MAX_MODEL_CHARS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The 'model' field must not exceed " + MAX_MODEL_CHARS + " characters");
         }
     }
 }
