@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { StepViewState } from '../../core/models/api.models';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { formatSeconds } from '../../core/utils/formatters';
 import { ScaleDomain, StageLayout, StageMedian, percentOf } from '../../core/utils/latency';
@@ -36,6 +37,7 @@ export interface StageRow {
 })
 export class StageSection {
   readonly store = inject(WorkbenchStore);
+  readonly run = inject(RunStore);
 
   readonly row = input.required<StageRow>();
   /** Shared time axis; `null` while there is nothing to scale. */

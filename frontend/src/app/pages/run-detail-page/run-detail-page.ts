@@ -8,6 +8,8 @@ import { OutputPanel } from '../../components/output-panel/output-panel';
 import { PipelineStage } from '../../components/pipeline-stage/pipeline-stage';
 import { ApiService } from '../../core/services/api.service';
 import { RUN_VIEW } from '../../core/state/run-view';
+import { AnnouncerStore } from '../../core/state/announcer.store';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { formatSeconds, formatTimestamp, statusLabel } from '../../core/utils/formatters';
 import { SavedRunView } from './saved-run-view';
@@ -30,6 +32,8 @@ export type RunDetailState = 'loading' | 'loaded' | 'not-found' | 'error';
 })
 export class RunDetailPage {
   readonly store = inject(WorkbenchStore);
+  readonly liveRun = inject(RunStore);
+  readonly announcer = inject(AnnouncerStore);
   readonly view = inject(SavedRunView);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
@@ -98,17 +102,17 @@ export class RunDetailPage {
       }
       this.view.show(detail);
       this.#state.set('loaded');
-      this.store.announce(`Run loaded: ${this.store.runName(detail)}.`);
+      this.announcer.announce(`Run loaded: ${this.store.runName(detail)}.`);
     } catch (error) {
       if (this.#destroyed || id !== this.id()) {
         return;
       }
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.#state.set('not-found');
-        this.store.announce('Run not found.');
+        this.announcer.announce('Run not found.');
       } else {
         this.#state.set('error');
-        this.store.announce('Could not load run.');
+        this.announcer.announce('Could not load run.');
       }
     }
   }

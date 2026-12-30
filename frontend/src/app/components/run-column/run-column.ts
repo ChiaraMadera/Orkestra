@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HistoryStore } from '../../core/state/history.store';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { formatSeconds } from '../../core/utils/formatters';
@@ -37,6 +38,7 @@ const AXIS_INTERVALS = 5;
 })
 export class RunColumn {
   readonly store = inject(WorkbenchStore);
+  readonly run = inject(RunStore);
   readonly history = inject(HistoryStore);
   readonly #clock = inject(CLOCK);
   readonly #now = signal(0);
@@ -47,7 +49,7 @@ export class RunColumn {
 
   constructor() {
     effect((onCleanup) => {
-      if (!this.store.isRunning() || this.store.runningStepStartedAt() === null) {
+      if (!this.run.isRunning() || this.run.runningStepStartedAt() === null) {
         return;
       }
       this.#now.set(this.#clock());
@@ -56,7 +58,7 @@ export class RunColumn {
     });
     // A new run, or another pipeline or agent, starts from the default open/folded stages.
     effect(() => {
-      if (this.store.isRunning()) {
+      if (this.run.isRunning()) {
         untracked(() => this.#overrides.set({}));
       }
     });
@@ -66,14 +68,14 @@ export class RunColumn {
     });
   }
 
-  readonly phase = computed(() => runPhase(this.store.isRunning(), this.store.runStatus(), this.store.steps()));
+  readonly phase = computed(() => runPhase(this.run.isRunning(), this.run.runStatus(), this.run.steps()));
 
   readonly listLabel = computed(() =>
     this.store.targetId().startsWith(agentTargetId('')) ? 'Agent stage' : 'Pipeline stages',
   );
 
   readonly medians = computed(() =>
-    stageMedians(this.history.runs(), this.store.targetId(), this.store.steps(), this.store.activeRunId()),
+    stageMedians(this.history.runs(), this.store.targetId(), this.run.steps(), this.run.activeRunId()),
   );
 
   readonly hasMedian = computed(() => this.medians().some((m) => m.medianMs !== null));
@@ -81,10 +83,10 @@ export class RunColumn {
   /** Pending stages are projected before and during a run, not after it ended. */
   readonly projectPending = computed(() => this.phase() === 'running' || this.phase() === 'idle');
 
-  readonly #runningIndex = computed(() => this.store.steps().findIndex((s) => s.status === 'RUNNING'));
+  readonly #runningIndex = computed(() => this.run.steps().findIndex((s) => s.status === 'RUNNING'));
 
   readonly #elapsedMs = computed(() => {
-    const startedAt = this.store.runningStepStartedAt();
+    const startedAt = this.run.runningStepStartedAt();
     if (this.#runningIndex() < 0 || startedAt === null) {
       return null;
     }
@@ -94,7 +96,7 @@ export class RunColumn {
   readonly #layout = computed(() => {
     const medians = this.medians();
     return layoutStages(
-      this.store.steps().map((step, i) => ({
+      this.run.steps().map((step, i) => ({
         status: step.status,
         durationMs: step.durationMs,
         medianMs: medians[i]?.medianMs ?? null,
@@ -121,7 +123,7 @@ export class RunColumn {
   readonly rows = computed<StageRow[]>(() => {
     const layout = this.#layout();
     const medians = this.medians();
-    const steps = this.store.steps();
+    const steps = this.run.steps();
     const overrides = this.#overrides();
     const project = this.projectPending();
     const completed = this.phase() === 'completed';
@@ -141,11 +143,11 @@ export class RunColumn {
   });
 
   /** Name of the stage the header names: the running one, or the one that failed. */
-  readonly #runningName = computed(() => this.store.steps().find((s) => s.status === 'RUNNING')?.displayName ?? null);
-  readonly #failedName = computed(() => this.store.steps().find((s) => s.status === 'FAILED')?.displayName ?? null);
+  readonly #runningName = computed(() => this.run.steps().find((s) => s.status === 'RUNNING')?.displayName ?? null);
+  readonly #failedName = computed(() => this.run.steps().find((s) => s.status === 'FAILED')?.displayName ?? null);
 
   /** Total shown for an ended run: the reported duration, else where the measured stages end. */
-  readonly #totalMs = computed(() => this.store.totalDurationMs() ?? (this.#measuredMs() > 0 ? this.#measuredMs() : null));
+  readonly #totalMs = computed(() => this.run.totalDurationMs() ?? (this.#measuredMs() > 0 ? this.#measuredMs() : null));
 
   readonly title = computed(() => {
     switch (this.phase()) {
