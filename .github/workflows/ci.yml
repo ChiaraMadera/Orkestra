@@ -80,3 +80,70 @@ jobs:
 
       - name: Build images
         run: docker compose build
+
+  e2e:
+    name: E2E (Playwright, docker compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OLLAMA_URL: http://host.docker.internal:11500/api/generate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: e2e/package.json
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          check-latest: true
+          cache: pnpm
+          cache-dependency-path: e2e/pnpm-lock.yaml
+
+      - name: Install e2e dependencies
+        working-directory: e2e
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: e2e
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start fake Ollama
+        working-directory: e2e
+        run: |
+          nohup pnpm fake-ollama > fake-ollama.log 2>&1 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://localhost:11500/api/tags
+
+      - name: Start the stack
+        run: docker compose up -d --build --wait
+
+      - name: Run e2e tests
+        working-directory: e2e
+        run: pnpm test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Docker compose logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Fake Ollama log
+        if: failure()
+        run: cat e2e/fake-ollama.log || true
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
