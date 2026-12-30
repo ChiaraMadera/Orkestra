@@ -21,61 +21,48 @@ sources:
   - frontend/src/app/components/observatory-log/observatory-log.css
   - frontend/src/app/pages/workbench-page/workbench-page.css
   - frontend/src/app/pages/observatory-page/observatory-page.css
-verified: 03ee780
+verified: cf5f84e
 status: current
 ---
 
 # Orkestra — Design system (sync)
 
 Source of truth, read-only: `frontend/src/styles.css` (all global custom properties are declared in its `:root`).
-`frontend/src/app/app.css` declares **no** custom properties; it only consumes them. The only component-scoped custom
-properties are listed below. Values are copied verbatim from the sources (including casing). Nothing here
-is invented; each value cites its file. Contrast ratios are the ones written in the comments of `frontend/src/styles.css`
-or recorded in `odd/tasks/observatorio.md` (L8); no test checks them. The sheet [system.html](system.html) shows the same values.
-
-**The app is dark only** ([ADR 0012](../docs/adr/0012-dark-only.md)): `:root` declares `color-scheme: dark`, the `--*-dark`
-primitives and, for each, an unsuffixed alias (`--bg-canvas: var(--bg-canvas-dark)`); there are no light tokens, no
-`light-dark()` and no theme toggle. `frontend/src/index.html` has `<meta name="color-scheme" content="dark">` and
-`<meta name="theme-color" content="#0D0D11">`. Fonts are self-hosted and the sheet has no external URL.
-
-The palette is the user's: base `#0D0D11`, panels `#16171D`, 1px borders `#252525`, text `#E5E7EB` / `#9CA3AF`
-(`odd/tasks/observatorio.md` S2), with amber as the accent plus a muted semantic set ([ADR 0010](../docs/adr/0010-muted-semantic-color-palette.md)).
-`--bg-chrome-dark` equals the canvas and `--border-strong-dark` equals `--border-subtle-dark`; elevated
-(`#1e1f26`) and code (`#08080b`) are derived from base and panel by small lightness steps, with no new hue
-(comment in `frontend/src/styles.css`). `#252525` is a divider only; controls use `--control-border`.
+**The app is dark only** ([ADR 0012](../docs/adr/0012-dark-only.md)) and uses the **Patchbay ("Signal Bench")** visual system ([ADR 0014](../docs/adr/0014-patchbay-ui-and-english-localization.md)): `:root` declares `color-scheme: dark`, stratified warm slate-carbon surfaces, pale brass `#D8C27A` as the single active/primary CTA accent, 3 distinct stage colors (`#6EA8E6`, `#A98BDB`, `#55BFC2`), and 5 Observatory model identities (`--model-1..5`). `frontend/src/index.html` declares `<meta name="color-scheme" content="dark">` and `<meta name="theme-color" content="#131513">`. Fonts are self-hosted (`@fontsource/ibm-plex-sans`, `@fontsource/jetbrains-mono`).
 
 ## Colors — dark primitives
 
 | Token | Value | Usage | Source |
 | --- | --- | --- | --- |
-| `--bg-canvas-dark` | `#0d0d11` | Page background | `frontend/src/styles.css` |
-| `--bg-chrome-dark` | `#0d0d11` | Top bar | `frontend/src/styles.css` |
-| `--bg-surface-dark` | `#16171d` | Panels, inputs | `frontend/src/styles.css` |
-| `--bg-elevated-dark` | `#1e1f26` | Hover, raised surfaces | `frontend/src/styles.css` |
-| `--bg-code-dark` | `#08080b` | Code output background | `frontend/src/styles.css` |
-| `--border-subtle-dark` | `#252525` | Hairlines, dividers (not a control border) | `frontend/src/styles.css` |
-| `--border-strong-dark` | `#252525` | Top bar bottom border, connectors | `frontend/src/styles.css` |
-| `--control-border-dark` | `#6b7280` | Border of selects, textarea and buttons, baselines of the races (3:1) (3.70:1 on panel, 4.01:1 on base) | `frontend/src/styles.css` |
-| `--text-primary-dark` | `#e5e7eb` | Body and headings | `frontend/src/styles.css` |
-| `--text-secondary-dark` | `#9ca3af` | Secondary text, metadata | `frontend/src/styles.css` |
-| `--text-muted-dark` | `#8b929e` | Muted text (5.71:1 on panel, 5.24:1 on elevated) | `frontend/src/styles.css` |
-| `--accent-dark` | `#e5a93c` | Amber: active indicator (current link, selected tab/mark, running stage, "ahora"), solid primary CTA (`Ejecutar`, `Usar esta especificación`), focus ring | `frontend/src/styles.css` |
-| `--accent-tint-dark` | `rgba(229, 169, 60, 0.12)` | Selected row / selection background | `frontend/src/styles.css` |
-| `--accent-ink-dark` | `#0d0d11` | Text on solid accent fill (primary buttons, skip link) | `frontend/src/styles.css` |
-| `--status-run-dark` | `#e5a93c` | RUNNING (amber) | `frontend/src/styles.css` |
-| `--status-ok-dark` | `#78be87` | COMPLETED (muted green) | `frontend/src/styles.css` |
-| `--status-err-dark` | `#e5776e` | FAILED; cancel action (muted red) | `frontend/src/styles.css` |
-| `--status-cancel-dark` | `#9ca3af` | CANCELLED (neutral, with hollow square) | `frontend/src/styles.css` |
-| `--model-1-dark` | `#6ea8e6` | Model identity 1 (blue, circle) | `frontend/src/styles.css` |
-| `--model-2-dark` | `#a98bdb` | Model identity 2 (violet, square) | `frontend/src/styles.css` |
-| `--model-3-dark` | `#55bfc2` | Model identity 3 (teal, triangle) | `frontend/src/styles.css` |
-| `--model-4-dark` | `#d49b6a` | Model identity 4 (warm ochre, diamond) | `frontend/src/styles.css` |
-| `--model-5-dark` | `#c984a0` | Model identity 5 (muted rose, hexagon) | `frontend/src/styles.css` |
-| `--ramp-1-dark` | `#a6d6af` | History stacked bar, completed, light green (position 0) | `frontend/src/styles.css` |
-| `--ramp-2-dark` | `#78be87` | History stacked bar, completed, medium green (positions 1 and 3) | `frontend/src/styles.css` |
-| `--ramp-3-dark` | `#4e9560` | History stacked bar, completed, dark green (position 2) | `frontend/src/styles.css` |
-| `--scroll-track-dark` | `#0d0d11` | Scrollbar track | `frontend/src/styles.css` |
-| `--scroll-thumb-dark` | `#3a3b42` | Scrollbar thumb | `frontend/src/styles.css` |
+| `--bg-canvas-dark` | `#131513` | Chassis background (with subtle brass/slate ambient wash + 20px dot-matrix) | `frontend/src/styles.css` |
+| `--bg-chrome-dark` | `#131513` | Top bar | `frontend/src/styles.css` |
+| `--bg-surface-dark` | `#1c1f1b` | Anodized decks and panels | `frontend/src/styles.css` |
+| `--bg-deck-head-dark` | `#232722` | Machined deck headers | `frontend/src/styles.css` |
+| `--bg-elevated-dark` | `#2a2f28` | Hover, active segmented controls | `frontend/src/styles.css` |
+| `--bg-code-dark` | `#101210` | Recessed prompt well, code output, trace table and race wells | `frontend/src/styles.css` |
+| `--border-subtle-dark` | `#323730` | Hairline rails and deck dividers | `frontend/src/styles.css` |
+| `--border-strong-dark` | `#323730` | Top bar bottom border, connectors | `frontend/src/styles.css` |
+| `--control-border-dark` | `#5a6256` | Control borders (selects, buttons, race baselines; ≥ 3:1 non-text contrast) | `frontend/src/styles.css` |
+| `--text-primary-dark` | `#efefe9` | Primary headings and body | `frontend/src/styles.css` |
+| `--text-secondary-dark` | `#a0a59a` | Secondary text, metadata | `frontend/src/styles.css` |
+| `--text-muted-dark` | `#7b8075` | Muted labels and axis ticks | `frontend/src/styles.css` |
+| `--accent-dark` | `#d8c27a` | Pale brass: active nav/stage, solid primary CTA (`Run`, `Use this specification`), focus ring | `frontend/src/styles.css` |
+| `--accent-tint-dark` | `rgba(216, 194, 122, 0.14)` | Selected row / text selection | `frontend/src/styles.css` |
+| `--accent-ink-dark` | `#131513` | Text on solid brass fill | `frontend/src/styles.css` |
+| `--status-run-dark` | `#d8c27a` | RUNNING (pale brass) | `frontend/src/styles.css` |
+| `--status-ok-dark` | `#6fbf86` | COMPLETED (sage green) | `frontend/src/styles.css` |
+| `--status-err-dark` | `#e06b63` | FAILED; cancel button border (muted red) | `frontend/src/styles.css` |
+| `--status-cancel-dark` | `#969a90` | CANCELLED (neutral, with hollow □) | `frontend/src/styles.css` |
+| `--stage-1-dark` / `--ramp-1-dark` | `#6ea8e6` | Stage 1 identity across Workbench, Replay and History (steel blue) | `frontend/src/styles.css` |
+| `--stage-2-dark` / `--ramp-2-dark` | `#a98bdb` | Stage 2 identity across Workbench, Replay and History (muted violet) | `frontend/src/styles.css` |
+| `--stage-3-dark` / `--ramp-3-dark` | `#55bfc2` | Stage 3 identity across Workbench, Replay and History (muted teal) | `frontend/src/styles.css` |
+| `--model-1-dark` | `#6ea8e6` | Observatory model 1 (blue, circle ○) | `frontend/src/styles.css` |
+| `--model-2-dark` | `#a98bdb` | Observatory model 2 (violet, square □) | `frontend/src/styles.css` |
+| `--model-3-dark` | `#55bfc2` | Observatory model 3 (teal, triangle △) | `frontend/src/styles.css` |
+| `--model-4-dark` | `#d49b6a` | Observatory model 4 (warm ochre, diamond ◇) | `frontend/src/styles.css` |
+| `--model-5-dark` | `#c984a0` | Observatory model 5 (muted rose, hexagon ⬡) | `frontend/src/styles.css` |
+| `--scroll-track-dark` | `#131513` | Scrollbar track | `frontend/src/styles.css` |
+| `--scroll-thumb-dark` | `#40463d` | Scrollbar thumb | `frontend/src/styles.css` |
 
 ## Colors — semantic aliases (what components consume)
 
@@ -158,7 +145,7 @@ Status is never color alone: symbol or shape plus the word (`status-mark.ts`, `.
 | `--space-4` | `1rem` | 16px | `frontend/src/styles.css` |
 | `--space-5` | `1.5rem` | 24px | `frontend/src/styles.css` |
 | `--space-6` | `2rem` | 32px | `frontend/src/styles.css` |
-| `--column-width` | `928px` | Width of the reading column (`.reading-column`) | `frontend/src/styles.css` |
+| `--column-width` | `1040px` | Width of the unified Patchbay bench (`.reading-column`) | `frontend/src/styles.css` |
 
 The column components use fixed pixel paddings and gaps (`14px`, `12px`, `8px`, `6px`) instead of these tokens (`prompt-bar.css`, `observatory-*.css`).
 
