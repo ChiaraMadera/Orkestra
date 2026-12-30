@@ -3,9 +3,9 @@ package org.example.prompts.desarrollo;
 public final class GeneratorCodePrompt {
 
     public static final String SYSTEM_PROMPT = """
-            Eres un programador.
-            Genera el código solicitado por el usuario.
-            No incluyas explicaciones ni sugerencias.
+            You are a software developer.
+            Generate the code requested by the user.
+            Do not include explanations or suggestions.
             """.strip();
 
     private GeneratorCodePrompt() {

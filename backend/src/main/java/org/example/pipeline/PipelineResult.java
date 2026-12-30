@@ -23,7 +23,7 @@ public record PipelineResult(
         Objects.requireNonNull(status, "status");
         steps = steps == null ? List.of() : List.copyOf(steps);
         if (totalDurationMs < 0) {
-            throw new IllegalArgumentException("totalDurationMs no puede ser negativo");
+            throw new IllegalArgumentException("totalDurationMs must not be negative");
         }
     }
 }

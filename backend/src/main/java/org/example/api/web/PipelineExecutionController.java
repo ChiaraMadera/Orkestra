@@ -63,7 +63,7 @@ public class PipelineExecutionController {
     @PostMapping(value = "/pipelines/{id}/stream", produces = TEXT_EVENT_STREAM_UTF8)
     public SseEmitter streamPipeline(@PathVariable String id, @RequestBody(required = false) ExecuteRequest request) {
         PipelineDefinition pipeline = pipelineRegistry.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pipeline no encontrado: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pipeline not found: " + id));
         validateRequest(request);
         return startStream(pipeline, request.input(), request.model());
     }
@@ -71,7 +71,7 @@ public class PipelineExecutionController {
     @PostMapping(value = "/agents/{id}/stream", produces = TEXT_EVENT_STREAM_UTF8)
     public SseEmitter streamAgent(@PathVariable String id, @RequestBody(required = false) ExecuteRequest request) {
         AgentDefinition agent = agentRegistry.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agente no encontrado: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found: " + id));
         validateRequest(request);
 
         PipelineDefinition singleStep = new PipelineDefinition(
@@ -126,7 +126,7 @@ public class PipelineExecutionController {
                 }
             } catch (Exception ex) {
                 finished.set(true);
-                log.error("Error inesperado ejecutando pipeline {}", pipeline.id(), ex);
+                log.error("Unexpected error executing pipeline {}", pipeline.id(), ex);
                 if (!cancelled.get()) {
                     emitter.completeWithError(ex);
                 }
@@ -158,7 +158,7 @@ public class PipelineExecutionController {
 
     private static void validateRequest(ExecuteRequest request) {
         if (request == null || request.input() == null || request.input().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El campo 'input' es obligatorio");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The 'input' field is required");
         }
     }
 }

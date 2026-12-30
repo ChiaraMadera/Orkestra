@@ -64,16 +64,16 @@ public class Console {
             try {
                 option = Integer.parseInt(line);
             } catch (NumberFormatException e) {
-                out.println("Error: debe ingresar un número válido.");
+                out.println("Error: you must enter a valid number.");
                 continue;
             }
 
             if (option == 0) {
-                out.println("Saliendo.....");
+                out.println("Exiting...");
                 return;
             }
             if (option < 1 || option > agents.size()) {
-                out.println("Opción inválida, vuelva a intentar.");
+                out.println("Invalid option, please try again.");
                 continue;
             }
 
@@ -85,7 +85,7 @@ public class Console {
                 return;
             }
             if (prompt.isEmpty()) {
-                out.println("La entrada no puede estar vacía.");
+                out.println("Input must not be empty.");
                 continue;
             }
 
@@ -108,11 +108,11 @@ public class Console {
     }
 
     private void printMenu(List<AgentDefinition> agents) {
-        out.println("Seleccione una opción:");
+        out.println("Select an option:");
         for (int i = 0; i < agents.size(); i++) {
             out.println((i + 1) + "- " + agents.get(i).displayName());
         }
-        out.println("0- Salir");
+        out.println("0- Exit");
     }
 
     /** Devuelve la línea sin espacios, o {@code null} si la entrada terminó. */

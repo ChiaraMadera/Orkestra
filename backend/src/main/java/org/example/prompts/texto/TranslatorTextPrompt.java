@@ -2,7 +2,7 @@ package org.example.prompts.texto;
 
 public final class TranslatorTextPrompt {
 
-    public static final String SYSTEM_PROMPT = "Traduce el siguiente texto al castellano.";
+    public static final String SYSTEM_PROMPT = "Translate the following text to Spanish.";
 
     private TranslatorTextPrompt() {
     }

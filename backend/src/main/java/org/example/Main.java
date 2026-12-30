@@ -20,7 +20,7 @@ public class Main {
         try {
             config = Config.load();
         } catch (ConfigException e) {
-            System.err.println("Configuración inválida: " + e.getMessage());
+            System.err.println("Invalid configuration: " + e.getMessage());
             System.exit(1);
             return;
         }

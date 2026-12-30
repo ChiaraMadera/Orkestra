@@ -29,14 +29,14 @@ class ConsoleTest {
     void opcionInvalidaMuestraError() {
         LlmClient client = prompt -> "ok";
         String output = run("99\n0\n", client);
-        assertTrue(output.contains("Opción inválida"));
+        assertTrue(output.contains("Invalid option"));
     }
 
     @Test
     void entradaNoNumericaMuestraError() {
         LlmClient client = prompt -> "ok";
         String output = run("abc\n0\n", client);
-        assertTrue(output.contains("debe ingresar un número válido"));
+        assertTrue(output.contains("must enter a valid number"));
     }
 
     @Test
@@ -44,20 +44,20 @@ class ConsoleTest {
         LlmClient client = prompt -> "ok";
         // option 1 then empty line
         String output = run("1\n\n0\n", client);
-        assertTrue(output.contains("La entrada no puede estar vacía"));
+        assertTrue(output.contains("Input must not be empty"));
     }
 
     @Test
     void ejecutaAgenteYmuestraResultado() {
-        LlmClient client = prompt -> "respuesta del modelo";
-        String output = run("1\nhola\n0\n", client);
-        assertTrue(output.contains("respuesta del modelo"));
+        LlmClient client = prompt -> "model response";
+        String output = run("1\nhello\n0\n", client);
+        assertTrue(output.contains("model response"));
     }
 
     @Test
     void fallaDelClienteSeMuestra() {
         LlmClient client = prompt -> { throw new LlmClientException("boom"); };
-        String output = run("1\nhola\n0\n", client);
+        String output = run("1\nhello\n0\n", client);
         assertTrue(output.contains("Error: boom"));
     }
 
@@ -65,7 +65,7 @@ class ConsoleTest {
     void salirTermina() {
         LlmClient client = prompt -> "ok";
         String output = run("0\n", client);
-        assertTrue(output.toLowerCase().contains("saliendo"));
+        assertTrue(output.toLowerCase().contains("exiting"));
     }
 
     @Test

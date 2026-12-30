@@ -20,13 +20,13 @@ public record PipelineDefinition(
         requireText(description, "description");
         Objects.requireNonNull(steps, "steps");
         if (steps.isEmpty()) {
-            throw new IllegalArgumentException("El pipeline debe contener al menos un paso");
+            throw new IllegalArgumentException("Pipeline must contain at least one step");
         }
         Set<String> seenStepIds = new HashSet<>();
         for (PipelineStep step : steps) {
             Objects.requireNonNull(step, "step");
             if (!seenStepIds.add(step.stepId())) {
-                throw new IllegalArgumentException("stepId duplicado en pipeline: " + step.stepId());
+                throw new IllegalArgumentException("Duplicate stepId in pipeline: " + step.stepId());
             }
         }
         steps = List.copyOf(steps);
@@ -34,7 +34,7 @@ public record PipelineDefinition(
 
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("'" + field + "' no puede estar vacío");
+            throw new IllegalArgumentException("'" + field + "' must not be blank");
         }
     }
 }

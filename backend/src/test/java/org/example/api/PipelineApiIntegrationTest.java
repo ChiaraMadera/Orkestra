@@ -137,9 +137,9 @@ class PipelineApiIntegrationTest {
         mockMvc.perform(get("/api/pipelines"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", contains("code-dev-pipeline", "bugfix-pipeline", "user-stories-pipeline")))
-                .andExpect(jsonPath(bugfix + ".displayName", contains("Diagnóstico → Corrección → Test de regresión")))
+                .andExpect(jsonPath(bugfix + ".displayName", contains("Diagnose → Fix → Regression test")))
                 .andExpect(jsonPath(bugfix + ".steps[*].agentId", contains("bug-diagnoser", "bug-fixer", "test-generator")))
-                .andExpect(jsonPath(stories + ".displayName", contains("Historias → Criterios → Gherkin")))
+                .andExpect(jsonPath(stories + ".displayName", contains("Stories → Criteria → Gherkin")))
                 .andExpect(jsonPath(stories + ".steps[*].agentId", contains("story-writer", "gherkin-writer")));
     }
 

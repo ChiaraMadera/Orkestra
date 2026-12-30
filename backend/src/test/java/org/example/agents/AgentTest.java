@@ -27,10 +27,10 @@ class AgentTest {
 
     @Test
     void generadorDelegaPromptYDevuelveRespuesta() {
-        LlmClient client = recordingClient("Genera el código", "public class Foo {}");
+        LlmClient client = recordingClient("Generate the code", "public class Foo {}");
         IAgent agent = new PromptAgent(client, GeneratorCodePrompt::build);
 
-        assertEquals("public class Foo {}", agent.execute("haz una clase Foo"));
+        assertEquals("public class Foo {}", agent.execute("create a Foo class"));
     }
 
     @Test
@@ -39,7 +39,7 @@ class AgentTest {
         LlmClient client = new LlmClient() {
             @Override
             public String generate(String prompt) {
-                throw new AssertionError("Debía invocar generate(LlmRequest)");
+                throw new AssertionError("Expected generate(LlmRequest) to be called");
             }
 
             @Override
@@ -51,10 +51,10 @@ class AgentTest {
 
         IAgent agent = new PromptAgent(client, GeneratorCodePrompt.SYSTEM_PROMPT, 0.2);
 
-        String result = agent.execute("crea Foo", "qwen2.5-coder:7b");
+        String result = agent.execute("create Foo", "qwen2.5-coder:7b");
 
         assertEquals("public class Foo {}", result);
-        assertEquals("crea Foo", captured.get().prompt());
+        assertEquals("create Foo", captured.get().prompt());
         assertEquals(GeneratorCodePrompt.SYSTEM_PROMPT, captured.get().systemPrompt());
         assertEquals("qwen2.5-coder:7b", captured.get().model());
         assertEquals(0.2, captured.get().temperature());
@@ -62,7 +62,7 @@ class AgentTest {
 
     @Test
     void traductorDelegaPromptYDevuelveRespuesta() {
-        LlmClient client = recordingClient("Traduce", "Hola mundo");
+        LlmClient client = recordingClient("Translate", "Hola mundo");
         IAgent agent = new PromptAgent(client, TranslatorTextPrompt::build);
 
         assertEquals("Hola mundo", agent.execute("Hello world"));
@@ -73,13 +73,13 @@ class AgentTest {
         LlmClient streamingClient = new LlmClient() {
             @Override
             public String generate(String prompt) {
-                throw new AssertionError("No debía llamar a generate()");
+                throw new AssertionError("Should not call generate()");
             }
 
             @Override
             public String generateStreaming(String prompt, Consumer<String> onChunk) {
-                if (!prompt.contains("Traduce")) {
-                    throw new AssertionError("Prompt inesperado: " + prompt);
+                if (!prompt.contains("Translate")) {
+                    throw new AssertionError("Unexpected prompt: " + prompt);
                 }
                 onChunk.accept("Hola ");
                 onChunk.accept("mundo");
