@@ -61,6 +61,9 @@ public class PipelineExecutionController {
             ExecutorService streamingExecutor,
             ScheduledExecutorService sseHeartbeatScheduler,
             @Value("${app.sse.heartbeat-seconds:15}") long heartbeatSeconds) {
+        if (heartbeatSeconds < 1) {
+            throw new IllegalArgumentException("app.sse.heartbeat-seconds must be at least 1, was " + heartbeatSeconds);
+        }
         this.pipelineRegistry = pipelineRegistry;
         this.agentRegistry = agentRegistry;
         this.pipelineExecutor = pipelineExecutor;
