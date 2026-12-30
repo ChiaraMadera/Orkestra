@@ -6,7 +6,7 @@ sources:
   - backend/src/main/java/org/example/ui/Console.java
   - backend/pom.xml
   - README.md
-verified: TBD
+verified: 40d6304
 status: current
 ---
 

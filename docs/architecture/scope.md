@@ -21,7 +21,7 @@ sources:
   - frontend/src/app/components/observatory-race/**
   - frontend/src/styles.css
   - frontend/src/app/core/utils/observatory.ts
-verified: bea759a
+verified: 40d6304
 status: current
 ---
 

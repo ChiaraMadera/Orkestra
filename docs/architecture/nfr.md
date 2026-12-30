@@ -34,7 +34,7 @@ sources:
   - .github/workflows/ci.yml
   - odd/tasks/redesign-instrument-console.md
   - odd/tasks/observatorio.md
-verified: 03ee780
+verified: 40d6304
 status: current
 ---
 

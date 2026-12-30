@@ -15,7 +15,7 @@ sources:
   - backend/src/main/java/org/example/api/persistence/**
   - frontend/src/app/core/services/**
   - frontend/src/app/app.routes.ts
-verified: 03ee780
+verified: 40d6304
 status: current
 ---
 

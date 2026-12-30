@@ -7,7 +7,7 @@ sources:
   - backend/pom.xml
   - backend/Dockerfile
   - docker-compose.yml
-verified: 5b9d53a
+verified: 40d6304
 status: current
 ---
 
