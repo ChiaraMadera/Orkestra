@@ -166,15 +166,15 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 ## Tests
 
 ```bash
-# Backend — 63 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
+# Backend — 74 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
 mvn -f backend/pom.xml test
 
-# Frontend — 311 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatory, errores), luego build de producción
+# Frontend — 322 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatory, errores), luego build de producción
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) corre los tests del backend y los tests + build del frontend en cada push y pull request.
+GitHub Actions (`.github/workflows/ci.yml`) corre los tests del backend, el lint, la auditoría de dependencias, los tests y el build del frontend, y un build de las imágenes Docker en cada push y pull request.
 
 ---
 
