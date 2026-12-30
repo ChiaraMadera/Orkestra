@@ -3,7 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Topbar } from './components/topbar/topbar';
+import { AnnouncerStore } from './core/state/announcer.store';
+import { liveRunView } from './core/state/live-run-view';
 import { RUN_VIEW } from './core/state/run-view';
+import { RunStore } from './core/state/run.store';
 import { PromptPreset, WorkbenchStore } from './core/state/workbench.store';
 
 export type { PromptPreset } from './core/state/workbench.store';
@@ -25,12 +28,18 @@ const OBSERVATORY_HEADING_ID = 'observatory-heading';
   selector: 'app-root',
   imports: [RouterOutlet, Topbar],
   // The workbench's live run is the default RUN_VIEW; the run detail page provides its own.
-  providers: [WorkbenchStore, { provide: RUN_VIEW, useExisting: WorkbenchStore }],
+  providers: [
+    AnnouncerStore,
+    RunStore,
+    WorkbenchStore,
+    { provide: RUN_VIEW, useFactory: () => liveRunView(inject(RunStore), inject(WorkbenchStore)) },
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App implements OnInit {
   readonly store = inject(WorkbenchStore);
+  readonly announcer = inject(AnnouncerStore);
 
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

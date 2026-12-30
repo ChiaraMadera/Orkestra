@@ -3,7 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ObservatoryChart } from '../../components/observatory-chart/observatory-chart';
 import { ObservatoryData } from '../../components/observatory-data/observatory-data';
 import { ObservatoryFilters, PipelineOption } from '../../components/observatory-filters/observatory-filters';
+import { CatalogStore } from '../../core/state/catalog.store';
 import { HistoryStore } from '../../core/state/history.store';
+import { AnnouncerStore } from '../../core/state/announcer.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { Period, buildObservatory, formatDayYear, trendDomain } from '../../core/utils/observatory';
@@ -33,7 +35,9 @@ type PlotState = 'loading' | 'error' | 'no-runs' | 'pipeline-empty' | 'period-em
 })
 export class ObservatoryPage {
   readonly store = inject(WorkbenchStore);
+  readonly announcer = inject(AnnouncerStore);
   readonly history = inject(HistoryStore);
+  private readonly catalog = inject(CatalogStore);
   private readonly clock = inject(CLOCK);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
@@ -42,7 +46,7 @@ export class ObservatoryPage {
 
   /** Pipelines of the catalog plus any other (non-agent) target found in the history. */
   readonly pipelineOptions = computed<PipelineOption[]>(() => {
-    const options = this.store.pipelines().map((p) => ({
+    const options = this.catalog.pipelines().map((p) => ({
       id: p.id,
       name: p.displayName,
       label: p.steps.length > 0 ? p.steps.map((s) => s.displayName).join(' → ') : p.displayName,
@@ -137,11 +141,11 @@ export class ObservatoryPage {
     const period = this.periodText();
     const { observations, runs } = view.counts;
     if (observations === 0) {
-      this.store.announce(`${name}: no runs in ${period}.`);
+      this.announcer.announce(`${name}: no runs in ${period}.`);
       return;
     }
     const obs = observations === 1 ? '1 observation' : `${observations} observations`;
     const ex = runs === 1 ? '1 run' : `${runs} runs`;
-    this.store.announce(`${name}, ${period}: ${obs} from ${ex}.`);
+    this.announcer.announce(`${name}, ${period}: ${obs} from ${ex}.`);
   }
 }

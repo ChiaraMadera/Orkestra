@@ -1,15 +1,15 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { RunDetailDto, StepViewState } from '../../core/models/api.models';
 import { RunView, visibleStepsOf } from '../../core/state/run-view';
-import { WorkbenchStore } from '../../core/state/workbench.store';
+import { AnnouncerStore } from '../../core/state/announcer.store';
 
 /**
  * Page-local, read-only {@link RunView} of one saved run (route `/historial/:id`). It only reads the
- * workbench store (history for the medians, the shared announcer) and never writes its run state.
+ * shared announcer and never touches the workbench's run state.
  */
 @Injectable()
 export class SavedRunView implements RunView {
-  readonly #store = inject(WorkbenchStore);
+  readonly #announcer = inject(AnnouncerStore);
 
   readonly #detail = signal<RunDetailDto | null>(null);
   readonly #activeStepIndex = signal(0);
@@ -81,7 +81,7 @@ export class SavedRunView implements RunView {
     try {
       await navigator.clipboard.writeText(step.output);
       this.#copiedStepId.set(step.stepId);
-      this.#store.announce(`Output from ${step.displayName} copied to clipboard.`);
+      this.#announcer.announce(`Output from ${step.displayName} copied to clipboard.`);
       if (this.#copyTimer !== null) {
         clearTimeout(this.#copyTimer);
       }
@@ -92,7 +92,7 @@ export class SavedRunView implements RunView {
         }
       }, 2000);
     } catch {
-      this.#store.announce('The browser blocked clipboard access.');
+      this.#announcer.announce('The browser blocked clipboard access.');
     }
   }
 }

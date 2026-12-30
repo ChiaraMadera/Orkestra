@@ -1,7 +1,9 @@
 import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RunStepSummaryDto, RunSummaryDto } from '../../core/models/api.models';
+import { CatalogStore } from '../../core/state/catalog.store';
 import { HistoryStore } from '../../core/state/history.store';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 import { CLOCK } from '../../core/utils/clock';
 import { formatSeconds, formatShortDate, formatTimestamp, statusLabel } from '../../core/utils/formatters';
@@ -59,7 +61,9 @@ export interface HistoryGroup {
 })
 export class HistoryPanel {
   readonly store = inject(WorkbenchStore);
+  readonly run = inject(RunStore);
   readonly history = inject(HistoryStore);
+  private readonly catalog = inject(CatalogStore);
   /** Id of the projected title that names the table's scroll region. */
   readonly titleId = input.required<string>();
   private readonly clock = inject(CLOCK);
@@ -128,7 +132,7 @@ export class HistoryPanel {
 
   /** Stage names of the run's pipeline: the catalog's, else the run's own steps. */
   private stageList(run: RunSummaryDto): string {
-    const catalog = this.store.pipelines().find((pipeline) => pipeline.id === run.pipelineId);
+    const catalog = this.catalog.pipelines().find((pipeline) => pipeline.id === run.pipelineId);
     const names = catalog
       ? catalog.steps.map((step) => step.displayName)
       : [...(run.steps ?? [])].sort((a, b) => a.stepIndex - b.stepIndex).map((step) => step.displayName);

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
-import { WorkbenchStore } from '../../core/state/workbench.store';
+import { AnnouncerStore } from '../../core/state/announcer.store';
 import {
   Observation,
   Observatory,
@@ -53,7 +53,7 @@ export class ObservatoryChart {
   readonly view = input.required<Observatory>();
   readonly time = input.required<TimeDomain | null>();
 
-  private readonly store = inject(WorkbenchStore);
+  private readonly announcer = inject(AnnouncerStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly #hover = signal<string | null>(null);
@@ -224,7 +224,7 @@ export class ObservatoryChart {
         this.#skipFocus = null;
       }
     }
-    this.store.announce('Detail closed.');
+    this.announcer.announce('Detail closed.');
   }
 
   /** A click outside the points and the tooltip drops the pinned detail. */

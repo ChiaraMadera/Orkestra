@@ -4,6 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { ErrorBanner } from '../../components/error-banner/error-banner';
 import { PromptBar } from '../../components/prompt-bar/prompt-bar';
 import { RunColumn } from '../../components/run-column/run-column';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 
 /**
@@ -19,6 +20,7 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
 })
 export class WorkbenchPage {
   readonly store = inject(WorkbenchStore);
+  readonly run = inject(RunStore);
 
   /**
    * The error is already shown, as an alert, in the section of the stage that failed (its own
@@ -28,7 +30,7 @@ export class WorkbenchPage {
     const message = this.store.errorMessage();
     return (
       message !== null &&
-      this.store.steps().some((s) => s.status === 'FAILED' && !!s.errorMessage && message.includes(s.errorMessage))
+      this.run.steps().some((s) => s.status === 'FAILED' && !!s.errorMessage && message.includes(s.errorMessage))
     );
   });
 

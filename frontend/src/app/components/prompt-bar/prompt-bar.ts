@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
+import { CatalogStore } from '../../core/state/catalog.store';
+import { RunStore } from '../../core/state/run.store';
 import { WorkbenchStore } from '../../core/state/workbench.store';
 
 /**
@@ -21,9 +23,11 @@ import { WorkbenchStore } from '../../core/state/workbench.store';
 })
 export class PromptBar {
   readonly store = inject(WorkbenchStore);
+  readonly run = inject(RunStore);
+  readonly catalog = inject(CatalogStore);
 
   /** Tooltip of the locked controls while a run is active. */
-  readonly lockReason = computed(() => (this.store.isRunning() ? 'Locked while running' : null));
+  readonly lockReason = computed(() => (this.run.isRunning() ? 'Locked while running' : null));
 
   onTextareaKeydown(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && this.store.canSubmit()) {

@@ -8,7 +8,7 @@
     @if (time(); as t) {
       <span class="run-time">{{ t }}</span>
     }
-    @if (phase() === 'completed' && store.savedNotice()) {
+    @if (phase() === 'completed' && run.savedNotice()) {
       <!-- Visual only: the single live region already announced the save. -->
       <span class="saved-notice">
         <span>Saved · <a routerLink="/historial">View in history</a></span>
@@ -16,7 +16,7 @@
           type="button"
           class="notice-close"
           aria-label="Dismiss saved run notice"
-          (click)="store.dismissSavedNotice()"
+          (click)="run.dismissSavedNotice()"
         >
           <svg aria-hidden="true" viewBox="0 0 10 10"><path d="m2.5 2.5 5 5M7.5 2.5l-5 5" stroke="currentColor" stroke-width="1.5" /></svg>
         </button>

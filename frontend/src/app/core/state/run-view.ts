@@ -9,7 +9,7 @@ export interface IndexedStep {
 
 /**
  * What the run views (waterfall, output panel, stage output) read and do. The workbench's live run
- * implements it with {@link WorkbenchStore} (provided by `App`); the run detail page provides a
+ * is `liveRunView` over `RunStore` and the selection (provided by `App`); the run detail page provides a
  * page-local, read-only saved run (`SavedRunView`), so viewing a saved run never touches the workbench.
  */
 export interface RunView {

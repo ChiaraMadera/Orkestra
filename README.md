@@ -131,7 +131,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 │       ├── components/       # topbar (navigation), prompt-bar, run-column, stage-section (Workbench column), history-panel, pipeline-stage + output-panel (run detail), observatory-* (Observatorio column)…
 │       ├── core/models/      # TypeScript contracts mirroring backend ApiDtos
 │       ├── core/services/    # ApiService, SseStreamService (Fetch + AbortController)
-│       ├── core/state/       # WorkbenchStore (read-only signals + explicit transitions)
+│       ├── core/state/       # WorkbenchStore, RunStore, CatalogStore, HistoryStore (read-only signals + explicit transitions)
 │       ├── core/utils/       # latency (medians, scale), stage-row, observatory (best model per stage, trend), presets, formatters…
 │       └── app.*             # Root shell wiring the components
 └── docker-compose.yml

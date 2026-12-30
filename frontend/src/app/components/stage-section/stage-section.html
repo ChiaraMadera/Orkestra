@@ -61,11 +61,11 @@
         <button
           type="button"
           class="copy"
-          [class.copied]="store.copiedStepId() === row().step.stepId"
+          [class.copied]="run.copiedStepId() === row().step.stepId"
           [attr.aria-label]="'Copy output from ' + row().step.displayName"
-          (click)="store.copyOutput(row().step)"
+          (click)="run.copyOutput(row().step)"
         >
-          @if (store.copiedStepId() === row().step.stepId) {
+          @if (run.copiedStepId() === row().step.stepId) {
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M4.5 10.5 8 14l7.5-8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
