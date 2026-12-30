@@ -48,6 +48,7 @@ The [Observatorio](glossary.md#observatorio) shows only your real runs: it needs
 | [0012](adr/0012-dark-only.md) | Dark only: no light theme, toggle or theme service. |
 | [0013](adr/0013-remove-the-swing-window.md) | Remove the Swing window, FlatLaf and `ResultExporter`; the text console stays as the second adapter. |
 | [0014](adr/0014-patchbay-ui-and-english-localization.md) | Unified `1040px` Patchbay UI, warm slate-carbon + pale brass palette, modern web primitives, and full English localization. |
+| [0015](adr/0015-flyway-migrations.md) | Flyway migrations replace `ddl-auto=update`; existing H2 files are baselined at version 1. |
 
 ## Planned
 
