@@ -41,6 +41,8 @@ const DETAIL = {
 };
 
 const globalStyles = readFileSync('src/styles.css', 'utf8');
+const promptBarStyles = readFileSync('src/app/components/prompt-bar/prompt-bar.css', 'utf8');
+const stageSectionStyles = readFileSync('src/app/components/stage-section/stage-section.css', 'utf8');
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Unified Editorial Instrument redesign (S1, S2)', () => {
@@ -141,5 +143,22 @@ describe('Unified Editorial Instrument redesign (S1, S2)', () => {
       shapes.push(svg.innerHTML.trim());
     }
     expect(new Set(shapes).size).toBe(5);
+  });
+
+  it('applies modern CSS primitives with progressive fallbacks (S3)', () => {
+    expect(globalStyles).toContain('interpolate-size: allow-keywords');
+    expect(globalStyles).toContain('text-wrap: balance');
+    expect(globalStyles).toContain('text-wrap: pretty');
+    expect(globalStyles).toContain('@supports (appearance: base-select)');
+    expect(globalStyles).toContain('@media (forced-colors: active)');
+    expect(globalStyles).toContain('color-mix(in oklab,');
+    expect(globalStyles).not.toContain('color-mix(in oklch');
+
+    expect(promptBarStyles).toContain('field-sizing: content');
+    expect(promptBarStyles).toContain('min-block-size: 4lh');
+    expect(promptBarStyles).toContain('max-block-size: 14lh');
+
+    expect(stageSectionStyles).toContain('container: stage-row / inline-size');
+    expect(stageSectionStyles).toContain('@container stage-row');
   });
 });

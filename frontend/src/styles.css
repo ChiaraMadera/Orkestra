@@ -84,6 +84,7 @@
 
   accent-color: var(--accent);
   scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  interpolate-size: allow-keywords;
 }
 
 @supports not (scrollbar-color: auto) {
@@ -117,6 +118,16 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 ::selection {
@@ -231,7 +242,53 @@ button {
   cursor: pointer;
   min-block-size: 28px;
   field-sizing: content;
-  max-width: 100%;
+  max-inline-size: min(50ch, 100%);
+}
+
+@supports (appearance: base-select) {
+  .quiet-select::after {
+    display: none;
+  }
+
+  .quiet-select select,
+  .quiet-select select::picker(select) {
+    appearance: base-select;
+  }
+
+  .quiet-select select {
+    padding-inline-end: 4px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .quiet-select select::picker-icon {
+    color: var(--text-secondary);
+    font-size: 0.75em;
+  }
+
+  .quiet-select select::picker(select) {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--control-border);
+    border-radius: 4px;
+    padding: 4px;
+    margin-block-start: 4px;
+  }
+
+  .quiet-select select option {
+    padding: 6px 10px;
+    border-radius: 3px;
+  }
+
+  .quiet-select select option:hover,
+  .quiet-select select option:focus-visible {
+    background: var(--bg-elevated);
+    background: color-mix(in oklab, var(--bg-surface), white 8%);
+  }
+
+  .quiet-select select option::checkmark {
+    color: var(--accent);
+  }
 }
 
 .quiet-select select:hover:not(:disabled) {
@@ -354,6 +411,7 @@ button {
   border-color: var(--control-border);
   color: var(--text-primary);
   background: var(--bg-elevated);
+  background: color-mix(in oklab, var(--bg-surface), white 8%);
 }
 
 .ghost-btn:disabled {
@@ -415,6 +473,28 @@ button {
 .status-pill[data-status='CANCELLED'] {
   border-color: var(--status-cancel);
   color: var(--status-cancel);
+}
+
+@media (forced-colors: active) {
+  .primary-btn {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .ghost-btn {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .status-dot {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+
+  .status-pill {
+    border-color: CanvasText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

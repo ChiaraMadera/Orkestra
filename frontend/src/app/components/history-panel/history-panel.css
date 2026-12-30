@@ -47,6 +47,8 @@
 
 .table-scroll {
   overflow-x: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior-x: contain;
   min-width: 0;
 }
 
@@ -142,6 +144,7 @@ tbody tr.run-row {
 
 tbody tr.run-row:hover {
   background: var(--bg-elevated);
+  background: color-mix(in oklab, var(--bg-surface), white 6%);
 }
 
 tbody tr.run-row.selected {
@@ -287,4 +290,17 @@ td.mix {
 
 .history-state .ghost-btn {
   margin-top: var(--space-3);
+}
+
+@media (forced-colors: active) {
+  .stack {
+    border: 1px solid CanvasText;
+  }
+
+  .seg[data-status='COMPLETED'],
+  .seg[data-status='FAILED'],
+  .seg[data-status='CANCELLED'] {
+    border: 1px solid CanvasText;
+    background: Highlight;
+  }
 }

@@ -7,7 +7,11 @@
 textarea {
   display: block;
   width: 100%;
+  height: auto;
   min-height: 128px;
+  min-block-size: 4lh;
+  max-block-size: 14lh;
+  field-sizing: content;
   resize: vertical;
   font: 400 1.25rem/1.55 var(--font-sans);
   color: var(--text-primary);

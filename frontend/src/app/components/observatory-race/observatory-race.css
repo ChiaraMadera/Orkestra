@@ -4,6 +4,7 @@
  */
 :host {
   display: grid;
+  container: race-row / inline-size;
   grid-template-columns: 150px minmax(0, 1fr) 150px 84px;
   column-gap: 14px;
   align-items: center;
@@ -289,5 +290,16 @@
 
   .mk::before {
     inset: 6px;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    background: Highlight;
+    border: 1px solid CanvasText;
+  }
+
+  .med {
+    background: CanvasText;
   }
 }

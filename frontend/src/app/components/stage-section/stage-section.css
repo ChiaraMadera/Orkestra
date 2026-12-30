@@ -1,6 +1,7 @@
 /* Una etapa de la columna (artboard 01): fila de despliegue + salida debajo. Solo tokens de styles.css. */
 :host {
   display: block;
+  container: stage-row / inline-size;
   margin-bottom: 6px;
   --tone: var(--text-secondary);
 }
@@ -64,6 +65,7 @@ button.tog:hover .nm {
   border-right: 1.5px solid var(--text-secondary);
   border-bottom: 1.5px solid var(--text-secondary);
   transform: rotate(-45deg);
+  transition: transform 150ms ease;
   flex: none;
   margin: 0 2px 0 0;
 }
@@ -199,6 +201,7 @@ figure {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.6;
+  max-inline-size: 75ch;
 }
 
 .out.fold .txt {
@@ -265,8 +268,8 @@ figure {
   text-decoration: underline;
 }
 
-/* Pantalla angosta: nombre y tiempo arriba, la barra completa debajo y la palabra de estado al final. */
-@media (max-width: 759px) {
+/* Contenedor angosto: nombre y tiempo arriba, la barra completa debajo y la palabra de estado al final. */
+@container stage-row (inline-size < 680px) {
   .sth {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -296,5 +299,20 @@ figure {
 
   .copy {
     min-block-size: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .trk {
+    border-top: 1px solid CanvasText;
+  }
+
+  .seg {
+    background: Highlight;
+    border: 1px solid CanvasText;
+  }
+
+  .head {
+    background: Highlight;
   }
 }

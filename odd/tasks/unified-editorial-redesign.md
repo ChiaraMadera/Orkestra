@@ -12,8 +12,8 @@ Branch: `feat/unified-editorial-redesign` (from `main` @ `3c3b9fc`) | Runners: `
 
 ## Tasks
 
-- [ ] **T1** (`S1`, `S2`) — route: inline — Unify `/historial` and `/historial/:id` to `.reading-column`, solid amber primary CTA, deduplicate CSS/dead tokens, 5-model palette + distinct shapes, update tests. Risk: none | Commit: —
-- [ ] **T2** (`S3`) — route: inline — Modernize CSS primitives (`field-sizing: content`, `appearance: base-select` progressive enhancement, `interpolate-size: allow-keywords`, `text-wrap`, `scrollbar-gutter`, container queries, `forced-colors`, `color-mix(in oklab)`), update tests. Risk: none | Commit: —
+- [x] **T1** (`S1`, `S2`) — route: inline — Unify `/historial` and `/historial/:id` to `.reading-column`, solid amber primary CTA, deduplicate CSS/dead tokens, 5-model palette + distinct shapes, update tests. Risk: none | Commit: `bd70031`
+- [x] **T2** (`S3`) — route: inline — Modernize CSS primitives (`field-sizing: content`, `appearance: base-select` progressive enhancement, `interpolate-size: allow-keywords`, `text-wrap`, `scrollbar-gutter`, container queries, `forced-colors`, `color-mix(in oklab)`), update tests. Risk: none | Commit: pending
 - [ ] **T3** (`S4`) — route: inline — Migrate `observatory-tooltip` to `popover="hint"` + CSS Anchor Positioning with fallback, enable `withViewTransitions()` with focus preservation, clean up `observatory-page` duplicate `tabindex="-1"`, update tests and `design/system.md`. Risk: none | Commit: —
 
 ## Log

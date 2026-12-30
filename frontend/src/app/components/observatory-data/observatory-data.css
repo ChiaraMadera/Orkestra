@@ -33,10 +33,23 @@ summary:focus-visible {
   border-right: 1.5px solid var(--text-secondary);
   border-bottom: 1.5px solid var(--text-secondary);
   transform: rotate(-45deg);
+  transition: transform 150ms ease;
 }
 
 details[open] .chev {
   transform: rotate(45deg);
+}
+
+@supports selector(::details-content) {
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 220ms ease, content-visibility 220ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
 }
 
 .dbody {
@@ -103,6 +116,8 @@ tbody tr {
 
 .tscroll {
   overflow-x: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior-x: contain;
 }
 
 .tscroll:focus-visible {
