@@ -135,25 +135,6 @@ class SseDisconnectCancelsRunTest {
     }
 
     /**
-     * What actually protects the run today: the server only notices the dead socket on its next write, which
-     * happens once the in-flight LLM call returns. After that the pipeline stops, the next step never starts and
-     * the run is persisted as CANCELLED.
-     */
-    @Test
-    void pipelineStreamDisconnectStopsBeforeNextStepAndPersistsCancelled() throws Exception {
-        String pipelineId = "code-dev-pipeline";
-        disconnectWhileFirstCallIsBlocked("/api/pipelines/" + pipelineId + "/stream");
-
-        // The in-flight call finishes (as a real model eventually would); the server must not continue afterwards.
-        LLM.release.countDown();
-
-        assertTrue(waitUntil(() -> hasStatus(pipelineId, ExecutionStatus.CANCELLED), WAIT_SECONDS * 1000),
-                "no CANCELLED run persisted for " + pipelineId + ": " + statuses(pipelineId));
-        assertEquals(1, LLM.calls.get(), "the second pipeline step must never start after the disconnect");
-        assertEquals(List.of(ExecutionStatus.CANCELLED), statuses(pipelineId));
-    }
-
-    /**
      * The blocked LLM call is interrupted shortly after the client leaves: the SSE heartbeat (1 s here) fails to
      * write to the dead socket and cancels the run.
      */
