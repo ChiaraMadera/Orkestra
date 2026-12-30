@@ -43,6 +43,10 @@ We will keep the Angular web UI served next to the Spring Boot API with Docker C
 - **Bad:** running the app needs Docker (or a JDK plus Node for development) and a browser; Swing and CLI users get no pipelines or history.
 - **Follow-ups:** if a desktop distribution is needed, start from option B.
 
+## Notes
+
+- 2026-12-29: the Swing adapter was removed ([0013](0013-remove-the-swing-window.md)); the web UI is now the only graphical interface and the text console remains as the second adapter over the core. This answers the open question below for Swing; the console is kept. The decision above is unchanged.
+
 ## Open questions
 
 - Should the Swing UI and the CLI eventually be removed, or kept indefinitely as legacy adapters? (owner: TBD)

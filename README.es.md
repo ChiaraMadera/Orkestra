@@ -23,7 +23,7 @@ Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (1
 
 ## Aspectos técnicos destacados
 
-- **Arquitectura Hexagonal (Puertos y Adaptadores):** todo el núcleo de agentes, prompts, pipelines y cliente LLM está escrito en Java 21 puro, sin dependencias de Spring ni de Swing. El mismo dominio sirve a la API REST/SSE, la interfaz Swing y la consola CLI sin duplicar lógica.
+- **Arquitectura Hexagonal (Puertos y Adaptadores):** todo el núcleo de agentes, prompts, pipelines y cliente LLM está escrito en Java 21 puro, sin dependencias de Spring ni de Swing. El mismo dominio sirve a la API REST/SSE y a la consola de texto sin duplicar lógica.
 - **Orquestación multi-agente tipada:** 8 agentes y 3 pipelines lineales, *Código → Tests → Review* (`code-dev-pipeline`), *Diagnóstico → Corrección → Test de regresión* (`bugfix-pipeline`) e *Historias → Criterios → Gherkin* (`user-stories-pipeline`), sobre eventos `sealed interface` de Java 21 (`PipelineEvent`) y contratos inmutables (`record`). Cada paso puede leer la entrada original y todas las salidas previas (`PipelineContext`).
 - **Streaming SSE en vivo con cancelación real:** las ejecuciones corren sobre **Virtual Threads** de Java 21 (`Executors.newVirtualThreadPerTaskExecutor()`). Al pulsar **Cancelar** en Angular, `AbortController` corta el `fetch` y Spring Boot invoca `Future.cancel(true)` para interrumpir inmediatamente la lectura HTTP hacia Ollama.
 - **Historial y métricas persistidas:** cada corrida de pipeline o agente queda guardada en H2 vía Spring Data JPA con salida por etapa, estado, modelo y duración en milisegundos.
@@ -63,10 +63,9 @@ pnpm --dir frontend start
 
 Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un pipeline, tomá uno de sus ejemplos (o escribí tu propia entrada) y pulsá **Ejecutar** (Ctrl/Cmd+Enter). Cada etapa avanza en vivo en su sección de la columna y la corrida queda guardada; mirala en **Historial** y compará modelos en **Observatorio** desde la barra superior.
 
-> **Modos escritorio y consola heredados** ejecutan agentes individuales sobre el mismo núcleo Java (sin pipelines ni funciones de la consola):
+> **La consola de texto** es el segundo adaptador sobre el mismo núcleo Java: ejecuta agentes individuales (sin pipelines ni historial). La UI web es la única interfaz gráfica.
 > ```bash
 > mvn -f backend/pom.xml exec:java
-> mvn -f backend/pom.xml exec:java -Dexec.args="--console"
 > ```
 
 ---
@@ -74,17 +73,17 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 ## Arquitectura
 
 ```text
-           ┌───────────────────────┐   ┌──────────────┐   ┌──────────────┐
-           │ Frontend Angular 22   │   │   AgentUI    │   │   Console    │
-           │ (Standalone + Signals)│   │   (Swing)    │   │  (--console) │
-           └──────────┬────────────┘   └──────┬───────┘   └──────┬───────┘
-                      │ HTTP REST + SSE       │                  │
-                      ▼                       │                  │
-           ┌───────────────────────┐          │                  │
-           │ Spring Boot 3.3.5 API │          │                  │
-           │ Controllers + H2/JPA  │          │                  │
-           └──────────┬────────────┘          │                  │
-                      └───────────────────────┴──────────────────┘
+           ┌───────────────────────┐   ┌──────────────┐
+           │ Frontend Angular 22   │   │   Console    │
+           │ (Standalone + Signals)│   │   (texto)    │
+           └──────────┬────────────┘   └──────┬───────┘
+                      │ HTTP REST + SSE       │
+                      ▼                       │
+           ┌───────────────────────┐          │
+           │ Spring Boot 3.3.5 API │          │
+           │ Controllers + H2/JPA  │          │
+           └──────────┬────────────┘          │
+                      └───────────────────────┤
                                               │
                                               ▼
                      ┌────────────────────────────────────────┐
@@ -112,7 +111,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 │       │   ├── client/       # LlmClient (puerto), OllamaClient (streaming, retries, /api/tags)
 │       │   ├── config/       # Validación estricta + overrides 12-Factor por env vars
 │       │   ├── api/          # Adaptador Spring Boot: REST, SSE, CORS, JPA/H2
-│       │   └── ui/           # Adaptadores Swing y CLI
+│       │   └── ui/           # Adaptador de consola de texto
 │       └── test/             # Tests unitarios e integración Spring Boot (MockMvc + H2)
 ├── frontend/
 │   ├── Dockerfile            # Build multi-stage Node 22 + pnpm + Nginx
@@ -157,7 +156,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 ## Tests
 
 ```bash
-# Backend — 66 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
+# Backend — 63 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
 mvn -f backend/pom.xml test
 
 # Frontend — 305 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatorio, errores), luego build de producción
@@ -184,7 +183,7 @@ A partir de esa base inicial, evolucionó de forma independiente hacia **Orkestr
 8. Páginas con un trabajo cada una, barra superior solo de navegación, paleta semántica apagada y el Observatorio.
 9. Columna de lectura para el Workbench y el Observatorio, y app solo oscura.
 
-Nació como una app de escritorio Swing; el mismo núcleo hexagonal hoy impulsa la UI web, la UI Swing y la CLI. La UI Swing es heredada y no incluye las funciones nuevas de la consola.
+Nació como una app de escritorio Swing en el taller de la UPC; la UI web la reemplazó y la ventana Swing se eliminó después del código (ver [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). El mismo núcleo hexagonal hoy impulsa la UI web y la consola de texto.
 
 ---
 

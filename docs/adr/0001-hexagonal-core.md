@@ -49,6 +49,10 @@ No alternative is recorded in the task documents, the git history or the README.
 
 > Inferred: the boundary could be enforced with a separate Maven module or an architecture test; nothing in the repository does this today.
 
+## Notes
+
+- 2026-12-29: the Swing adapter (`AgentUI`) was removed ([0013](0013-remove-the-swing-window.md)). The text console (`Console`) remains, so the core still serves the REST/SSE API and the console: two adapters, not three. The decision above is unchanged.
+
 ## Open questions
 
 - Should the core/adapter boundary be enforced by the build (separate module or ArchUnit-style test)? (owner: TBD)
