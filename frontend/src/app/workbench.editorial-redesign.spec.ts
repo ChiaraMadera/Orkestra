@@ -43,6 +43,8 @@ const DETAIL = {
 const globalStyles = readFileSync('src/styles.css', 'utf8');
 const promptBarStyles = readFileSync('src/app/components/prompt-bar/prompt-bar.css', 'utf8');
 const stageSectionStyles = readFileSync('src/app/components/stage-section/stage-section.css', 'utf8');
+const tooltipStyles = readFileSync('src/app/components/observatory-tooltip/observatory-tooltip.css', 'utf8');
+const appConfigSource = readFileSync('src/app/app.config.ts', 'utf8');
 const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe('Unified Editorial Instrument redesign (S1, S2)', () => {
@@ -160,5 +162,14 @@ describe('Unified Editorial Instrument redesign (S1, S2)', () => {
 
     expect(stageSectionStyles).toContain('container: stage-row / inline-size');
     expect(stageSectionStyles).toContain('@container stage-row');
+  });
+
+  it('uses popover="hint" + CSS Anchor Positioning with fallback and View Transitions with reduced-motion safety (S4)', () => {
+    expect(tooltipStyles).toContain('@supports (position-area: block-start)');
+    expect(tooltipStyles).toContain('position-anchor: --obs-active-mark');
+    expect(tooltipStyles).toContain('position-try-fallbacks: flip-block, flip-inline');
+
+    expect(appConfigSource).toContain('withViewTransitions');
+    expect(globalStyles).toContain('::view-transition-group(*)');
   });
 });

@@ -59,10 +59,9 @@ The palette is the user's: base `#0D0D11`, panels `#16171D`, 1px borders `#25252
 | `--text-primary-dark` | `#e5e7eb` | Body and headings | `frontend/src/styles.css` |
 | `--text-secondary-dark` | `#9ca3af` | Secondary text, metadata | `frontend/src/styles.css` |
 | `--text-muted-dark` | `#8b929e` | Muted text (5.71:1 on panel, 5.24:1 on elevated) | `frontend/src/styles.css` |
-| `--accent-dark` | `#e5a93c` | Amber: what is active (current link, selected tab or mark, running stage, "ahora"), the Ejecutar border, focus ring | `frontend/src/styles.css` |
-| `--accent-hover-dark` | `#f0b954` | Accent hover (declared; no component reads it) | `frontend/src/styles.css` |
+| `--accent-dark` | `#e5a93c` | Amber: active indicator (current link, selected tab/mark, running stage, "ahora"), solid primary CTA (`Ejecutar`, `Usar esta especificación`), focus ring | `frontend/src/styles.css` |
 | `--accent-tint-dark` | `rgba(229, 169, 60, 0.12)` | Selected row / selection background | `frontend/src/styles.css` |
-| `--accent-ink-dark` | `#0d0d11` | Text on accent fill | `frontend/src/styles.css` |
+| `--accent-ink-dark` | `#0d0d11` | Text on solid accent fill (primary buttons, skip link) | `frontend/src/styles.css` |
 | `--status-run-dark` | `#e5a93c` | RUNNING (amber) | `frontend/src/styles.css` |
 | `--status-ok-dark` | `#78be87` | COMPLETED (muted green) | `frontend/src/styles.css` |
 | `--status-err-dark` | `#e5776e` | FAILED; cancel action (muted red) | `frontend/src/styles.css` |
@@ -70,6 +69,8 @@ The palette is the user's: base `#0D0D11`, panels `#16171D`, 1px borders `#25252
 | `--model-1-dark` | `#6ea8e6` | Model identity 1 (blue, circle) | `frontend/src/styles.css` |
 | `--model-2-dark` | `#a98bdb` | Model identity 2 (violet, square) | `frontend/src/styles.css` |
 | `--model-3-dark` | `#55bfc2` | Model identity 3 (teal, triangle) | `frontend/src/styles.css` |
+| `--model-4-dark` | `#d49b6a` | Model identity 4 (warm ochre, diamond) | `frontend/src/styles.css` |
+| `--model-5-dark` | `#c984a0` | Model identity 5 (muted rose, hexagon) | `frontend/src/styles.css` |
 | `--ramp-1-dark` | `#a6d6af` | History stacked bar, completed, light green (position 0) | `frontend/src/styles.css` |
 | `--ramp-2-dark` | `#78be87` | History stacked bar, completed, medium green (positions 1 and 3) | `frontend/src/styles.css` |
 | `--ramp-3-dark` | `#4e9560` | History stacked bar, completed, dark green (position 2) | `frontend/src/styles.css` |
@@ -195,8 +196,9 @@ No other component stylesheet under `frontend/src/app/` declares custom properti
 
 ## Shared primitives (`frontend/src/styles.css`)
 
-- `.reading-column` — the shared single column: `display: block`, `width: min(var(--column-width), 100%)`, `margin: 0 auto`, `padding: 0 var(--space-5) 96px` (`0 var(--space-4) 96px` under 760px), no outline on focus. The Observatorio page uses it (`<main class="reading-column">`); the Workbench `.column` (`workbench-page.css`) repeats the same values with `928px` written out instead of using the class.
-- `.quiet-select` — a select without box: `appearance: none`, transparent, `1px solid --control-border` bottom line, `min-block-size: 28px` (`44px` under 760px), decorative chevron drawn by `::after`, font size `--quiet-select-size` (default `0.875rem`); hover turns the line `--text-primary`. Used by the Observatorio filter sentence; the Workbench controls line has its own `.selw` with the same rules (`prompt-bar.css`).
+- `.reading-column` — the shared single column (`width: min(var(--column-width), 100%)`, centered) used by **all four routes** (`/`, `/historial`, `/historial/:id`, `/observatorio`).
+- `.quiet-select` — single shared boxless underlined select primitive (`field-sizing: content`, `max-inline-size: min(50ch, 100%)`, progressive `appearance: base-select` picker) used by both Workbench (`prompt-bar`) and Observatorio (`observatory-filters`).
+- `.primary-btn` — solid amber CTA (`--accent` background, `--accent-ink` text, `color-mix(in oklab, ...)` hover, quiet outlined when disabled) used for primary actions (`Ejecutar`, `Usar esta especificación`).
 - `.sr-only` — clipped to 1px (`clip-path: inset(50%)`, absolute, `!important`) and **stays clipped when focused** (`:focus` / `:focus-visible` remove the outline only). Used by the `h1` of the Workbench and of the Observatorio and by the hidden labels of the filters.
 - `.visually-hidden` — the same clipping, but only while the element is not `:focus-within` or `:active`, so it is revealed on focus. Used by the skip link and by hidden labels and texts in other components.
 - `.skip-link` — fixed, accent fill, `--accent-ink` text, `--radius-sm`, `z-index: 1000`.

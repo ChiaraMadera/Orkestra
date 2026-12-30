@@ -5,9 +5,11 @@
   width: max-content;
   max-width: min(300px, calc(100vw - 16px));
   background: var(--bg-surface);
+  color: var(--text-primary);
   border: 1px solid var(--control-border);
   border-radius: 3px;
   padding: 8px 10px;
+  margin: 0;
   font-size: 0.8125rem;
   line-height: 1.45;
   /* Hasta medirlo y colocarlo no se ve (evita un destello en la esquina). */
@@ -16,6 +18,18 @@
 
 :host(.placed) {
   visibility: visible;
+}
+
+/* Navegadores con CSS Anchor Positioning: el navegador ancla y voltea el popover en la capa superior. */
+@supports (position-area: block-start) {
+  :host([popover]) {
+    position-anchor: --obs-active-mark;
+    position-area: block-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto !important;
+    margin: 0 0 6px 0;
+    visibility: visible;
+  }
 }
 
 .tt {

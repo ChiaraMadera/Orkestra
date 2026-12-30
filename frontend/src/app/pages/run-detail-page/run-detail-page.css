@@ -14,6 +14,8 @@
 
 .page-head h1 {
   margin: 0;
+  width: fit-content;
+  view-transition-name: page-heading;
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
