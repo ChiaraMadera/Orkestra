@@ -633,6 +633,6 @@ export class WorkbenchStore implements RunView {
   }
 }
 
-function workbenchTitle(mode: WorkbenchMode): string {
-  return `${mode === 'pipeline' ? 'Pipelines Multi-Agente' : 'Agente Individual'} | Orkestra`;
+function workbenchTitle(_mode: WorkbenchMode): string {
+  return 'Orkestra';
 }

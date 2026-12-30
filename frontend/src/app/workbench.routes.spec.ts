@@ -326,13 +326,13 @@ describe('Routes: workbench and history page (S1, S3)', () => {
   describe('navigation accessibility', () => {
     it('sets the document title per route', async () => {
       await render();
-      expect(document.title).toBe('Pipelines Multi-Agente | Orkestra');
+      expect(document.title).toBe('Orkestra');
 
       await go('/historial');
       expect(document.title).toBe('Historial | Orkestra');
 
       await go('/');
-      expect(document.title).toBe('Pipelines Multi-Agente | Orkestra');
+      expect(document.title).toBe('Orkestra');
     });
 
     it('moves focus to the page heading on navigation', async () => {

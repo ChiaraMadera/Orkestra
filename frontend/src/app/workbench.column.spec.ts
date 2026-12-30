@@ -686,7 +686,7 @@ describe('Workbench reading column (S10, T10a)', () => {
 
   it('keeps the document title, the page heading and the skip link target of the workbench', async () => {
     await render();
-    expect(document.title).toBe('Pipelines Multi-Agente | Orkestra');
+    expect(document.title).toBe('Orkestra');
     expect(text(root.querySelector('#workbench-heading'))).toBe('Orquestador de pipelines');
     expect(root.querySelector('a.skip-link')!.getAttribute('href')).toBe('#workbench-heading');
     root.querySelector<HTMLAnchorElement>('a.skip-link')!.click();
@@ -694,7 +694,7 @@ describe('Workbench reading column (S10, T10a)', () => {
     expect(document.activeElement).toBe(root.querySelector('#workbench-heading'));
     button('Agente')!.click();
     await settle();
-    expect(document.title).toBe('Agente Individual | Orkestra');
+    expect(document.title).toBe('Orkestra');
     expect(text(root.querySelector('#workbench-heading'))).toBe('Ejecución de agente');
   });
 });
