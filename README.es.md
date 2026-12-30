@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <strong>Español</strong>
 </div>
 
-# Orkestra
+# <img src="frontend/public/favicon.svg" alt="Orkestra" width="34" height="34" align="absmiddle" /> Orkestra
 
 [![CI](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -10,14 +10,24 @@
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D8C27A?style=flat-square)](LICENSE)
 
 Documentación de arquitectura (en inglés): [docs/README.md](docs/README.md) (14 registros de decisiones de arquitectura)
 
 **Orkestra** es una plataforma local de orquestación de **pipelines multi-agente** sobre modelos de [Ollama](https://ollama.com/), construida con **Java 21**, **Spring Boot 3.3** y **Angular 22**. Encadena agentes especializados en tres pipelines (código → tests → review, diagnóstico de bugs → corrección → test de regresión, e historias de usuario → Gherkin), transmite cada etapa en tiempo real vía **Server-Sent Events (SSE)** con cancelación real en caliente y persiste el historial de ejecuciones junto con métricas de latencia por paso en **H2 / JPA**.
 
-<!-- Agregá capturas de Orkestra con corridas reales en docs/ (por ejemplo docs/orkestra-workbench.png) y descomentá:
-![Workbench de Orkestra](docs/orkestra-workbench.png)
--->
+![Workbench de Orkestra](docs/screenshots/workbench.png)
+
+<details>
+<summary>Más capturas: Historial de ejecuciones y Observatorio de modelos</summary>
+
+#### Historial (`/historial`)
+![Historial de Orkestra](docs/screenshots/history.png)
+
+#### Observatorio (`/observatorio`)
+![Observatorio de Orkestra](docs/screenshots/observatory.png)
+
+</details>
 
 ---
 
@@ -159,7 +169,7 @@ Abrí `http://localhost:4200`: el **Workbench** es donde se escribe. Elegí un p
 # Backend — 63 tests JUnit 5 unitarios + integración Spring Boot MockMvc/H2
 mvn -f backend/pom.xml test
 
-# Frontend — 305 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatorio, errores), luego build de producción
+# Frontend — 311 tests Vitest unitarios y de comportamiento (streaming, cancelación, navegación, historial, Observatory, errores), luego build de producción
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -182,11 +192,12 @@ A partir de esa base inicial, evolucionó de forma independiente hacia **Orkestr
 7. Pipelines de bug fix e historias de usuario, con ejemplos por pipeline y salida de texto legible.
 8. Páginas con un trabajo cada una, barra superior solo de navegación, paleta semántica apagada y el Observatorio.
 9. Columna de lectura para el Workbench y el Observatorio, y app solo oscura.
+10. Rediseño unificado Patchbay (`1040px`, carbón-pizarra + latón pálido `#D8C27A`, 3 colores por etapa, 5 modelos en el Observatorio, primitivas web modernas) y localización completa al inglés ([ADR 0014](docs/adr/0014-patchbay-ui-and-english-localization.md)).
 
 Nació como una app de escritorio Swing en el taller de la UPC; la UI web la reemplazó y la ventana Swing se eliminó después del código (ver [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). El mismo núcleo hexagonal hoy impulsa la UI web y la consola de texto.
 
 ---
 
-## Autor
+## Licencia
 
-**Chiara Madera**
+MIT — ver [LICENSE](LICENSE).

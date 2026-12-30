@@ -2,7 +2,7 @@
   <strong>English</strong> | <a href="README.es.md">Español</a>
 </div>
 
-# Orkestra
+# <img src="frontend/public/favicon.svg" alt="Orkestra" width="34" height="34" align="absmiddle" /> Orkestra
 
 [![CI](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiaraMadera/Orkestra/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -10,14 +10,24 @@
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-111111?style=flat-square)](https://ollama.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D8C27A?style=flat-square)](LICENSE)
 
 Architecture docs: [docs/README.md](docs/README.md) (14 architecture decision records)
 
 **Orkestra** is a local-first **multi-agent pipeline workbench** powered by [Ollama](https://ollama.com/), **Java 21**, **Spring Boot 3.3**, and **Angular 22**. It chains specialized agents into three pipelines (code → tests → review, bug diagnosis → fix → regression test, and user stories → Gherkin), streams every stage live over **Server-Sent Events (SSE)** with real mid-stream cancellation, and persists execution history and per-step latency metrics in **H2 / JPA**.
 
-<!-- Add screenshots of Orkestra with real runs in docs/ (for example docs/orkestra-workbench.png) and uncomment:
-![Orkestra Workbench](docs/orkestra-workbench.png)
--->
+![Orkestra Workbench](docs/screenshots/workbench.png)
+
+<details>
+<summary>More screenshots: Run History &amp; Model Observatory</summary>
+
+#### Run History (`/historial`)
+![Orkestra Run History](docs/screenshots/history.png)
+
+#### Model Observatory (`/observatorio`)
+![Orkestra Model Observatory](docs/screenshots/observatory.png)
+
+</details>
 
 ---
 
@@ -159,7 +169,7 @@ Open `http://localhost:4200`: the **Workbench** is where you write. Choose a pip
 # Backend — 63 JUnit 5 unit + Spring Boot MockMvc/H2 integration tests
 mvn -f backend/pom.xml test
 
-# Frontend — 305 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatorio, errors), then production build
+# Frontend — 311 Vitest unit + behavior tests (streaming, cancel, navigation, history, Observatory, errors), then production build
 pnpm --dir frontend test --watch=false
 pnpm --dir frontend build
 ```
@@ -182,11 +192,12 @@ Beyond the initial workshop base, it was independently evolved into **Orkestra**
 7. Bug fix and user stories pipelines, with examples per pipeline and readable text output.
 8. Pages with one job each, a navigation-only top bar, a muted semantic color palette and the Observatorio.
 9. A reading column for the Workbench and the Observatorio, and a dark-only app.
+10. Unified `1040px` Patchbay UI redesign (warm slate-carbon + pale brass `#D8C27A`, 3 shared stage colors, 5-model Observatory glyphs, modern web primitives) and full English localization ([ADR 0014](docs/adr/0014-patchbay-ui-and-english-localization.md)).
 
 It started as a Swing desktop app in the UPC workshop; the web UI replaced it and the Swing window was later removed from the code (see [ADR 0013](docs/adr/0013-remove-the-swing-window.md)). The same hexagonal core now powers the web UI and the text console.
 
 ---
 
-## Author
+## License
 
-**Chiara Madera**
+MIT — see [LICENSE](LICENSE).
