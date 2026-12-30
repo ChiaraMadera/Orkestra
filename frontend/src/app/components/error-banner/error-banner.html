@@ -5,13 +5,13 @@
       <path d="M10 6.5v4.2M10 13.4v.2" stroke-linecap="round" />
     </svg>
     <div class="error-text" role="alert"><strong>Error:</strong> {{ error }}</div>
-    @if (store.catalogFailed()) {
+    @if (catalog.catalogFailed()) {
       <button
         type="button"
         class="ghost-btn error-retry"
         aria-label="Retry loading catalog"
-        [disabled]="store.loadingCatalog()"
-        [attr.aria-busy]="store.loadingCatalog()"
+        [disabled]="catalog.loadingCatalog()"
+        [attr.aria-busy]="catalog.loadingCatalog()"
         (click)="store.reloadCatalog()"
       >
         Retry

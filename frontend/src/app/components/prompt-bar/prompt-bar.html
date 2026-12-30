@@ -49,13 +49,13 @@
         [ngModelOptions]="{ standalone: true }"
         [ngModel]="store.selectedModel()"
         (ngModelChange)="store.setModel($event)"
-        [disabled]="store.isRunning() || store.models().length === 0"
+        [disabled]="store.isRunning() || catalog.models().length === 0"
         [attr.title]="lockReason()"
       >
-        @if (store.models().length === 0) {
+        @if (catalog.models().length === 0) {
           <option value="">No models detected</option>
         }
-        @for (m of store.models(); track m) {
+        @for (m of catalog.models(); track m) {
           <option [value]="m">{{ m }}</option>
         }
       </select>
@@ -77,11 +77,11 @@
         [attr.title]="lockReason()"
       >
         @if (store.mode() === 'pipeline') {
-          @for (p of store.pipelines(); track p.id) {
+          @for (p of catalog.pipelines(); track p.id) {
             <option [value]="p.id">{{ p.displayName }}</option>
           }
         } @else {
-          @for (a of store.agents(); track a.id) {
+          @for (a of catalog.agents(); track a.id) {
             <option [value]="a.id">{{ a.displayName }}</option>
           }
         }
