@@ -53,6 +53,6 @@ No alternative is recorded in the task documents, the git history or the README.
 
 - 2026-12-29: the Swing adapter (`AgentUI`) was removed ([0013](0013-remove-the-swing-window.md)). The text console (`Console`) remains, so the core still serves the REST/SSE API and the console: two adapters, not three. The decision above is unchanged.
 
-## Open questions
+## Enforcement
 
-- Should the core/adapter boundary be enforced by the build (separate module or ArchUnit-style test)? (owner: TBD)
+`backend/src/test/java/org/example/ArchitectureTest.java` (ArchUnit) fails the build if the core (`pipeline`, `agents`, `prompts`) depends on `api`, `ui`, Spring or JPA, if the outbound client leaf (`client`, `config`, `dtos`) depends on the core or adapters, or if the console depends on the REST adapter or Spring.
